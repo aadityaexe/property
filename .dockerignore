@@ -1,0 +1,37 @@
+# ── Dependencies (will be reinstalled inside Docker)
+node_modules
+
+# ── Environment files (SECRETS — must never enter the image)
+.env
+.env.local
+.env.development
+.env.production
+.env*.local
+
+# ── Next.js build output (will be rebuilt inside Docker)
+.next
+out
+
+# ── Git and editor files
+# ──────────────────────────────────────────────────
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+
+# ── OS junk files
+# ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Logs and debug files
+# ──────────────────────────────────────────────────
+npm-debug.log*
+*.log
+
+# ── Documentation (not needed in production image)
+# ────────────────────────
+README.md
+ABOUT_PROJECT.md
+docs/

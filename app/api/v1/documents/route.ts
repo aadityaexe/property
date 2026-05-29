@@ -1,0 +1,58 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const { searchParams } = new URL(req.url);
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+  const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '10')));
+  const type = searchParams.get('type') || '';
+  const status = searchParams.get('status') || '';
+
+  const where: Record<string, unknown> = { userId: auth.user.userId };
+  if (type) where.type = type;
+  if (status) where.status = status;
+
+  const [documents, total] = await Promise.all([
+    db.document.findMany({
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.document.count({ where }),
+  ]);
+
+  return NextResponse.json({ success: true, data: documents, total, page, pageSize });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { title, url, type, propertyId } = body;
+
+  if (!title || !url || !type) {
+    return NextResponse.json(
+      { success: false, message: 'title, url and type are required' },
+      { status: 400 }
+    );
+  }
+
+  const document = await db.document.create({
+    data: {
+      title,
+      url,
+      type,
+      userId: auth.user.userId,
+      propertyId: propertyId || undefined,
+      status: 'pending',
+    },
+  });
+
+  return NextResponse.json({ success: true, data: document }, { status: 201 });
+}

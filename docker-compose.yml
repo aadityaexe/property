@@ -1,0 +1,17 @@
+version: "3.8"
+services:
+  raj-frontend:
+    build: .
+    container_name: raj-frontend-app
+    # Map host port 3000 -> container port 3000
+    ports:
+      - "3000:3000"
+    # Runtime environment variables — injected here, NOT baked into the image.
+    # On AWS, your team member will use AWS Secrets Manager or ECS task
+    # definitions instead of this section. This is for local testing only.
+    environment:
+      - NODE_ENV=production
+    # Add NEXT_PUBLIC_ variables here for local test runs:
+    # - NEXT_PUBLIC_API_URL=http://localhost:5000/api
+    # Restart the container automatically if it crashes
+    restart: unless-stopped

@@ -1,0 +1,126 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const userId = auth.user.userId;
+
+  // Find all conversations where this user is a participant
+  const allConversations = await db.chatConversation.findMany({
+    orderBy: { updatedAt: 'desc' },
+    include: {
+      messages: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      },
+    },
+  });
+
+  // Filter conversations where userId is in the participants JSON array
+  const conversations = allConversations.filter((conv) => {
+    try {
+      const participants: string[] = JSON.parse(conv.participants);
+      return participants.includes(userId);
+    } catch {
+      return false;
+    }
+  });
+
+  // Gather all unique participant IDs
+  const allParticipantIds = Array.from(
+    new Set(
+      conversations.flatMap((conv) => {
+        try {
+          return JSON.parse(conv.participants) as string[];
+        } catch {
+          return [];
+        }
+      })
+    )
+  );
+
+  // Fetch users details
+  const users = await db.user.findMany({
+    where: { id: { in: allParticipantIds } },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      profile: {
+        select: {
+          avatarUrl: true,
+        },
+      },
+    },
+  });
+
+  const userMap = new Map(users.map((u) => [u.id, u]));
+
+  // Enrich conversations with titles and participant details
+  const enrichedConversations = conversations.map((conv) => {
+    let title = conv.title;
+    let participantsList: string[] = [];
+    try {
+      participantsList = JSON.parse(conv.participants);
+    } catch {}
+
+    if (conv.type === 'direct' && !title) {
+      const otherId = participantsList.find((id) => id !== userId);
+      const otherUser = otherId ? userMap.get(otherId) : null;
+      if (otherUser) {
+        title = `${otherUser.firstName || ''} ${otherUser.lastName || ''}`.trim() || otherUser.email;
+      }
+    }
+
+    return {
+      ...conv,
+      title: title || 'Direct Message',
+      participantDetails: participantsList
+        .map((id) => {
+          const u = userMap.get(id);
+          return u
+            ? {
+                id: u.id,
+                name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+                avatar: u.profile?.avatarUrl || null,
+              }
+            : null;
+        })
+        .filter(Boolean),
+    };
+  });
+
+  return NextResponse.json({ success: true, data: enrichedConversations });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { type, title, participantIds } = body;
+
+  if (!participantIds || !Array.isArray(participantIds) || participantIds.length === 0) {
+    return NextResponse.json(
+      { success: false, message: 'participantIds array is required' },
+      { status: 400 }
+    );
+  }
+
+  // Always include the creator
+  const participants = Array.from(new Set([auth.user.userId, ...participantIds]));
+
+  const conversation = await db.chatConversation.create({
+    data: {
+      type: type || 'direct',
+      title: title || null,
+      participants: JSON.stringify(participants),
+    },
+  });
+
+  return NextResponse.json({ success: true, data: conversation }, { status: 201 });
+}

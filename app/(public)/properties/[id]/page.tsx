@@ -1,0 +1,167 @@
+import "./property-detail.css"
+import Link from "next/link"
+import Image from "next/image"
+import { Home, MapPin, CheckCircle, Calendar, User, ArrowLeft, Bed, Bath, Maximize } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import { formatINR } from "@/lib/data"
+import db from "@/lib/db"
+import { PropertyInteraction } from "@/components/property-interaction"
+import { ImageCarousel } from "@/components/image-carousel"
+
+export default async function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  
+  let property = null;
+  let sellerId = "";
+  try {
+    // Validate if the id is a valid 24-character hex string (MongoDB ObjectID)
+    const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+    
+    if (isValidObjectId) {
+      const dbProp = await db.property.findFirst({
+        where: { id, status: 'active' },
+        include: { owner: true }
+      });
+      
+      if (dbProp) {
+      sellerId = dbProp.ownerId;
+      property = {
+        ...dbProp,
+        image: dbProp.imageUrl,
+        imageUrls: dbProp.imageUrls || [],
+        verified: dbProp.status === 'active',
+        type: dbProp.listingType,
+        bedrooms: dbProp.beds,
+        bathrooms: dbProp.baths,
+        seller: dbProp.owner ? `${dbProp.owner.firstName || ''} ${dbProp.owner.lastName || ''}`.trim() || 'Raj Real Estate' : 'Raj Real Estate',
+        listedDate: dbProp.createdAt.toLocaleDateString(),
+        area: `${dbProp.area} sq ft`,
+      }
+      }
+    }
+  } catch (error) {
+    console.error("Invalid property ID or DB error", error)
+  }
+
+  if (!property) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 text-center lg:px-8">
+        <h1 className="text-2xl font-bold text-foreground">Property Not Found</h1>
+        <Link href="/properties"><Button className="mt-4">Back to Listings</Button></Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+      <Link href="/properties" className="group mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to listings
+      </Link>
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          {/* Image Placeholder */}
+          <div className="relative h-64 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-xl bg-secondary lg:h-96">
+            <ImageCarousel 
+              images={[...(property.image ? [property.image] : []), ...(property.imageUrls || [])]} 
+              title={property.title} 
+            />
+            {property.verified && (
+              <Badge className="absolute left-4 top-4 gap-1 bg-primary text-primary-foreground">
+                <CheckCircle className="h-3 w-3" /> Raj Verified
+              </Badge>
+            )}
+          </div>
+
+          <div className="mt-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold text-foreground lg:text-3xl">{property.title}</h1>
+                <div className="mt-1 flex items-center gap-1 text-muted-foreground">
+                  <MapPin className="h-4 w-4" /> {property.location}
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-3xl font-bold text-primary">{formatINR(property.price)}</p>
+                <Badge variant="secondary">{property.type}</Badge>
+              </div>
+            </div>
+
+            <Separator className="my-6" />
+
+            {/* Property Details */}
+            <div className="grid grid-cols-3 gap-4">
+              {property.bedrooms > 0 && (
+                <div className="flex items-center gap-2 rounded-lg border border-border p-3">
+                  <Bed className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{property.bedrooms} Bedrooms</p>
+                  </div>
+                </div>
+              )}
+              {property.bathrooms > 0 && (
+                <div className="flex items-center gap-2 rounded-lg border border-border p-3">
+                  <Bath className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{property.bathrooms} Bathrooms</p>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center gap-2 rounded-lg border border-border p-3">
+                <Maximize className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">{property.area}</p>
+                </div>
+              </div>
+            </div>
+
+            <Separator className="my-6" />
+
+            <h2 className="mb-3 text-lg font-semibold text-foreground">Description</h2>
+            <p className="leading-relaxed text-muted-foreground">{property.description}</p>
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="flex flex-col gap-4">
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_both]">
+            <CardHeader>
+              <CardTitle className="text-base">Seller Information</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <User className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">{property.seller}</p>
+                  <p className="text-xs text-muted-foreground">Property Owner</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Calendar className="h-3 w-3" /> Listed on {property.listedDate}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.1s_both]">
+            <PropertyInteraction propertyId={property.id} sellerId={sellerId} />
+          </Card>
+
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.2s_both]">
+            <CardContent className="p-6">
+              <h3 className="mb-2 text-sm font-semibold text-foreground">Need Help?</h3>
+              <p className="text-xs text-muted-foreground">Our team can help you with property verification, legal documentation, and more.</p>
+              <Link href="/contact">
+                <Button variant="outline" size="sm" className="mt-3 w-full">Book Consultation</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}

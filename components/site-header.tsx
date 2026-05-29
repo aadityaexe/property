@@ -1,0 +1,224 @@
+"use client"
+
+import Link from "next/link"
+import Image from "next/image"
+import logo from "@/images/logo.jpeg"
+import { useState, useEffect } from "react"
+import { Menu, X, ChevronDown, Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { useAuth } from "@/lib/auth-context"
+
+const navLinks = [
+  { label: "Home", href: "/" },
+  {
+    label: "Services",
+    href: "/services",
+    children: [
+      { label: "Land Verification", href: "/services/land-verification" },
+      { label: "Government Services", href: "/services/government-services" },
+      { label: "Buy / Sell Property", href: "/services/buy-sell-property" },
+    ],
+  },
+  { label: "Properties", href: "/properties" },
+  { label: "About", href: "/about" },
+  { label: "Blog", href: "/blog" },
+  { label: "Contact", href: "/contact" },
+]
+
+export function SiteHeader() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [servicesOpen, setServicesOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const { user, isAuthenticated, logout } = useAuth()
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
+
+  return (
+    <header
+      className={cn(
+        "sticky top-0 z-50 border-b bg-card/95 backdrop-blur transition-all duration-300 supports-[backdrop-filter]:bg-card/80",
+        scrolled ? "border-border shadow-sm" : "border-transparent"
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
+        <Link href="/" className="group flex items-center gap-2">
+          <div className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-105">
+            <Image src={logo} alt="Raj Real Estate Logo" width={40} height={40} className="object-cover" />
+          </div>
+          <div className="hidden sm:block">
+            <span className="text-base font-bold text-foreground">Raj Real Estate</span>
+            <span className="ml-1 text-xs text-muted-foreground">Solutions</span>
+          </div>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav className="hidden items-center gap-1 lg:flex">
+          {navLinks.map((link) =>
+            link.children ? (
+              <div key={link.label} className="relative"
+                onMouseEnter={() => setServicesOpen(true)}
+                onMouseLeave={() => setServicesOpen(false)}
+              >
+                <button className="link-underline flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary">
+                  {link.label}
+                  <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", servicesOpen && "rotate-180")} />
+                </button>
+                <div className={cn(
+                  "absolute left-0 top-full z-50 w-56 origin-top rounded-lg border border-border bg-card p-1 shadow-lg transition-all duration-200",
+                  servicesOpen
+                    ? "scale-100 opacity-100 translate-y-0"
+                    : "pointer-events-none scale-95 opacity-0 -translate-y-2"
+                )}>
+                  {link.children.map((child, i) => (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      className="block rounded-md px-3 py-2 text-sm text-foreground transition-all duration-150 hover:bg-secondary hover:pl-4"
+                      onClick={() => setServicesOpen(false)}
+                      style={{ transitionDelay: servicesOpen ? `${i * 50}ms` : "0ms" }}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="link-underline rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                {link.label}
+              </Link>
+            )
+          )}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {/* Add Property Button - visible on desktop */}
+          <Link href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"} className="hidden lg:block">
+            <Button variant="default" size="sm" className="transition-transform duration-200 hover:scale-[1.03] gap-1">
+              <Plus className="h-4 w-4" /> Add Property
+            </Button>
+          </Link>
+          
+          {isAuthenticated ? (
+            <div className="hidden sm:flex items-center gap-2">
+              <Link href={`/dashboard/${user?.role}`}>
+                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Dashboard</Button>
+              </Link>
+              <Button variant="ghost" size="sm" onClick={logout} className="transition-transform duration-200 hover:scale-[1.03]">Logout</Button>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2">
+              <Link href="/auth/login">
+                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Login</Button>
+              </Link>
+              <Link href="/auth/signup">
+                <Button size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Get Started</Button>
+              </Link>
+            </div>
+          )}
+          
+          <button
+            className="relative h-9 w-9 lg:hidden ml-2"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle menu"
+          >
+            <Menu className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+            <X className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0")} />
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Nav - animated slide down */}
+      <div
+        className={cn(
+          "overflow-hidden border-t transition-all duration-300 ease-out lg:hidden",
+          mobileOpen ? "max-h-screen border-border opacity-100 pb-4" : "max-h-0 border-transparent opacity-0 pb-0"
+        )}
+      >
+        <nav className="flex flex-col gap-1 bg-card px-4 pt-4">
+          <Link
+            href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"}
+            className="mb-2"
+            onClick={() => setMobileOpen(false)}
+          >
+            <Button size="sm" className="w-full gap-1">
+              <Plus className="h-4 w-4" /> Add Property
+            </Button>
+          </Link>
+
+          {navLinks.map((link, idx) =>
+            link.children ? (
+              <div
+                key={link.label}
+                className="transition-all duration-300"
+                style={{
+                  transitionDelay: mobileOpen ? `${idx * 50}ms` : "0ms",
+                  opacity: mobileOpen ? 1 : 0,
+                  transform: mobileOpen ? "translateX(0)" : "translateX(-12px)",
+                }}
+              >
+                <span className="block px-3 py-2 text-sm font-medium text-muted-foreground">{link.label}</span>
+                {link.children.map((child) => (
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    className="block rounded-md px-6 py-2 text-sm text-foreground transition-all duration-150 hover:bg-secondary hover:pl-8"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    {child.label}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block rounded-md px-3 py-2 text-sm font-medium text-foreground transition-all duration-300 hover:bg-secondary"
+                onClick={() => setMobileOpen(false)}
+                style={{
+                  transitionDelay: mobileOpen ? `${idx * 50}ms` : "0ms",
+                  opacity: mobileOpen ? 1 : 0,
+                  transform: mobileOpen ? "translateX(0)" : "translateX(-12px)",
+                }}
+              >
+                {link.label}
+              </Link>
+            )
+          )}
+
+          <div className="mt-4 flex flex-col gap-2 border-t pt-4"
+               style={{
+                 transitionDelay: mobileOpen ? `${navLinks.length * 50}ms` : "0ms",
+                 opacity: mobileOpen ? 1 : 0,
+               }}>
+            {isAuthenticated ? (
+              <>
+                <Link href={`/dashboard/${user?.role}`} onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full">Dashboard</Button>
+                </Link>
+                <Button variant="ghost" size="sm" onClick={() => { logout(); setMobileOpen(false); }} className="w-full">Logout</Button>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/login" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" size="sm" className="w-full">Login</Button>
+                </Link>
+                <Link href="/auth/signup" onClick={() => setMobileOpen(false)}>
+                  <Button size="sm" className="w-full">Get Started</Button>
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+      </div>
+    </header>
+  )
+}

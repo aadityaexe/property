@@ -1,0 +1,137 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+import { requireRole, isAuthenticated } from '@/lib/api-auth';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireRole(req, ['admin']);
+  if (!isAuthenticated(auth)) return auth;
+
+  const { searchParams } = new URL(req.url);
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+  const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '20')));
+  const status = searchParams.get('status') || '';
+  const search = searchParams.get('search') || '';
+
+  const where: Record<string, unknown> = {};
+  if (status) where.status = status;
+  if (search) {
+    where.OR = [
+      { title: { contains: search } },
+      { location: { contains: search } },
+    ];
+  }
+
+  const [properties, total] = await Promise.all([
+    db.property.findMany({
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        owner: { select: { id: true, firstName: true, lastName: true, email: true } },
+      },
+    }),
+    db.property.count({ where }),
+  ]);
+
+  return NextResponse.json({ success: true, data: properties, total, page, pageSize });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireRole(req, ['admin']);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { title, location, price, beds, baths, area, listingType, description, features, imageUrl, ownerId } = body;
+
+  if (!title || !location || !price || !listingType) {
+    return NextResponse.json(
+      { success: false, message: 'title, location, price and listingType are required' },
+      { status: 400 }
+    );
+  }
+
+  const property = await db.property.create({
+    data: {
+      ownerId: ownerId || auth.user.userId,
+      title,
+      location,
+      price: parseFloat(price),
+      beds: parseInt(beds) || 0,
+      baths: parseInt(baths) || 0,
+      area: parseFloat(area) || 0,
+      listingType,
+      description: description || '',
+      features: features ? JSON.stringify(features) : undefined,
+      imageUrl: imageUrl || undefined,
+      status: 'active', // Admin-created properties are instantly active
+    },
+    include: {
+      owner: { select: { id: true, firstName: true, lastName: true, email: true } },
+    },
+  });
+
+  return NextResponse.json({ success: true, data: property }, { status: 201 });
+}
+
+export async function PUT(
+  req: NextRequest,
+  // Route handler for /api/v1/admin/properties — bulk/single status update + field edits
+) {
+  const auth = await requireRole(req, ['admin']);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { id, status, title, location, price, beds, baths, area, listingType, description, imageUrl } = body;
+
+  if (!id) {
+    return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
+  }
+
+  const data: Record<string, unknown> = {};
+  if (status !== undefined) data.status = status;
+  if (title !== undefined) data.title = title;
+  if (location !== undefined) data.location = location;
+  if (price !== undefined) data.price = parseFloat(price);
+  if (beds !== undefined) data.beds = parseInt(beds);
+  if (baths !== undefined) data.baths = parseInt(baths);
+  if (area !== undefined) data.area = parseFloat(area);
+  if (listingType !== undefined) data.listingType = listingType;
+  if (description !== undefined) data.description = description;
+  if (imageUrl !== undefined) data.imageUrl = imageUrl;
+
+  const updated = await db.property.update({
+    where: { id },
+    data,
+    include: {
+      owner: { select: { id: true, firstName: true, lastName: true, email: true } },
+    },
+  });
+
+  return NextResponse.json({ success: true, data: updated });
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireRole(req, ['admin']);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { id } = body;
+
+  if (!id) {
+    return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
+  }
+
+  // Delete related records first, then the property
+  await Promise.all([
+    db.inquiry.deleteMany({ where: { propertyId: id } }),
+    db.document.deleteMany({ where: { propertyId: id } }),
+    db.commissionRecord.deleteMany({ where: { propertyId: id } }),
+    db.govtServiceRequest.deleteMany({ where: { propertyId: id } }),
+    db.surveyTask.deleteMany({ where: { propertyId: id } }),
+  ]);
+
+  await db.property.delete({ where: { id } });
+
+  return NextResponse.json({ success: true, message: 'Property and related records deleted' });
+}

@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  password  String
+  firstName String?
+  lastName  String?
+  phone     String?
+  role      String   @default("user") // user, buyer, seller, agent, surveyor, government, admin, renter
+  status    String   @default("active") // active, suspended, banned
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  profile             Profile?
+  properties          Property[]         @relation("PropertyOwner")
+  savedPropertyIds    String[]           @db.ObjectId
+  inquiries           Inquiry[]          @relation("UserInquiries")
+  documents           Document[]
+  commissions         CommissionRecord[] @relation("AgentCommissions")
+  govtServiceRequests GovtServiceRequest[]
+  surveyTasks         SurveyTask[]
+  crmContacts         CRMContact[]
+  crmDeals            CRMDeal[]
+  crmActivities       CRMActivity[]
+  notifications       Notification[]
+  tourBookings        TourBooking[]      @relation("UserTourBookings")
+}
+
+model Profile {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  licenseNumber String?
+  licenseExpiry DateTime?
+  brokerageName String?
+  address       String?
+  city          String?
+  state         String?
+  zipCode       String?
+  country       String?
+  avatarUrl     String?
+  bio           String?
+  bankDetails   String?
+}
+
+model Property {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId String @db.ObjectId
+  owner   User   @relation("PropertyOwner", fields: [ownerId], references: [id])
+
+  title       String
+  description String?
+  location    String
+  price       Float
+  status      String  @default("active")
+
+  beds        Int
+  baths       Int
+  area        Float
+  listingType String
+  imageUrl    String?
+  imageUrls   String[]
+  features    String?
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  soldDate   DateTime?
+  commission Float?
+
+  inquiries           Inquiry[]
+  documents           Document[]
+  commissions         CommissionRecord[]
+  govtServiceRequests GovtServiceRequest[]
+  surveyTasks         SurveyTask[]
+  tourBookings        TourBooking[]
+}
+
+model Inquiry {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  propertyId String   @db.ObjectId
+  property   Property @relation(fields: [propertyId], references: [id])
+  userId     String   @db.ObjectId
+  user       User     @relation("UserInquiries", fields: [userId], references: [id])
+
+  agentId      String?   @db.ObjectId
+  status       String    @default("new")
+  priority     String    @default("medium")
+  notes        String?
+  nextFollowUp DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Document {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  title  String
+  url    String
+  type   String
+  status String @default("pending")
+
+  userId     String?   @db.ObjectId
+  user       User?     @relation(fields: [userId], references: [id])
+  propertyId String?   @db.ObjectId
+  property   Property? @relation(fields: [propertyId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CommissionRecord {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  agentId    String   @db.ObjectId
+  agent      User     @relation("AgentCommissions", fields: [agentId], references: [id])
+  propertyId String   @db.ObjectId
+  property   Property @relation(fields: [propertyId], references: [id])
+
+  amount      Float
+  rate        Float
+  status      String    @default("pending")
+  remarks     String?
+  paymentDate DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GovtServiceRequest {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String    @db.ObjectId
+  user       User      @relation(fields: [userId], references: [id])
+  propertyId String?   @db.ObjectId
+  property   Property? @relation(fields: [propertyId], references: [id])
+
+  serviceType String
+  status      String  @default("pending")
+  fee         Float?
+  notes       String?
+  metadata    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ChatConversation {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  type         String @default("direct")
+  title        String?
+  participants String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages ChatMessage[]
+}
+
+model ChatMessage {
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  conversationId String           @db.ObjectId
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id])
+  senderId       String           @db.ObjectId
+  type           String           @default("text")
+  content        String
+  readBy         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SurveyTask {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  surveyorId String    @db.ObjectId
+  surveyor   User      @relation(fields: [surveyorId], references: [id])
+  propertyId String?   @db.ObjectId
+  property   Property? @relation(fields: [propertyId], references: [id])
+
+  title        String
+  taskType     String
+  status       String    @default("assigned")
+  priority     String    @default("medium")
+  dueDate      DateTime?
+  completedAt  DateTime?
+  notes        String?
+  compensation Float?
+  rating       Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CRMContact {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  name   String
+  email  String?
+  phone  String?
+  type   String  @default("lead")
+  source String?
+  status String  @default("active")
+  notes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deals      CRMDeal[]
+  activities CRMActivity[]
+}
+
+model CRMDeal {
+  id         String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String      @db.ObjectId
+  user       User        @relation(fields: [userId], references: [id])
+  contactId  String?     @db.ObjectId
+  contact    CRMContact? @relation(fields: [contactId], references: [id])
+  propertyId String?     @db.ObjectId
+
+  title       String
+  stage       String    @default("prospect")
+  value       Float?
+  notes       String?
+  closingDate DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activities CRMActivity[]
+}
+
+model CRMActivity {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String      @db.ObjectId
+  user      User        @relation(fields: [userId], references: [id])
+  contactId String?     @db.ObjectId
+  contact   CRMContact? @relation(fields: [contactId], references: [id])
+  dealId    String?     @db.ObjectId
+  deal      CRMDeal?    @relation(fields: [dealId], references: [id])
+
+  type        String
+  title       String
+  notes       String?
+  status      String    @default("pending")
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Service {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String   @unique
+  title       String
+  description String
+  icon        String   // ShieldCheck, Landmark, Home, etc.
+  features    String[]
+  href        String
+  color       String   // e.g. "bg-primary/10 text-primary"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model GovtService {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug          String   @unique
+  name          String
+  description   String
+  fee           Float
+  estimatedDays Int
+  category      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Testimonial {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  location   String
+  text       String
+  rating     Int
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model BlogPost {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug      String   @unique
+  title     String
+  excerpt   String
+  content   String?
+  category  String
+  author    String
+  imageUrl  String?
+  date      DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HowItWorksStep {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  stepNumber  Int      @unique
+  title       String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TourBooking {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  propertyId String   @db.ObjectId
+  property   Property @relation(fields: [propertyId], references: [id])
+  userId     String   @db.ObjectId
+  user       User     @relation("UserTourBookings", fields: [userId], references: [id])
+
+  date      String
+  time      String
+  status    String   @default("pending") // pending, confirmed, cancelled, completed
+  notes     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+
+export async function GET(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const user = await db.user.findUnique({
+    where: { id: auth.user.userId },
+    select: { savedPropertyIds: true },
+  });
+
+  const ids = user?.savedPropertyIds ?? [];
+  const properties = ids.length
+    ? await db.property.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true, title: true, location: true, price: true,
+          beds: true, baths: true, area: true, listingType: true, imageUrl: true, status: true,
+        },
+      })
+    : [];
+
+  return NextResponse.json({ success: true, data: properties });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const body = await req.json();
+  const { propertyId } = body;
+
+  if (!propertyId) {
+    return NextResponse.json({ success: false, message: 'propertyId is required' }, { status: 400 });
+  }
+
+  const property = await db.property.findUnique({ where: { id: propertyId } });
+  if (!property) {
+    return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
+  }
+
+  await db.user.update({
+    where: { id: auth.user.userId },
+    data: { savedPropertyIds: { push: propertyId } },
+  });
+
+  return NextResponse.json({ success: true, message: 'Property saved' });
+}
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  const { searchParams } = new URL(req.url);
+  const propertyId = searchParams.get('propertyId');
+
+  if (!propertyId) {
+    return NextResponse.json({ success: false, message: 'propertyId is required' }, { status: 400 });
+  }
+
+  const user = await db.user.findUnique({
+    where: { id: auth.user.userId },
+    select: { savedPropertyIds: true },
+  });
+
+  await db.user.update({
+    where: { id: auth.user.userId },
+    data: { savedPropertyIds: { set: (user?.savedPropertyIds ?? []).filter((id) => id !== propertyId) } },
+  });
+
+  return NextResponse.json({ success: true, message: 'Property removed from saved' });
+}
