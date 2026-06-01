@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://rajrealestate.in",
+    url: process.env.NEXT_PUBLIC_SITE_URL || "https://property-henna.vercel.app",
     title: "Bharat Bhoomi Solutions",
     description: "India's 1st Verified Property Ecosystem",
     siteName: "Bharat Bhoomi",
