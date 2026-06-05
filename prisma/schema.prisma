@@ -30,14 +30,9 @@ model User {
   commissions         CommissionRecord[] @relation("AgentCommissions")
   govtServiceRequests GovtServiceRequest[]
   surveyTasks         SurveyTask[]
-  crmContacts         CRMContact[]
-  crmDeals            CRMDeal[]
-  crmActivities       CRMActivity[]
-  crmNotes            CRMNote[]
   notifications       Notification[]
   tourBookings        TourBooking[]      @relation("UserTourBookings")
   activityLogs        UserActivityLog[]
-  assignedContacts    CRMContact[]       @relation("AssignedContacts")
   blogPosts           BlogPost[]         @relation("BlogAuthor")
   transactions        Transaction[]      @relation("UserTransactions")
   agentLeads          AgentLead[]        @relation("AssignedAgentLeads")
@@ -230,92 +225,6 @@ model SurveyTask {
   updatedAt DateTime @updatedAt
 }
 
-model CRMContact {
-  id     String @id @default(auto()) @map("_id") @db.ObjectId
-  userId String @db.ObjectId
-  user   User   @relation(fields: [userId], references: [id])
-
-  name   String
-  email  String?
-  phone  String?
-  type   String  @default("lead")
-  source String?
-  status String  @default("active")
-  interestLevel String @default("medium")
-  notes  String?
-
-  assignedToId String? @db.ObjectId
-  assignedTo   User?   @relation("AssignedContacts", fields: [assignedToId], references: [id])
-
-  leadScore Int @default(0)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  deals      CRMDeal[]
-  activities CRMActivity[]
-  notesLog   CRMNote[]
-  followUps  FollowUp[]
-}
-
-model CRMDeal {
-  id         String      @id @default(auto()) @map("_id") @db.ObjectId
-  userId     String      @db.ObjectId
-  user       User        @relation(fields: [userId], references: [id])
-  contactId  String?     @db.ObjectId
-  contact    CRMContact? @relation(fields: [contactId], references: [id])
-  propertyId String?     @db.ObjectId
-
-  title       String
-  stage       String    @default("New Lead")
-  value       Float?
-  notes       String?
-  closingDate DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  activities CRMActivity[]
-  notesLog   CRMNote[]
-}
-
-model CRMNote {
-  id        String      @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String      @db.ObjectId
-  user      User        @relation(fields: [userId], references: [id])
-  
-  contactId String?     @db.ObjectId
-  contact   CRMContact? @relation(fields: [contactId], references: [id])
-  
-  dealId    String?     @db.ObjectId
-  deal      CRMDeal?    @relation(fields: [dealId], references: [id])
-
-  content   String
-  type      String      @default("note") // call, email, whatsapp, note
-  
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model CRMActivity {
-  id        String      @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String      @db.ObjectId
-  user      User        @relation(fields: [userId], references: [id])
-  contactId String?     @db.ObjectId
-  contact   CRMContact? @relation(fields: [contactId], references: [id])
-  dealId    String?     @db.ObjectId
-  deal      CRMDeal?    @relation(fields: [dealId], references: [id])
-
-  type        String
-  title       String
-  notes       String?
-  status      String    @default("pending")
-  dueDate     DateTime?
-  completedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
 
 model Service {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
@@ -496,8 +405,6 @@ model FollowUp {
   id           String    @id @default(auto()) @map("_id") @db.ObjectId
   inquiryId    String?   @db.ObjectId
   inquiry      Inquiry?  @relation(fields: [inquiryId], references: [id])
-  contactId    String?   @db.ObjectId
-  contact      CRMContact? @relation(fields: [contactId], references: [id])
   assignedToId String    @db.ObjectId
   assignedTo   User      @relation("UserFollowUps", fields: [assignedToId], references: [id])
   type         String    @default("call") // call, email, visit, whatsapp, meeting

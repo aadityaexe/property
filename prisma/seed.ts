@@ -67,9 +67,9 @@ const BLOGS = [
 async function main() {
   console.log('🗑️  Clearing existing data from database...')
   const models = [
-    'Notification', 'TourBooking', 'CRMActivity', 'ChatMessage', 'SurveyTask',
-    'CommissionRecord', 'GovtServiceRequest', 'Inquiry', 'Document', 'CRMDeal',
-    'ChatConversation', 'CRMContact', 'Profile', 'Transaction', 'AgentLead', 'Property',
+    'Notification', 'TourBooking', 'ChatMessage', 'SurveyTask',
+    'CommissionRecord', 'GovtServiceRequest', 'Inquiry', 'Document',
+    'ChatConversation', 'Profile', 'Transaction', 'AgentLead', 'Property',
     'User', 'Service', 'GovtService', 'Testimonial', 'BlogPost', 'HowItWorksStep'
   ];
   for (const model of models) {
@@ -259,40 +259,6 @@ async function main() {
       }
     })
 
-    // 9. CRMContact
-    const contact = await db.cRMContact.create({
-      data: {
-        userId: IDS.team1,
-        name: `Ravi ${i} Customer`,
-        email: `ravi${i}@example.com`,
-        phone: `+91 998877665${i}`,
-        type: i % 2 === 0 ? 'lead' : 'client',
-        status: 'active',
-      }
-    })
-
-    // 10. CRMDeal
-    await db.cRMDeal.create({
-      data: {
-        userId: IDS.team1,
-        contactId: contact.id,
-        propertyId: propertyIds[i],
-        title: `Deal for ${PROPERTIES[i].title}`,
-        stage: i % 3 === 0 ? 'closed_won' : 'negotiation',
-        value: PROPERTIES[i].price,
-      }
-    })
-
-    // 11. CRMActivity
-    await db.cRMActivity.create({
-      data: {
-        userId: IDS.team1,
-        contactId: contact.id,
-        type: i % 2 === 0 ? 'call' : 'meeting',
-        title: `Follow up call with ${contact.name}`,
-        status: i % 2 === 0 ? 'completed' : 'pending',
-      }
-    })
 
     // 12. CommissionRecord
     await db.commissionRecord.create({

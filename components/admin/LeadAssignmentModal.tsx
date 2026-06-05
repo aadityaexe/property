@@ -133,7 +133,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" aria-describedby="dialog-description">
+      <DialogContent className="w-[95vw] sm:w-full sm:max-w-[425px] max-h-[90vh] overflow-y-auto" aria-describedby="dialog-description">
         <DialogHeader>
           <DialogTitle>Assign Lead to Agent</DialogTitle>
           <div className="sr-only" id="dialog-description">Assign a lead to a specific agent</div>

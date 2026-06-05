@@ -51,7 +51,7 @@ export function middleware(request: NextRequest) {
 
     // Strict role-to-section mapping (admin excluded — handled above)
     const roleAccess: Record<string, string[]> = {
-      team: ['crm'],
+      team: ['admin'], // team defaults to admin now since CRM is removed
       agent: ['agent'],
       buyer: ['buyer', 'user'],
       seller: ['seller', 'user'],
@@ -64,10 +64,10 @@ export function middleware(request: NextRequest) {
 
     const allowedSections = roleAccess[role] || [];
 
-    // Check if user's role is allowed for this section
-    if (!allowedSections.includes(dashboardSection)) {
+    // Check if user's role is allowed for this section or if they hit the base /dashboard route
+    if (!dashboardSection || !allowedSections.includes(dashboardSection)) {
       // Determine the canonical redirect path
-      const defaultDash = role === 'team' ? 'crm' : role === 'user' || role === 'buyer' || role === 'seller' || role === 'renter' ? 'user' : role;
+      const defaultDash = role === 'admin' ? 'admin' : role === 'team' ? 'admin' : role === 'user' || role === 'buyer' || role === 'seller' || role === 'renter' ? 'user' : role;
       return NextResponse.redirect(new URL(`/dashboard/${defaultDash}`, request.url));
     }
 

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Clock, Calendar as CalendarIcon, FileText } from 'lucide-react';
 import { toast } from 'sonner';
+import { FollowUpActionModal } from './FollowUpActionModal';
 
 export function AgentFollowUpsTab() {
   const [followUps, setFollowUps] = useState<any[]>([]);
@@ -34,31 +35,8 @@ export function AgentFollowUpsTab() {
     fetchFollowUps();
   }, [fetchFollowUps]);
 
-  const handleComplete = async (id: string) => {
-    const outcome = window.prompt("Outcome notes for this follow-up:");
-    if (outcome === null) return; // User cancelled
-
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/v1/follow-ups', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ id, status: 'completed', outcome })
-      });
-      const data = await res.json();
-      if (data.success) {
-        toast.success('Follow-up completed');
-        fetchFollowUps();
-      } else {
-        toast.error(data.message || 'Failed to complete follow-up');
-      }
-    } catch (err: any) {
-      toast.error(err.message);
-    }
-  };
+  const [selectedFollowUp, setSelectedFollowUp] = useState<any>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const getStatusBadge = (status: string, scheduledAt: string) => {
     if (status === 'completed') return <Badge variant="outline" className="bg-green-100 text-green-700">Completed</Badge>;
@@ -128,9 +106,9 @@ export function AgentFollowUpsTab() {
                   </TableCell>
                   <TableCell className="text-right">
                     {f.status === 'pending' && (
-                      <Button size="sm" onClick={() => handleComplete(f.id)} className="gap-1 bg-green-600 hover:bg-green-700">
+                      <Button size="sm" onClick={() => { setSelectedFollowUp(f); setIsModalOpen(true); }} className="gap-1 bg-green-600 hover:bg-green-700">
                         <CheckCircle className="h-3 w-3" />
-                        Complete
+                        Complete / Manage
                       </Button>
                     )}
                     {f.status === 'completed' && (
@@ -152,6 +130,15 @@ export function AgentFollowUpsTab() {
           </TableBody>
         </Table>
       </CardContent>
+      <FollowUpActionModal
+        open={isModalOpen}
+        onOpenChange={(open) => {
+          setIsModalOpen(open);
+          if (!open) setSelectedFollowUp(null);
+        }}
+        followUp={selectedFollowUp}
+        onSuccess={fetchFollowUps}
+      />
     </Card>
   );
 }

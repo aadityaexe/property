@@ -117,41 +117,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // CRM Integration: Auto-create Contact & Deal
-  try {
-    const fullUser = await db.user.findUnique({ where: { id: auth.user.userId } });
-    const adminUser = await db.user.findFirst({ where: { role: 'admin' } });
-    const crmOwnerId = adminUser ? adminUser.id : property.ownerId;
 
-    if (fullUser) {
-      const contact = await db.cRMContact.create({
-        data: {
-          userId: crmOwnerId, // Owned by admin system
-          name: `${fullUser.firstName || ''} ${fullUser.lastName || ''}`.trim() || 'Lead',
-          email: fullUser.email,
-          phone: fullUser.phone,
-          source: 'Website Inquiry',
-          interestLevel: 'medium',
-          notes: notes || 'Created from property inquiry.',
-          type: 'lead',
-        }
-      });
-
-      await db.cRMDeal.create({
-        data: {
-          userId: crmOwnerId,
-          contactId: contact.id,
-          propertyId: property.id,
-          title: `Interested in ${property.title}`,
-          stage: 'New Lead',
-          notes: notes || 'Created from property inquiry.',
-        }
-      });
-    }
-  } catch (error) {
-    console.error('Error creating CRM records for inquiry:', error);
-    // Don't fail the inquiry creation if CRM fails
-  }
 
   return NextResponse.json({ success: true, data: inquiry }, { status: 201 });
 }

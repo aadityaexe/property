@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Search, RefreshCw, Eye, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { LeadAssignmentModal } from './LeadAssignmentModal';
+import { AdminLeadDetailModal } from './AdminLeadDetailModal';
 
 export function LeadsTab() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -21,6 +22,9 @@ export function LeadsTab() {
   const [stats, setStats] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState<string | undefined>(undefined);
+  
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [detailLeadId, setDetailLeadId] = useState<string | undefined>(undefined);
 
   const PAGE_SIZE = 15;
 
@@ -176,7 +180,7 @@ export function LeadsTab() {
                         <Button variant="outline" size="sm" onClick={() => { setSelectedLeadId(lead.id); setIsModalOpen(true); }}>
                           <UserPlus className="h-4 w-4" />
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => toast.info('Details coming soon')}>
+                        <Button variant="outline" size="sm" onClick={() => { setDetailLeadId(lead.id); setIsDetailModalOpen(true); }}>
                           <Eye className="h-4 w-4" />
                         </Button>
                       </div>
@@ -207,6 +211,15 @@ export function LeadsTab() {
         }} 
         defaultInquiryId={selectedLeadId}
         onSuccess={loadLeads} 
+      />
+
+      <AdminLeadDetailModal
+        open={isDetailModalOpen}
+        onOpenChange={(open) => {
+          setIsDetailModalOpen(open);
+          if (!open) setDetailLeadId(undefined);
+        }}
+        leadId={detailLeadId}
       />
     </div>
   );

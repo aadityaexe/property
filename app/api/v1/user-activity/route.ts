@@ -47,56 +47,7 @@ export async function POST(req: NextRequest) {
         scoreIncrement = 1;
     }
 
-    // If it's a high intent action, maybe we want to create/update a CRM contact for the property owner.
-    if (['view', 'save', 'inquiry', 'tour_booking'].includes(action) && propertyId) {
-      const property = await db.property.findUnique({
-        where: { id: propertyId },
-        select: { ownerId: true }
-      });
 
-      if (property && property.ownerId !== auth.user.userId) {
-        // Fetch full user details from DB since TokenPayload does not contain name, email or phone
-        const currentUser = await db.user.findUnique({
-          where: { id: auth.user.userId }
-        });
-
-        if (currentUser) {
-          // Create or update a CRM contact for the property owner
-          const existingContact = await db.cRMContact.findFirst({
-            where: {
-              userId: property.ownerId, // owner of the property
-              email: currentUser.email,
-            }
-          });
-
-          if (!existingContact) {
-            await db.cRMContact.create({
-              data: {
-                userId: property.ownerId, // the agent/owner
-                name: currentUser.firstName ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim() : currentUser.email.split('@')[0],
-                email: currentUser.email,
-                phone: currentUser.phone,
-                type: 'lead',
-              source: `Property ${action}`,
-              interestLevel: action === 'inquiry' ? 'hot' : action === 'save' ? 'warm' : 'low',
-              notes: `User performed ${action} on property ${propertyId}`,
-              leadScore: scoreIncrement,
-            }
-          });
-        } else {
-          // Update existing contact's interest level and score
-          await db.cRMContact.update({
-            where: { id: existingContact.id },
-            data: {
-              interestLevel: action === 'inquiry' ? 'hot' : action === 'save' ? 'warm' : existingContact.interestLevel,
-              leadScore: { increment: scoreIncrement },
-              updatedAt: new Date(),
-            }
-          });
-        }
-      }
-    }
-  }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

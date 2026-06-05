@@ -8,9 +8,6 @@
 // ── Permission Constants ─────────────────────────────────────────────────────
 
 export const PERMISSIONS = {
-  // CRM
-  CRM_VIEW:             'crm.view',
-  CRM_MANAGE:           'crm.manage',
 
   // Leads
   LEADS_VIEW_ALL:       'leads.view_all',
@@ -78,8 +75,6 @@ export const ROLE_HIERARCHY: Record<string, number> = {
 const ADMIN_PERMISSIONS: PermissionKey[] = Object.values(PERMISSIONS);
 
 const TEAM_DEFAULT_PERMISSIONS: PermissionKey[] = [
-  PERMISSIONS.CRM_VIEW,
-  PERMISSIONS.CRM_MANAGE,
   PERMISSIONS.LEADS_VIEW_ALL,
   PERMISSIONS.LEADS_VIEW_CONTACTS,
   PERMISSIONS.LEADS_EDIT,
@@ -179,20 +174,3 @@ export function getAllPermissionsList(): { key: PermissionKey; label: string; do
   });
 }
 
-// ── CRM Access Roles ─────────────────────────────────────────────────────────
-
-/** Roles that can access the full CRM system */
-export const CRM_ROLES = ['admin', 'team'] as const;
-
-/** Roles that can access lead data (agent = assigned only) */
-export const LEAD_ACCESS_ROLES = ['admin', 'team', 'agent'] as const;
-
-/** Check if role is a CRM role (admin or team) */
-export function isCRMRole(role: string): boolean {
-  return (CRM_ROLES as readonly string[]).includes(role);
-}
-
-/** Check if role can access leads (admin, team, or agent) */
-export function isLeadAccessRole(role: string): boolean {
-  return (LEAD_ACCESS_ROLES as readonly string[]).includes(role);
-}

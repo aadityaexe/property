@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress"
 import { toast } from "sonner"
 import { AgentFollowUpsTab } from "@/components/agent/AgentFollowUpsTab"
 import { LeadActionModal } from "@/components/agent/LeadActionModal"
+import { AgentLeadDetailModal } from "@/components/agent/AgentLeadDetailModal"
 
 // navItems removed — DashboardShell auto-generates role-based nav for 'agent'
 
@@ -74,6 +75,10 @@ function AgentDashboardContent() {
   const [selectedInquiryId, setSelectedInquiryId] = useState<string | undefined>(undefined)
   const [selectedLeadStatus, setSelectedLeadStatus] = useState<string>('new')
   const [selectedLeadPriority, setSelectedLeadPriority] = useState<string>('normal')
+
+  // Lead Detail Modal state
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
+  const [detailLeadId, setDetailLeadId] = useState<string | undefined>(undefined)
 
   useEffect(() => {
     setMounted(true)
@@ -227,19 +232,31 @@ function AgentDashboardContent() {
                       </TableCell>
                       <TableCell className="text-sm">{new Date(lead.assignedAt).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          className="gap-1"
-                          onClick={() => {
-                            setSelectedInquiryId(lead.inquiry?.id);
-                            setSelectedLeadStatus(lead.inquiry?.leadStatus || 'new');
-                            setSelectedLeadPriority(lead.inquiry?.priority || 'normal');
-                            setIsLeadModalOpen(true);
-                          }}
-                        >
-                          Follow Up <ArrowRight className="h-3 w-3" />
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="gap-1"
+                            onClick={() => {
+                              setSelectedInquiryId(lead.inquiry?.id);
+                              setSelectedLeadStatus(lead.inquiry?.leadStatus || 'new');
+                              setSelectedLeadPriority(lead.inquiry?.priority || 'normal');
+                              setIsLeadModalOpen(true);
+                            }}
+                          >
+                            Follow Up <ArrowRight className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => {
+                              setDetailLeadId(lead.inquiry?.id);
+                              setIsDetailModalOpen(true);
+                            }}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -271,6 +288,15 @@ function AgentDashboardContent() {
         currentStatus={selectedLeadStatus}
         currentPriority={selectedLeadPriority}
         onSuccess={() => getInquiries(1, 5)}
+      />
+
+      <AgentLeadDetailModal
+        open={isDetailModalOpen}
+        onOpenChange={(open) => {
+          setIsDetailModalOpen(open);
+          if (!open) setDetailLeadId(undefined);
+        }}
+        leadId={detailLeadId}
       />
     </DashboardShell>
   )

@@ -145,7 +145,7 @@ export function ServicesTab() {
       </Card>
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:w-full sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{showEdit ? 'Edit Service' : 'Add Service'}</DialogTitle></DialogHeader>
           <form onSubmit={handleSave} className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">

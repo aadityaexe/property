@@ -34,7 +34,6 @@ export async function GET(req: NextRequest) {
             property: { select: { title: true } },
           },
         },
-        contact: { select: { name: true, phone: true, email: true } },
         assignedTo: { select: { firstName: true, lastName: true } },
       },
     }),
@@ -49,11 +48,11 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { inquiryId, contactId, assignedToId, type, scheduledAt, notes } = body;
+  const { inquiryId, assignedToId, type, scheduledAt, notes } = body;
 
-  if (!scheduledAt || (!inquiryId && !contactId)) {
+  if (!scheduledAt || !inquiryId) {
     return NextResponse.json(
-      { success: false, message: 'scheduledAt and either inquiryId or contactId are required' },
+      { success: false, message: 'scheduledAt and inquiryId are required' },
       { status: 400 }
     );
   }
@@ -67,7 +66,6 @@ export async function POST(req: NextRequest) {
   const followUp = await db.followUp.create({
     data: {
       inquiryId,
-      contactId,
       assignedToId: targetAssignee,
       type: type || 'call',
       scheduledAt: new Date(scheduledAt),
@@ -81,7 +79,7 @@ export async function POST(req: NextRequest) {
     action: 'followup.created',
     entityType: 'followUp',
     entityId: followUp.id,
-    details: { inquiryId, contactId, assignedToId: targetAssignee, type, scheduledAt },
+    details: { inquiryId, assignedToId: targetAssignee, type, scheduledAt },
   });
 
   return NextResponse.json({ success: true, data: followUp }, { status: 201 });
@@ -92,7 +90,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, status, outcome, notes, completedAt } = body;
+  const { id, status, outcome, notes, completedAt, type, scheduledAt } = body;
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
@@ -112,6 +110,8 @@ export async function PUT(req: NextRequest) {
   if (status !== undefined) data.status = status;
   if (outcome !== undefined) data.outcome = outcome;
   if (notes !== undefined) data.notes = notes;
+  if (type !== undefined) data.type = type;
+  if (scheduledAt !== undefined) data.scheduledAt = new Date(scheduledAt);
   if (completedAt !== undefined) data.completedAt = new Date(completedAt);
   else if (status === 'completed' && !existing.completedAt) data.completedAt = new Date();
 

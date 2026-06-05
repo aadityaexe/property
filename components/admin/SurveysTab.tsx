@@ -259,7 +259,7 @@ export function SurveysTab() {
       </Card>
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] sm:w-full sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{showEdit ? 'Edit Survey Task' : 'Add Survey Task'}</DialogTitle>
             <div id="survey-dialog-description" className="sr-only">Add or edit a survey task details</div>

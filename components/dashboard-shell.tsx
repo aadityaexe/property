@@ -66,7 +66,6 @@ function getNavGroups(role: string): NavGroup[] {
           label: "Overview",
           items: [
             { label: "Dashboard", href: "/dashboard/admin", icon: Home },
-            { label: "CRM Dashboard", href: "/dashboard/crm", icon: TrendingUp },
           ],
         },
         {
@@ -186,15 +185,12 @@ function getNavGroups(role: string): NavGroup[] {
         {
           label: "Overview",
           items: [
-            { label: "CRM Dashboard", href: "/dashboard/crm", icon: Home },
+            { label: "Dashboard", href: "/dashboard/admin", icon: Home },
           ],
         },
         {
           label: "Operations",
           items: [
-            { label: "Contacts", href: "/dashboard/crm?tab=contacts", icon: Users },
-            { label: "Deals", href: "/dashboard/crm?tab=deals", icon: TrendingUp },
-            { label: "Follow-ups", href: "/dashboard/crm?tab=follow-ups", icon: Calendar },
             { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
@@ -508,7 +504,7 @@ export function getDashboardPath(role: UserRole): string {
     agent: "/dashboard/agent",
     "govt-partner": "/dashboard/government",
     government: "/dashboard/government",
-    team: "/dashboard/crm",
+    team: "/dashboard/admin",
     admin: "/dashboard/admin",
     surveyor: "/dashboard/surveyor",
   }
