@@ -33,6 +33,7 @@ model User {
   crmContacts         CRMContact[]
   crmDeals            CRMDeal[]
   crmActivities       CRMActivity[]
+  crmNotes            CRMNote[]
   notifications       Notification[]
   tourBookings        TourBooking[]      @relation("UserTourBookings")
   activityLogs        UserActivityLog[]
@@ -40,6 +41,13 @@ model User {
   blogPosts           BlogPost[]         @relation("BlogAuthor")
   transactions        Transaction[]      @relation("UserTransactions")
   agentLeads          AgentLead[]        @relation("AssignedAgentLeads")
+
+  // RBAC & Enterprise CRM Relations
+  permission          Permission?        @relation("UserPermissions")
+  agentAssignments    LeadAssignment[]   @relation("AgentAssignments")
+  adminAssignments    LeadAssignment[]   @relation("AdminAssignments")
+  auditLogs           AuditLog[]         @relation("UserAuditLogs")
+  followUps           FollowUp[]         @relation("UserFollowUps")
 }
 
 model Profile {
@@ -92,6 +100,10 @@ model Property {
   surveyTasks         SurveyTask[]
   tourBookings        TourBooking[]
   activityLogs        UserActivityLog[]
+
+  @@index([location, price])
+  @@index([ownerId])
+  @@index([status])
 }
 
 model Inquiry {
@@ -107,8 +119,19 @@ model Inquiry {
   notes        String?
   nextFollowUp DateTime?
 
+  // Lead Pipeline Fields
+  leadStatus      String    @default("new") // new, contacted, qualified, proposal, negotiation, closedWon, closedLost
+  assignedAgentId String?   @db.ObjectId
+  source          String?   // website, referral, walkIn, phone, social
+  isQualified     Boolean   @default(false)
+  isConnected     Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // Enterprise Relations
+  leadAssignments LeadAssignment[]
+  followUps       FollowUp[]
 }
 
 model Document {
@@ -224,11 +247,15 @@ model CRMContact {
   assignedToId String? @db.ObjectId
   assignedTo   User?   @relation("AssignedContacts", fields: [assignedToId], references: [id])
 
+  leadScore Int @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   deals      CRMDeal[]
   activities CRMActivity[]
+  notesLog   CRMNote[]
+  followUps  FollowUp[]
 }
 
 model CRMDeal {
@@ -240,7 +267,7 @@ model CRMDeal {
   propertyId String?     @db.ObjectId
 
   title       String
-  stage       String    @default("prospect")
+  stage       String    @default("New Lead")
   value       Float?
   notes       String?
   closingDate DateTime?
@@ -249,6 +276,25 @@ model CRMDeal {
   updatedAt DateTime @updatedAt
 
   activities CRMActivity[]
+  notesLog   CRMNote[]
+}
+
+model CRMNote {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String      @db.ObjectId
+  user      User        @relation(fields: [userId], references: [id])
+  
+  contactId String?     @db.ObjectId
+  contact   CRMContact? @relation(fields: [contactId], references: [id])
+  
+  dealId    String?     @db.ObjectId
+  deal      CRMDeal?    @relation(fields: [dealId], references: [id])
+
+  content   String
+  type      String      @default("note") // call, email, whatsapp, note
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model CRMActivity {
@@ -400,4 +446,66 @@ model RateLimit {
   ip        String   @unique
   count     Int      @default(1)
   lastReset DateTime @default(now())
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RBAC & Enterprise CRM Models
+// ═══════════════════════════════════════════════════════════════════════════════
+
+model Permission {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @unique @db.ObjectId
+  user        User     @relation("UserPermissions", fields: [userId], references: [id])
+  permissions String[] // e.g. ["crm.view","crm.leads.edit","crm.notes.add","crm.followups.manage"]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model LeadAssignment {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  inquiryId    String    @db.ObjectId
+  inquiry      Inquiry   @relation(fields: [inquiryId], references: [id])
+  agentId      String    @db.ObjectId
+  agent        User      @relation("AgentAssignments", fields: [agentId], references: [id])
+  assignedById String    @db.ObjectId
+  assignedBy   User      @relation("AdminAssignments", fields: [assignedById], references: [id])
+  status       String    @default("active") // active, completed, reassigned
+  notes        String?
+  assignedAt   DateTime  @default(now())
+  completedAt  DateTime?
+  updatedAt    DateTime  @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String?  @db.ObjectId
+  user       User?    @relation("UserAuditLogs", fields: [userId], references: [id])
+  action     String   // e.g. "lead.assigned", "lead.status_changed", "property.approved"
+  entityType String   // e.g. "inquiry", "property", "user", "crmContact"
+  entityId   String?  // ID of the affected entity
+  details    String?  // JSON string with extra context
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model FollowUp {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  inquiryId    String?   @db.ObjectId
+  inquiry      Inquiry?  @relation(fields: [inquiryId], references: [id])
+  contactId    String?   @db.ObjectId
+  contact      CRMContact? @relation(fields: [contactId], references: [id])
+  assignedToId String    @db.ObjectId
+  assignedTo   User      @relation("UserFollowUps", fields: [assignedToId], references: [id])
+  type         String    @default("call") // call, email, visit, whatsapp, meeting
+  scheduledAt  DateTime
+  completedAt  DateTime?
+  notes        String?
+  outcome      String?   // e.g. "interested", "not_reachable", "callback_requested"
+  status       String    @default("pending") // pending, completed, missed, cancelled
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ArrowLeft, User, Mail, Phone, Clock, ArrowRight, Plus, PhoneCall, Mail as MailIcon, Calendar, Search, Bookmark, Tag } from "lucide-react"
+import { ArrowLeft, User, Mail, Phone, Clock, ArrowRight, Plus, PhoneCall, Mail as MailIcon, Calendar, Search, Bookmark, Tag, MessageSquare } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
@@ -78,6 +78,19 @@ export default function ContactDetailsPage() {
       toast.error(res.message || "Failed to transfer")
     }
   }
+
+  const handleMessageLead = async () => {
+    if (!contact?.leadUserId) return;
+    const res = await apiFetch('/api/v1/chat/initiate', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId: contact.leadUserId }),
+    });
+    if (res.ok || res.success) {
+      router.push('/dashboard/chat');
+    } else {
+      toast.error('Failed to initiate chat');
+    }
+  };
 
   const handleAddActivity = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -150,15 +163,36 @@ export default function ContactDetailsPage() {
                 <span>{contact.name}</span>
               </div>
               {contact.email && (
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  <span>{contact.email}</span>
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <div className="flex items-center gap-3">
+                    <Mail className="h-4 w-4" />
+                    <span>{contact.email}</span>
+                  </div>
+                  <a href={`mailto:${contact.email}`}>
+                    <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><MailIcon className="h-3 w-3" /> Email</Button>
+                  </a>
                 </div>
               )}
               {contact.phone && (
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <Phone className="h-4 w-4" />
-                  <span>{contact.phone}</span>
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <div className="flex items-center gap-3">
+                    <Phone className="h-4 w-4" />
+                    <span>{contact.phone}</span>
+                  </div>
+                  <a href={`tel:${contact.phone}`}>
+                    <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><PhoneCall className="h-3 w-3" /> Call</Button>
+                  </a>
+                </div>
+              )}
+              {contact.leadUserId && (
+                <div className="flex items-center justify-between text-muted-foreground mt-2 pt-2 border-t border-border">
+                  <div className="flex items-center gap-3">
+                    <MessageSquare className="h-4 w-4" />
+                    <span className="text-sm font-medium">Portal Chat</span>
+                  </div>
+                  <Button variant="default" size="sm" className="h-7 text-xs gap-1" onClick={handleMessageLead}>
+                    <MessageSquare className="h-3 w-3" /> Message
+                  </Button>
                 </div>
               )}
               <div className="flex items-center gap-3 text-muted-foreground">

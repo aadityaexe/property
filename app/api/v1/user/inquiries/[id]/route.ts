@@ -13,22 +13,16 @@ export async function PUT(
   const body = await req.json();
   const { status, notes, priority } = body;
 
+  const isAdmin = auth.user.role === 'admin' || auth.user.role === 'agent';
+
   // Only the property owner (seller view) can update inquiry status
   const inquiry = await db.inquiry.findUnique({
     where: { id },
     include: { property: { select: { ownerId: true } } },
   });
 
-  if (!inquiry) {
-    return NextResponse.json({ success: false, message: 'Inquiry not found' }, { status: 404 });
-  }
-
-  const userId = auth.user.userId;
-  const isSender = inquiry.userId === userId;
-  const isOwner = inquiry.property?.ownerId === userId;
-
-  if (!isSender && !isOwner) {
-    return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+  if (!isAdmin) {
+    return NextResponse.json({ success: false, message: 'Forbidden. CRM capabilities are restricted to Admins and Agents.' }, { status: 403 });
   }
 
   const updated = await db.inquiry.update({

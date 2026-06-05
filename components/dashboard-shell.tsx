@@ -74,7 +74,8 @@ function getNavGroups(role: string): NavGroup[] {
           items: [
             { label: "User Management", href: "/dashboard/admin?tab=users", icon: Users },
             { label: "Properties", href: "/dashboard/admin?tab=properties", icon: Building2 },
-            { label: "Inquiries", href: "/dashboard/admin?tab=inquiries", icon: Inbox },
+            { label: "Leads Pipeline", href: "/dashboard/admin?tab=leads", icon: Inbox },
+            { label: "Lead Assignment", href: "/dashboard/admin?tab=assignments", icon: Users },
             { label: "Tours", href: "/dashboard/admin?tab=tours", icon: Calendar },
             { label: "Surveys", href: "/dashboard/admin?tab=surveys", icon: ClipboardList },
             { label: "Govt Requests", href: "/dashboard/admin?tab=govt-requests", icon: FileCheck },
@@ -98,6 +99,13 @@ function getNavGroups(role: string): NavGroup[] {
             { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
           ],
         },
+        {
+          label: "System Settings",
+          items: [
+            { label: "Team Permissions", href: "/dashboard/admin?tab=permissions", icon: Users },
+            { label: "Audit Logs", href: "/dashboard/admin?tab=audit-logs", icon: ClipboardList },
+          ],
+        },
       ]
 
     case 'agent':
@@ -106,22 +114,14 @@ function getNavGroups(role: string): NavGroup[] {
           label: "Overview",
           items: [
             { label: "Dashboard", href: "/dashboard/agent", icon: Home },
-            { label: "Performance", href: "/dashboard/agent?tab=performance", icon: Award },
           ],
         },
         {
           label: "Work",
           items: [
+            { label: "Assigned Leads", href: "/dashboard/agent?tab=leads", icon: Users },
+            { label: "Follow-ups", href: "/dashboard/agent?tab=follow-ups", icon: Calendar },
             { label: "Listings", href: "/dashboard/agent/listings", icon: Building2 },
-            { label: "Inquiries", href: "/dashboard/agent/inquiries", icon: Users },
-            { label: "Commissions", href: "/dashboard/agent?tab=commission", icon: CreditCard },
-            { label: "Wallet", href: "/dashboard/agent?tab=wallet", icon: Wallet },
-          ],
-        },
-        {
-          label: "Verification",
-          items: [
-            { label: "KYC Verification", href: "/dashboard/agent?tab=kyc", icon: FileCheck },
           ],
         },
         {
@@ -194,6 +194,7 @@ function getNavGroups(role: string): NavGroup[] {
           items: [
             { label: "Contacts", href: "/dashboard/crm?tab=contacts", icon: Users },
             { label: "Deals", href: "/dashboard/crm?tab=deals", icon: TrendingUp },
+            { label: "Follow-ups", href: "/dashboard/crm?tab=follow-ups", icon: Calendar },
             { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
@@ -417,6 +418,9 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
 export function getDashboardPath(role: UserRole): string {
   const paths: Record<UserRole, string> = {
     user: "/dashboard/user",
+    buyer: "/dashboard/user",
+    seller: "/dashboard/user",
+    renter: "/dashboard/user",
     agent: "/dashboard/agent",
     "govt-partner": "/dashboard/government",
     government: "/dashboard/government",

@@ -12,16 +12,20 @@ export async function GET(req: NextRequest) {
   const type = searchParams.get('type') || '';
   const search = searchParams.get('search') || '';
 
-  const where: any = {
-    AND: [
-      {
-        OR: [
-          { userId: auth.user.userId },
-          { assignedToId: auth.user.userId },
-        ],
-      },
-    ],
-  };
+  if (auth.user.role !== 'admin' && auth.user.role !== 'team' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
+  const where: any = { AND: [] };
+
+  if (auth.user.role === 'agent') {
+    where.AND.push({
+      OR: [
+        { userId: auth.user.userId },
+        { assignedToId: auth.user.userId },
+      ],
+    });
+  }
 
   if (type) where.AND.push({ type });
   if (search) {
@@ -50,6 +54,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
+
+  if (auth.user.role !== 'admin' && auth.user.role !== 'team' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
 
   const body = await req.json();
   const { name, email, phone, type, source, notes } = body;

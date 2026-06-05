@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ImageUpload } from '@/components/image-upload';
 import { toast } from 'sonner';
 import {
@@ -47,6 +48,10 @@ import { HowItWorksTab } from '@/components/admin/HowItWorksTab';
 import { SurveysTab } from '@/components/admin/SurveysTab';
 import { GovtServiceRequestsTab } from '@/components/admin/GovtServiceRequestsTab';
 import { DocumentsTab } from '@/components/admin/DocumentsTab';
+import { LeadsTab } from '@/components/admin/LeadsTab';
+import { AssignmentsTab } from '@/components/admin/AssignmentsTab';
+import { AuditLogsTab } from '@/components/admin/AuditLogsTab';
+import { PermissionsTab } from '@/components/admin/PermissionsTab';
 import { AnimatedSection, StaggerChildren } from '@/components/animated';
 
 /* ─── Types ─── */
@@ -87,6 +92,7 @@ interface AdminProperty {
   area: number;
   imageUrl: string | null;
   createdAt: string;
+  isVerified?: boolean;
   owner: {
     id: string;
     firstName: string | null;
@@ -97,7 +103,7 @@ interface AdminProperty {
 
 /* ─── Constants ─── */
 
-const ROLES = ['buyer', 'seller', 'agent', 'surveyor', 'government', 'admin', 'renter'];
+const ROLES = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
 const STATUSES = ['active', 'suspended', 'banned'];
 const PROP_STATUSES = ['active', 'pending', 'sold', 'draft'];
 const LISTING_TYPES = ['villa', 'apartment', 'land', 'commercial', 'duplex'];
@@ -203,7 +209,7 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ['overview', 'users', 'properties', 'inquiries', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works'];
+      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works'];
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam);
       }
@@ -216,17 +222,20 @@ function AdminDashboardContent() {
   const isOverview = !tabParam
 
   const sectionTitles: Record<string, { label: string }> = {
-    'users':        { label: 'User Management' },
-    'properties':   { label: 'Properties' },
-    'inquiries':    { label: 'Inquiries' },
-    'tours':        { label: 'Tours' },
-    'surveys':      { label: 'Surveys' },
-    'govt-requests':{ label: 'Govt Requests' },
-    'documents':    { label: 'Documents' },
-    'notifications':{ label: 'Send Notification' },
-    'services':     { label: 'Services' },
-    'govt-services':{ label: 'Govt Services' },
-    'blog':         { label: 'Blog' },
+    'users': { label: 'User Management' },
+    'properties': { label: 'Properties' },
+    'leads': { label: 'Leads' },
+    'assignments': { label: 'Lead Assignments' },
+    'permissions': { label: 'Team Permissions' },
+    'audit-logs': { label: 'System Audit Logs' },
+    'tours': { label: 'Tours' },
+    'surveys': { label: 'Surveys' },
+    'govt-requests': { label: 'Govt Requests' },
+    'documents': { label: 'Documents' },
+    'notifications': { label: 'Send Notification' },
+    'services': { label: 'Services' },
+    'govt-services': { label: 'Govt Services' },
+    'blog': { label: 'Blog' },
     'testimonials': { label: 'Testimonials' },
     'how-it-works': { label: 'How It Works' },
   }
@@ -253,12 +262,6 @@ function AdminDashboardContent() {
   const [propStatus, setPropStatus] = useState('all');
   const [propPage, setPropPage] = useState(1);
 
-  /* Inquiries */
-  const [inquiries, setInquiries] = useState<any[]>([]);
-  const [inquiriesTotal, setInquiriesTotal] = useState(0);
-  const [inquiriesLoading, setInquiriesLoading] = useState(false);
-  const [inquiryStatus, setInquiryStatus] = useState('all');
-  const [inquiryPage, setInquiryPage] = useState(1);
 
   /* Tours */
   const [tours, setTours] = useState<any[]>([]);
@@ -353,21 +356,6 @@ function AdminDashboardContent() {
     }
   }, [propPage, propSearch, propStatus]);
 
-  const loadInquiries = useCallback(async () => {
-    setInquiriesLoading(true);
-    try {
-      const p = new URLSearchParams({ page: String(inquiryPage), pageSize: String(PAGE_SIZE) });
-      if (inquiryStatus !== 'all') p.set('status', inquiryStatus);
-      const res = await apiFetch(`/api/v1/admin/inquiries?${p}`);
-      if (res.ok) {
-        const json = await res.json();
-        setInquiries(json.data);
-        setInquiriesTotal(json.total);
-      }
-    } finally {
-      setInquiriesLoading(false);
-    }
-  }, [inquiryPage, inquiryStatus]);
 
   const loadTours = useCallback(async () => {
     setToursLoading(true);
@@ -388,7 +376,6 @@ function AdminDashboardContent() {
   useEffect(() => { loadStats(); }, [loadStats]);
   useEffect(() => { loadUsers(); }, [loadUsers]);
   useEffect(() => { loadProperties(); }, [loadProperties]);
-  useEffect(() => { loadInquiries(); }, [loadInquiries]);
   useEffect(() => { loadTours(); }, [loadTours]);
 
   const handleUpdateTourStatus = async (id: string, status: string) => {
@@ -609,12 +596,12 @@ function AdminDashboardContent() {
   /* ─── Stat Cards ─── */
 
   const statCards = [
-    { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-500/10 text-blue-600' },
-    { label: 'Active Listings', value: stats?.activeListings ?? 0, icon: Building, color: 'bg-green-500/10 text-green-600' },
-    { label: 'Pending Approval', value: stats?.pendingProperties ?? 0, icon: Clock, color: 'bg-amber-500/10 text-amber-600' },
-    { label: 'Total Documents', value: stats?.totalDocuments ?? 0, icon: FileText, color: 'bg-violet-500/10 text-violet-600' },
-    { label: 'Pending Docs', value: stats?.pendingDocuments ?? 0, icon: AlertCircle, color: 'bg-orange-500/10 text-orange-600' },
-    { label: 'Pending Commission', value: formatINR(stats?.pendingCommissions ?? 0), icon: Shield, color: 'bg-red-500/10 text-red-600' },
+    { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-500/10 text-blue-600', trend: '+12%', gradient: 'from-blue-500/10 to-blue-500/5' },
+    { label: 'Active Listings', value: stats?.activeListings ?? 0, icon: Building, color: 'bg-green-500/10 text-green-600', trend: '+8%', gradient: 'from-green-500/10 to-green-500/5' },
+    { label: 'Pending Approval', value: stats?.pendingProperties ?? 0, icon: Clock, color: 'bg-amber-500/10 text-amber-600', trend: '-2%', gradient: 'from-amber-500/10 to-amber-500/5' },
+    { label: 'Total Documents', value: stats?.totalDocuments ?? 0, icon: FileText, color: 'bg-violet-500/10 text-violet-600', trend: '+24%', gradient: 'from-violet-500/10 to-violet-500/5' },
+    { label: 'Pending Docs', value: stats?.pendingDocuments ?? 0, icon: AlertCircle, color: 'bg-orange-500/10 text-orange-600', trend: '+5%', gradient: 'from-orange-500/10 to-orange-500/5' },
+    { label: 'Pending Commission', value: formatINR(stats?.pendingCommissions ?? 0), icon: Shield, color: 'bg-red-500/10 text-red-600', trend: '+15%', gradient: 'from-red-500/10 to-red-500/5' },
   ];
 
   /* ─── Property Form JSX (shared between Add/Edit) ─── */
@@ -742,24 +729,35 @@ function AdminDashboardContent() {
         <div className="mb-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           {statCards.map((s) => {
             const Icon = s.icon;
+            const isPositive = s.trend?.startsWith('+');
             return (
-              <Card key={s.label} className="group overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                <CardContent className="p-4">
-                  <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-110 ${s.color}`}>
-                    <Icon className="h-4 w-4" />
+              <Card key={s.label} className={`group relative overflow-hidden border border-white/10 bg-gradient-to-br ${s.gradient} backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1`}>
+                <div className="absolute inset-0 bg-white/40 dark:bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/20 dark:bg-white/5 blur-xl group-hover:scale-150 transition-transform duration-500" />
+                <CardContent className="p-4 relative z-10">
+                  <div className="flex justify-between items-start mb-3">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm border border-white/20 transition-transform duration-300 group-hover:rotate-6 ${s.color} bg-white dark:bg-zinc-900`}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    {s.trend && (
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isPositive ? 'bg-green-500/20 text-green-700 dark:text-green-400' : 'bg-red-500/20 text-red-700 dark:text-red-400'}`}>
+                        {s.trend}
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xl font-bold text-foreground">
+                  <p className="text-2xl font-black text-foreground tracking-tight drop-shadow-sm">
                     {statsLoading ? (
-                      <span className="inline-block h-6 w-12 animate-pulse rounded bg-muted" />
+                      <span className="inline-block h-7 w-16 animate-pulse rounded-md bg-foreground/10" />
                     ) : (
                       s.value
                     )}
                   </p>
-                  <p className="text-xs leading-tight text-muted-foreground mt-0.5">{s.label}</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1">{s.label}</p>
                 </CardContent>
               </Card>
             );
           })}
+
         </div>
       )}
 
@@ -805,12 +803,12 @@ function AdminDashboardContent() {
                     <AreaChart data={stats?.growthData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0}/>
+                          <stop offset="5%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0.2} />
+                          <stop offset="95%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0} />
                         </linearGradient>
                         <linearGradient id="colorListings" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
@@ -954,7 +952,7 @@ function AdminDashboardContent() {
                 {[
                   { label: 'Add Property', icon: Plus, tab: 'properties', action: () => { setShowAddProp(true); setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); } },
                   { label: 'Manage Users', icon: Users, tab: 'users', action: () => { setActiveTab('users'); router.push('/dashboard/admin?tab=users'); } },
-                  { label: 'View Inquiries', icon: MessageSquare, tab: 'inquiries', action: () => { setActiveTab('inquiries'); router.push('/dashboard/admin?tab=inquiries'); } },
+                  { label: 'View Leads', icon: MessageSquare, tab: 'leads', action: () => { setActiveTab('leads'); router.push('/dashboard/admin?tab=leads'); } },
                   { label: 'Manage Tours', icon: Clock, tab: 'tours', action: () => { setActiveTab('tours'); router.push('/dashboard/admin?tab=tours'); } },
                   { label: 'Send Notification', icon: AlertCircle, tab: 'notifications', action: () => { setActiveTab('notifications'); router.push('/dashboard/admin?tab=notifications'); } },
                   { label: 'Refresh Stats', icon: RefreshCw, tab: '', action: () => { loadStats(); loadProperties(); loadUsers(); } },
@@ -1033,20 +1031,33 @@ function AdminDashboardContent() {
                       <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">No users found</TableCell>
                     </TableRow>
                   ) : users.map((u) => (
-                    <TableRow key={u.id}>
+                    <TableRow key={u.id} className="group hover:bg-secondary/10 transition-colors">
                       <TableCell>
-                        <p className="font-medium text-foreground">{userName(u)}</p>
-                        <p className="text-xs text-muted-foreground">{u.email}</p>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-9 w-9 border border-border bg-background shadow-sm">
+                            <AvatarFallback className="bg-primary/5 text-primary text-xs font-semibold">
+                              {userName(u).substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col">
+                            <p className="font-semibold text-sm text-foreground leading-tight">{userName(u)}</p>
+                            <p className="text-[11px] text-muted-foreground truncate max-w-[200px]">{u.email}</p>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <Badge className={`text-xs capitalize ${roleCls(u.role)}`}>{u.role}</Badge>
+                        <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${roleCls(u.role)}`}>
+                          {u.role}
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge className={`text-xs capitalize ${statusCls(u.status)}`}>{u.status}</Badge>
+                        <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${statusCls(u.status)}`}>
+                          {u.status}
+                        </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{u.phone || '--'}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {new Date(u.createdAt).toLocaleDateString('en-IN')}
+                      <TableCell className="text-xs text-muted-foreground font-medium">{u.phone || '--'}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground font-medium">
+                        {new Date(u.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
@@ -1150,24 +1161,50 @@ function AdminDashboardContent() {
                       <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">No properties found</TableCell>
                     </TableRow>
                   ) : properties.map((p) => (
-                    <TableRow key={p.id}>
+                    <TableRow key={p.id} className="group hover:bg-secondary/10 transition-colors">
                       <TableCell>
-                        <p className="max-w-[180px] truncate font-medium text-foreground">{p.title}</p>
-                        <p className="text-xs text-muted-foreground">{p.location}</p>
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-14 rounded-md overflow-hidden bg-muted flex-shrink-0 border border-border/50 relative">
+                            {p.imageUrl ? (
+                              <img src={p.imageUrl} alt={p.title} className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center bg-primary/5 text-primary">
+                                <Building className="h-4 w-4" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <p className="max-w-[200px] truncate font-semibold text-sm text-foreground leading-tight">{p.title}</p>
+                            <p className="text-[11px] text-muted-foreground truncate">{p.location}</p>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <p className="text-sm text-foreground">{userName(p.owner)}</p>
-                        <p className="text-xs text-muted-foreground">{p.owner.email}</p>
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-7 w-7 border border-border bg-background">
+                            <AvatarFallback className="bg-blue-500/10 text-blue-700 text-[10px] font-bold">
+                              {userName(p.owner).substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-foreground">{userName(p.owner)}</p>
+                            <p className="text-[10px] text-muted-foreground">{p.owner.email}</p>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-xs capitalize">{p.listingType}</Badge>
+                        <Badge variant="outline" className="text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5">
+                          {p.listingType}
+                        </Badge>
                       </TableCell>
-                      <TableCell className="font-semibold text-foreground">{formatINR(p.price)}</TableCell>
+                      <TableCell className="font-bold text-sm text-foreground">{formatINR(p.price)}</TableCell>
                       <TableCell>
-                        <Badge className={`text-xs capitalize ${statusCls(p.status)}`}>{p.status}</Badge>
+                        <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${statusCls(p.status)}`}>
+                          {p.status}
+                        </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {new Date(p.createdAt).toLocaleDateString('en-IN')}
+                      <TableCell className="text-xs text-muted-foreground font-medium">
+                        {new Date(p.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
@@ -1220,81 +1257,24 @@ function AdminDashboardContent() {
           )}
         </TabsContent>
 
-        {/* ═══════════ Inquiries Tab ═══════════ */}
-        <TabsContent value="inquiries" className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Select value={inquiryStatus} onValueChange={(v) => { setInquiryStatus(v); setInquiryPage(1); }}>
-              <SelectTrigger className="w-40"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="new">New</SelectItem>
-                <SelectItem value="contacted">Contacted</SelectItem>
-                <SelectItem value="qualified">Qualified</SelectItem>
-                <SelectItem value="resolved">Resolved</SelectItem>
-                <SelectItem value="closed">Closed</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" onClick={loadInquiries} title="Refresh">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <Card>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Buyer</TableHead>
-                    <TableHead>Property</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {inquiriesLoading ? (
-                    <SkeletonRows cols={6} />
-                  ) : inquiries.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">No inquiries found</TableCell>
-                    </TableRow>
-                  ) : inquiries.map((inq) => {
-                    const buyerName = inq.user ? `${inq.user.firstName ?? ''} ${inq.user.lastName ?? ''}`.trim() || inq.user.email : '—';
-                    return (
-                      <TableRow key={inq.id}>
-                        <TableCell>
-                          <p className="font-medium text-foreground">{buyerName}</p>
-                          <p className="text-xs text-muted-foreground">{inq.user?.email || '—'}</p>
-                          <p className="text-xs text-muted-foreground">{inq.user?.phone || ''}</p>
-                        </TableCell>
-                        <TableCell className="font-medium max-w-[200px] truncate">{inq.property?.title || '—'}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{inq.property?.location || '—'}</TableCell>
-                        <TableCell className="text-sm font-semibold">{inq.property?.price ? formatINR(inq.property.price) : '—'}</TableCell>
-                        <TableCell>
-                          <Badge className={`text-xs capitalize ${statusCls(inq.status)}`}>{inq.status}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {new Date(inq.createdAt).toLocaleDateString('en-IN')}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-
-          {inquiriesTotal > PAGE_SIZE && (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>Showing {(inquiryPage - 1) * PAGE_SIZE + 1}–{Math.min(inquiryPage * PAGE_SIZE, inquiriesTotal)} of {inquiriesTotal}</span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={inquiryPage === 1} onClick={() => setInquiryPage((p) => p - 1)}>Prev</Button>
-                <Button variant="outline" size="sm" disabled={inquiryPage * PAGE_SIZE >= inquiriesTotal} onClick={() => setInquiryPage((p) => p + 1)}>Next</Button>
-              </div>
-            </div>
-          )}
+        {/* ═══════════ Leads & Assignments ═══════════ */}
+        <TabsContent value="leads">
+          <LeadsTab />
         </TabsContent>
+
+        <TabsContent value="assignments">
+          <AssignmentsTab />
+        </TabsContent>
+
+        {/* ═══════════ Audit Logs & Permissions ═══════════ */}
+        <TabsContent value="audit-logs">
+          <AuditLogsTab />
+        </TabsContent>
+
+        <TabsContent value="permissions">
+          <PermissionsTab />
+        </TabsContent>
+
 
         {/* ═══════════ Tours Tab ═══════════ */}
         <TabsContent value="tours" className="space-y-4">

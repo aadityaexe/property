@@ -33,7 +33,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       </Link>
       
       <div className="mb-12">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground lg:text-4xl">{service.name || service.id}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground lg:text-4xl">{service.title || service.id}</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{service.description}</p>
       </div>
 
@@ -67,7 +67,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                   <div className="mt-auto border-t border-border pt-4">
                     <div className="flex items-center justify-between">
                       <span className="text-lg font-bold text-foreground">{formatINR(gs.fee)}</span>
-                      <span className="text-sm font-medium text-muted-foreground">{gs.timeline}</span>
+                      <span className="text-sm font-medium text-muted-foreground">{gs.estimatedDays} Days</span>
                     </div>
                   </div>
                 </CardContent>

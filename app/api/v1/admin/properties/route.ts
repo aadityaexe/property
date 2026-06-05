@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { logPropertyAction } from '@/lib/audit';
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['admin']);
@@ -71,6 +72,8 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  await logPropertyAction(auth.user.userId, 'property.approved', property.id, { createdByAdmin: true });
+
   return NextResponse.json({ success: true, data: property }, { status: 201 });
 }
 
@@ -108,6 +111,12 @@ export async function PUT(
     },
   });
 
+  if (status === 'active') {
+    await logPropertyAction(auth.user.userId, 'property.approved', id);
+  } else if (status === 'rejected' || status === 'draft') {
+    await logPropertyAction(auth.user.userId, 'property.rejected', id, { newStatus: status });
+  }
+
   return NextResponse.json({ success: true, data: updated });
 }
 
@@ -133,6 +142,8 @@ export async function DELETE(req: NextRequest) {
   ]);
 
   await db.property.delete({ where: { id } });
+
+  await logPropertyAction(auth.user.userId, 'property.deleted', id);
 
   return NextResponse.json({ success: true, message: 'Property and related records deleted' });
 }

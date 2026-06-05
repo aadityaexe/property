@@ -8,13 +8,17 @@ import { StaggerChildren } from "@/components/animated"
 import { UserCircle, Calendar, ArrowRight, Target, Zap, Clock, CheckCircle2 } from "lucide-react"
 
 const stageColors: Record<string, string> = {
-  prospect: "bg-blue-100 text-blue-700 border-blue-300",
-  qualification: "bg-purple-100 text-purple-700 border-purple-300",
-  proposal: "bg-indigo-100 text-indigo-700 border-indigo-300",
-  negotiation: "bg-yellow-100 text-yellow-700 border-yellow-300",
-  closing: "bg-orange-100 text-orange-700 border-orange-300",
-  won: "bg-green-100 text-green-700 border-green-300",
-  lost: "bg-red-100 text-red-700 border-red-300",
+  "New Lead": "bg-blue-100 text-blue-700 border-blue-300",
+  "Contacted": "bg-cyan-100 text-cyan-700 border-cyan-300",
+  "Connected": "bg-purple-100 text-purple-700 border-purple-300",
+  "Interested": "bg-pink-100 text-pink-700 border-pink-300",
+  "Follow-Up": "bg-yellow-100 text-yellow-700 border-yellow-300",
+  "Site Visit Scheduled": "bg-indigo-100 text-indigo-700 border-indigo-300",
+  "Site Visit Completed": "bg-indigo-200 text-indigo-800 border-indigo-400",
+  "Qualified": "bg-teal-100 text-teal-700 border-teal-300",
+  "Negotiation": "bg-orange-100 text-orange-700 border-orange-300",
+  "Closed Won": "bg-green-100 text-green-700 border-green-300",
+  "Closed Lost": "bg-red-100 text-red-700 border-red-300",
 }
 
 interface DealsKanbanProps {
@@ -23,10 +27,11 @@ interface DealsKanbanProps {
 
 export function DealsKanban({ deals }: DealsKanbanProps) {
   const columns = [
-    { id: 'lead', title: 'Lead', icon: Target, color: 'text-blue-500', bg: 'bg-blue-500/10', stages: ['prospect', 'qualification'] },
-    { id: 'active', title: 'Active', icon: Zap, color: 'text-yellow-500', bg: 'bg-yellow-500/10', stages: ['proposal', 'negotiation'] },
-    { id: 'closing', title: 'Closing', icon: Clock, color: 'text-orange-500', bg: 'bg-orange-500/10', stages: ['closing'] },
-    { id: 'closed', title: 'Closed', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/10', stages: ['won', 'lost'] },
+    { id: 'lead', title: 'Lead', icon: Target, color: 'text-blue-500', bg: 'bg-blue-500/10', stages: ['New Lead', 'Contacted'] },
+    { id: 'connected', title: 'Connected', icon: Zap, color: 'text-purple-500', bg: 'bg-purple-500/10', stages: ['Connected', 'Interested', 'Follow-Up'] },
+    { id: 'engagement', title: 'Engagement', icon: Calendar, color: 'text-indigo-500', bg: 'bg-indigo-500/10', stages: ['Site Visit Scheduled', 'Site Visit Completed', 'Qualified'] },
+    { id: 'closing', title: 'Closing', icon: Clock, color: 'text-orange-500', bg: 'bg-orange-500/10', stages: ['Negotiation'] },
+    { id: 'closed', title: 'Closed', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/10', stages: ['Closed Won', 'Closed Lost'] },
   ]
 
   return (

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractTokenFromHeader, verifyToken, TokenPayload } from './auth';
+import db from './db';
+import { hasPermission, type PermissionKey } from './permissions';
 
 export type AuthResult = { user: TokenPayload } | NextResponse;
 
@@ -39,6 +41,8 @@ export async function requireRole(
 ): Promise<AuthResult> {
   const result = await requireAuth(req);
   if (result instanceof NextResponse) return result;
+  // Admin always passes role checks
+  if (result.user.role === 'admin') return result;
   if (!roles.includes(result.user.role)) {
     return NextResponse.json(
       { success: false, message: 'Insufficient permissions' },
@@ -48,9 +52,50 @@ export async function requireRole(
   return result;
 }
 
+/**
+ * Like requireRole but also checks RBAC permission.
+ * Checks both role membership AND specific permission grants.
+ */
+export async function requirePermission(
+  req: NextRequest,
+  roles: string[],
+  permission: PermissionKey
+): Promise<AuthResult> {
+  const result = await requireRole(req, roles);
+  if (result instanceof NextResponse) return result;
+
+  // Admin always has all permissions
+  if (result.user.role === 'admin') return result;
+
+  // Fetch custom permissions for team members
+  const customPerms = await getUserPermissions(result.user.userId);
+
+  if (!hasPermission(result.user.role, customPerms, permission)) {
+    return NextResponse.json(
+      { success: false, message: 'You do not have permission for this action' },
+      { status: 403 }
+    );
+  }
+  return result;
+}
+
+/**
+ * Fetch custom permission list for a user from the database.
+ * Returns null if no custom permissions exist (uses role defaults).
+ */
+export async function getUserPermissions(userId: string): Promise<string[] | null> {
+  try {
+    const perm = await db.permission.findUnique({ where: { userId } });
+    return perm?.permissions ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Type guard to check if an AuthResult is authenticated */
 export function isAuthenticated(
   result: AuthResult
 ): result is { user: TokenPayload } {
   return !(result instanceof NextResponse);
 }
+

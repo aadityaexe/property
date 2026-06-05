@@ -4,7 +4,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
 // Create axios instance
 const axiosInstance: AxiosInstance = axios.create({
-  baseURL: BASE_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

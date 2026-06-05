@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
 import { toast } from "sonner";
 import { 
   ArrowLeft, CheckCircle2, XCircle, Home, MapPin, 
@@ -152,7 +153,7 @@ export default function AdminPropertyDetailsPage() {
           <Card className="overflow-hidden border-0 shadow-sm ring-1 ring-border/50">
             <div className="aspect-[16/9] w-full bg-secondary relative">
               {property.imageUrl ? (
-                <img src={property.imageUrl} alt={property.title} className="w-full h-full object-cover" />
+                <Image src={property.imageUrl} alt={property.title} fill sizes="(max-width: 768px) 100vw, 66vw" className="object-cover" />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground/50">
                   <ImageIcon className="h-12 w-12 mb-2" />
@@ -163,7 +164,9 @@ export default function AdminPropertyDetailsPage() {
             {property.imageUrls && property.imageUrls.length > 0 && (
               <div className="p-4 bg-background border-t flex gap-2 overflow-x-auto">
                 {property.imageUrls.map((url: string, i: number) => (
-                  <img key={i} src={url} alt={`Gallery ${i}`} className="h-20 w-32 object-cover rounded-md flex-shrink-0 border" />
+                  <div key={i} className="relative h-20 w-32 flex-shrink-0 border rounded-md overflow-hidden">
+                    <Image src={url} alt={`Gallery ${i}`} fill sizes="128px" className="object-cover" />
+                  </div>
                 ))}
               </div>
             )}
@@ -240,9 +243,9 @@ export default function AdminPropertyDetailsPage() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-secondary flex items-center justify-center overflow-hidden border">
+                  <div className="relative h-12 w-12 rounded-full bg-secondary flex items-center justify-center overflow-hidden border">
                     {property.owner?.profile?.avatarUrl ? (
-                      <img src={property.owner.profile.avatarUrl} alt="Owner Avatar" className="h-full w-full object-cover" />
+                      <Image src={property.owner.profile.avatarUrl} alt="Owner Avatar" fill sizes="48px" className="object-cover" />
                     ) : (
                       <span className="font-bold text-muted-foreground text-lg">
                         {property.owner?.firstName?.[0] || property.owner?.email?.[0] || '?'}

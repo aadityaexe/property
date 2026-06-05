@@ -2,12 +2,13 @@
 
 import { useEffect, useState, useMemo, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import Image from "next/image"
 import {
   Home, Plus, MessageSquare, Eye, Trash2, Edit,
   CheckCircle, Heart, MapPin, Headphones,
   TrendingUp, Building2, Inbox, Send, BadgeIndianRupee,
   Search, ArrowRight, UserCircle, RefreshCw, X, BedDouble, Bath, Ruler,
-  Bell, Calendar, FileText, Activity,
+  Bell, Calendar, FileText, Activity, Users,
 } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
@@ -209,7 +210,6 @@ function UserDashboardContent() {
   const { user } = useAuth()
 
   const [activeTab, setActiveTab] = useState("saved")
-  const [loadedTabs, setLoadedTabs] = useState<string[]>([])
 
   useEffect(() => {
     if (tabParam) {
@@ -228,6 +228,8 @@ function UserDashboardContent() {
   const [savedProps, setSavedProps]       = useState<any[]>([])
   const [sentInquiries, setSentInquiries] = useState<any[]>([])
   const [incomingInqs, setIncomingInqs]   = useState<any[]>([])
+  const [interestedCounts, setInterestedCounts] = useState<Record<string, number>>({})
+  const [loadedTabs, setLoadedTabs]       = useState<string[]>([])
   const [properties, setProperties]       = useState<any[]>([])
   const [activityFeed, setActivityFeed]   = useState<any[]>([])
   const [loading, setLoading]             = useState(true)
@@ -294,7 +296,12 @@ function UserDashboardContent() {
         }
         case "incoming-inquiries": {
           const res = await apiFetch("/api/v1/user/inquiries?type=incoming")
-          if (res.success) setIncomingInqs(res.data)
+          if (res.success) {
+            setIncomingInqs(res.data)
+            if (res.interestedCounts) {
+              setInterestedCounts(res.interestedCounts)
+            }
+          }
           break;
         }
         case "properties": {
@@ -602,7 +609,7 @@ function UserDashboardContent() {
                 <Card key={p.id} className="group overflow-hidden border-0 shadow-sm hover:shadow-md transition-all duration-200">
                   <div className="relative h-44 bg-secondary overflow-hidden">
                     {p.imageUrl
-                      ? <img src={p.imageUrl} alt={p.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      ? <Image src={p.imageUrl} alt={p.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
                       : <div className="flex h-full items-center justify-center"><Home className="h-12 w-12 text-muted-foreground/20" /></div>
                     }
                     <div className="absolute top-2 right-2"><StatusBadge status={p.status ?? "active"} /></div>
@@ -679,84 +686,57 @@ function UserDashboardContent() {
         <TabsContent value="incoming-inquiries" className="animate-fade-in">
           <Card className="border-0 shadow-sm">
             <CardHeader className="flex-row items-center justify-between space-y-0 border-b px-4 py-3">
-              <CardTitle className="text-sm font-semibold">Buyer Inquiries on Your Listings</CardTitle>
+              <CardTitle className="text-sm font-semibold">Interested People</CardTitle>
               {stats.pendingInquiries > 0 && (
                 <Badge className="border-0 bg-orange-50 text-orange-700">{stats.pendingInquiries} new</Badge>
               )}
             </CardHeader>
             {loading ? (
-              <div className="space-y-3 p-4">{[1,2,3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+              <div className="space-y-3 p-4">{[1,2,3].map((i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}</div>
             ) : incomingInqs.length === 0 ? (
-              <EmptyState icon={Inbox} title="No incoming inquiries yet"
+              <EmptyState icon={Users} title="No interested people yet"
                 description="When buyers enquire about your listings, they'll appear here." />
             ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-secondary/30">
-                      <TableHead>Buyer</TableHead>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Notes</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {incomingInqs.map((inq) => {
-                      const buyerName = inq.user
-                        ? `${inq.user.firstName ?? ""} ${inq.user.lastName ?? ""}`.trim() || inq.user.email
-                        : "—"
-                      return (
-                        <TableRow key={inq.id} className="hover:bg-secondary/20">
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10">
+              <div className="p-4 grid gap-4 lg:grid-cols-2">
+                {/* Group inquiries by property for the new view */}
+                {Object.entries(
+                  incomingInqs.reduce((acc, inq) => {
+                    const propId = inq.propertyId;
+                    if (!acc[propId]) acc[propId] = { property: inq.property, inquiries: [] };
+                    acc[propId].inquiries.push(inq);
+                    return acc;
+                  }, {} as Record<string, { property: any, inquiries: any[] }>)
+                ).map(([propId, data]: [string, any]) => (
+                  <Card key={propId} className="overflow-hidden border border-border/50 shadow-sm">
+                    <div className="bg-secondary/30 px-4 py-3 border-b flex justify-between items-center">
+                      <div>
+                        <h4 className="font-semibold text-sm truncate max-w-[200px]">{data.property?.title || "Unknown Property"}</h4>
+                        <p className="text-xs text-muted-foreground">{data.property?.location || ""}</p>
+                      </div>
+                      <Badge variant="secondary" className="font-bold">
+                        {interestedCounts[propId] || data.inquiries.length} Interested
+                      </Badge>
+                    </div>
+                    <div className="divide-y max-h-[300px] overflow-y-auto">
+                      {data.inquiries.map((inq: any) => {
+                        const buyerName = inq.user ? `${inq.user.firstName ?? ""} ${inq.user.lastName ?? ""}`.trim() || "Interested Buyer" : "Interested Buyer";
+                        return (
+                          <div key={inq.id} className="flex items-center justify-between p-3 hover:bg-secondary/10">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
                                 <UserCircle className="h-4 w-4 text-primary" />
                               </div>
-                              <div>
-                                <p className="text-sm font-medium leading-tight">{buyerName}</p>
-                                {inq.user?.phone && <p className="text-xs text-muted-foreground">{inq.user.phone}</p>}
-                              </div>
+                              <span className="text-sm font-medium">{buyerName}</span>
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <p className="max-w-36 truncate text-sm font-medium">{inq.property?.title ?? "—"}</p>
-                            <p className="max-w-36 truncate text-xs text-muted-foreground">{inq.property?.location ?? ""}</p>
-                          </TableCell>
-                          <TableCell><p className="max-w-40 truncate text-xs text-muted-foreground">{inq.notes || "—"}</p></TableCell>
-                          <TableCell><StatusBadge status={inq.status} /></TableCell>
-                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                            {new Date(inq.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {inq.status === "new" && (
-                              <Button size="sm" variant="outline" className="h-7 text-xs"
-                                disabled={updatingInq === inq.id}
-                                onClick={() => handleUpdateInquiryStatus(inq.id, "contacted")}>
-                                {updatingInq === inq.id ? "…" : "Mark Contacted"}
-                              </Button>
-                            )}
-                            {inq.status === "contacted" && (
-                              <Button size="sm" variant="outline" className="h-7 text-xs bg-violet-50 border-violet-200 text-violet-700 hover:bg-violet-100"
-                                disabled={updatingInq === inq.id}
-                                onClick={() => handleUpdateInquiryStatus(inq.id, "qualified")}>
-                                {updatingInq === inq.id ? "…" : "Qualify Lead"}
-                              </Button>
-                            )}
-                            {inq.status === "qualified" && (
-                              <Button size="sm" variant="outline" className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
-                                disabled={updatingInq === inq.id}
-                                onClick={() => handleUpdateInquiryStatus(inq.id, "resolved")}>
-                                {updatingInq === inq.id ? "…" : "Resolve"}
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              {new Date(inq.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </Card>
+                ))}
               </div>
             )}
           </Card>
@@ -829,9 +809,9 @@ function UserDashboardContent() {
                       <TableRow key={p.id} className="hover:bg-secondary/20">
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
+                            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-secondary">
                               {p.imageUrl
-                                ? <img src={p.imageUrl} alt={p.title} className="h-full w-full object-cover" />
+                                ? <Image src={p.imageUrl} alt={p.title} fill sizes="40px" className="object-cover" />
                                 : <div className="flex h-full items-center justify-center"><Home className="h-4 w-4 text-muted-foreground/30" /></div>
                               }
                             </div>

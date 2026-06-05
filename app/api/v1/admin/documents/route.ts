@@ -52,11 +52,11 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, status, notes } = body;
+    const { id, status } = body;
     
     const document = await db.document.update({
       where: { id },
-      data: { status, notes }
+      data: { status }
     });
 
     return NextResponse.json({ success: true, data: document });

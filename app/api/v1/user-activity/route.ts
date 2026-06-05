@@ -28,48 +28,75 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Calculate lead score increment based on action
+    let scoreIncrement = 0;
+    switch (action) {
+      case 'view':
+        scoreIncrement = 5;
+        break;
+      case 'save':
+        scoreIncrement = 15;
+        break;
+      case 'inquiry':
+        scoreIncrement = 30;
+        break;
+      case 'tour_booking':
+        scoreIncrement = 50;
+        break;
+      default:
+        scoreIncrement = 1;
+    }
+
     // If it's a high intent action, maybe we want to create/update a CRM contact for the property owner.
-    // We will handle that in the property/inquiry routes or we can handle it here.
-    if (['inquiry', 'save'].includes(action) && propertyId) {
+    if (['view', 'save', 'inquiry', 'tour_booking'].includes(action) && propertyId) {
       const property = await db.property.findUnique({
         where: { id: propertyId },
         select: { ownerId: true }
       });
 
       if (property && property.ownerId !== auth.user.userId) {
-        // Create or update a CRM contact for the property owner
-        const existingContact = await db.cRMContact.findFirst({
-          where: {
-            userId: property.ownerId, // owner of the property
-            email: auth.user.email,
-          }
+        // Fetch full user details from DB since TokenPayload does not contain name, email or phone
+        const currentUser = await db.user.findUnique({
+          where: { id: auth.user.userId }
         });
 
-        if (!existingContact) {
-          await db.cRMContact.create({
-            data: {
-              userId: property.ownerId, // the agent/owner
-              name: auth.user.firstName ? `${auth.user.firstName} ${auth.user.lastName || ''}`.trim() : auth.user.email.split('@')[0],
-              email: auth.user.email,
-              phone: auth.user.phone,
-              type: 'lead',
+        if (currentUser) {
+          // Create or update a CRM contact for the property owner
+          const existingContact = await db.cRMContact.findFirst({
+            where: {
+              userId: property.ownerId, // owner of the property
+              email: currentUser.email,
+            }
+          });
+
+          if (!existingContact) {
+            await db.cRMContact.create({
+              data: {
+                userId: property.ownerId, // the agent/owner
+                name: currentUser.firstName ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim() : currentUser.email.split('@')[0],
+                email: currentUser.email,
+                phone: currentUser.phone,
+                type: 'lead',
               source: `Property ${action}`,
-              interestLevel: action === 'inquiry' ? 'hot' : 'warm',
+              interestLevel: action === 'inquiry' ? 'hot' : action === 'save' ? 'warm' : 'low',
               notes: `User performed ${action} on property ${propertyId}`,
+              leadScore: scoreIncrement,
             }
           });
         } else {
-          // Update existing contact's interest level if needed
+          // Update existing contact's interest level and score
           await db.cRMContact.update({
             where: { id: existingContact.id },
             data: {
-              interestLevel: action === 'inquiry' ? 'hot' : 'warm',
+              interestLevel: action === 'inquiry' ? 'hot' : action === 'save' ? 'warm' : existingContact.interestLevel,
+              leadScore: { increment: scoreIncrement },
               updatedAt: new Date(),
             }
           });
         }
       }
     }
+  }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

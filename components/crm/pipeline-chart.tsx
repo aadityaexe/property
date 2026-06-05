@@ -12,13 +12,17 @@ import {
 } from "recharts"
 
 const stageColors: Record<string, string> = {
-  prospect: "#60a5fa", // blue-400
-  qualification: "#c084fc", // purple-400
-  proposal: "#818cf8", // indigo-400
-  negotiation: "#facc15", // yellow-400
-  closing: "#fb923c", // orange-400
-  won: "#4ade80", // green-400
-  lost: "#f87171", // red-400
+  "New Lead": "#60a5fa", // blue-400
+  "Contacted": "#22d3ee", // cyan-400
+  "Connected": "#c084fc", // purple-400
+  "Interested": "#f472b6", // pink-400
+  "Follow-Up": "#fde047", // yellow-400
+  "Site Visit Scheduled": "#818cf8", // indigo-400
+  "Site Visit Completed": "#6366f1", // indigo-500
+  "Qualified": "#2dd4bf", // teal-400
+  "Negotiation": "#fb923c", // orange-400
+  "Closed Won": "#4ade80", // green-400
+  "Closed Lost": "#f87171", // red-400
 }
 
 interface PipelineChartProps {
@@ -28,13 +32,17 @@ interface PipelineChartProps {
 export function PipelineChart({ deals }: PipelineChartProps) {
   // Aggregate deal values by stage
   const dataMap: Record<string, number> = {
-    prospect: 0,
-    qualification: 0,
-    proposal: 0,
-    negotiation: 0,
-    closing: 0,
-    won: 0,
-    lost: 0
+    "New Lead": 0,
+    "Contacted": 0,
+    "Connected": 0,
+    "Interested": 0,
+    "Follow-Up": 0,
+    "Site Visit Scheduled": 0,
+    "Site Visit Completed": 0,
+    "Qualified": 0,
+    "Negotiation": 0,
+    "Closed Won": 0,
+    "Closed Lost": 0,
   }
 
   deals.forEach(deal => {
@@ -44,7 +52,7 @@ export function PipelineChart({ deals }: PipelineChartProps) {
   })
 
   const data = Object.keys(dataMap).map(key => ({
-    name: key.charAt(0).toUpperCase() + key.slice(1),
+    name: key,
     stage: key,
     value: dataMap[key]
   }))

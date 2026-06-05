@@ -28,8 +28,8 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
     }
 
-    // Only allow admin or the owner of the deal
-    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId) {
+    // Only allow admin or the owner of the deal or the assigned agent
+    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId && deal.contact?.assignedToId !== auth.user.userId) {
        return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
@@ -53,12 +53,15 @@ export async function PATCH(
   const body = await req.json();
 
   try {
-    const deal = await db.cRMDeal.findUnique({ where: { id } });
+    const deal = await db.cRMDeal.findUnique({ 
+      where: { id },
+      include: { contact: true } 
+    });
     if (!deal) {
       return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
     }
 
-    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId) {
+    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId && deal.contact?.assignedToId !== auth.user.userId) {
        return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 

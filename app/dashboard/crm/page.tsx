@@ -14,6 +14,8 @@ import Link from "next/link"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 import { PipelineChart } from "@/components/crm/pipeline-chart"
 import { DealsKanban } from "@/components/crm/deals-kanban"
+import { ActivityFeed } from "@/components/crm/activity-feed"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 function getToken() {
   if (typeof window === "undefined") return null
@@ -41,6 +43,7 @@ function CRMDashboardContent() {
 
   const [deals, setDeals] = useState<any[]>([])
   const [contacts, setContacts] = useState<any[]>([])
+  const [activities, setActivities] = useState<any[]>([])
   const [totalDeals, setTotalDeals] = useState(0)
   const [totalContacts, setTotalContacts] = useState(0)
   const [totalValue, setTotalValue] = useState(0)
@@ -57,9 +60,10 @@ function CRMDashboardContent() {
   useEffect(() => {
     async function load() {
       setLoading(true)
-      const [dealsRes, contactsRes] = await Promise.all([
+      const [dealsRes, contactsRes, activitiesRes] = await Promise.all([
         apiFetch("/api/v1/crm/deals?pageSize=100"),
         apiFetch("/api/v1/crm/contacts?pageSize=100"),
+        apiFetch("/api/v1/crm/activities?pageSize=50"),
       ])
       if (dealsRes.success) {
         setDeals(dealsRes.data)
@@ -69,6 +73,9 @@ function CRMDashboardContent() {
       if (contactsRes.success) {
         setContacts(contactsRes.data)
         setTotalContacts(contactsRes.total ?? contactsRes.data.length)
+      }
+      if (activitiesRes.success) {
+        setActivities(activitiesRes.data)
       }
       setLoading(false)
     }
@@ -85,14 +92,17 @@ function CRMDashboardContent() {
     c.email?.toLowerCase().includes(contactSearch.toLowerCase())
   )
 
-  const activeDeals = deals.filter((d) => d.stage !== "won" && d.stage !== "lost").length
-  const wonDeals = deals.filter((d) => d.stage === "won").length
+  const activeDeals = deals.filter((d) => d.stage !== "Closed Won" && d.stage !== "Closed Lost").length
+  const wonDeals = deals.filter((d) => d.stage === "Closed Won").length
+  const lostDeals = deals.filter((d) => d.stage === "Closed Lost").length
+  const closedDeals = wonDeals + lostDeals
+  const winRate = closedDeals > 0 ? Math.round((wonDeals / closedDeals) * 100) : 0
 
   const stats = [
-    { label: "Total Pipeline", value: `Rs.${(totalValue / 1000000).toFixed(1)}M`, icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
-    { label: "Active Deals", value: activeDeals, icon: TrendingUp, color: "text-blue-600", bg: "bg-blue-100" },
-    { label: "Deals Won", value: wonDeals, icon: Zap, color: "text-green-600", bg: "bg-green-100" },
-    { label: "Total Contacts", value: totalContacts, icon: Users, color: "text-purple-600", bg: "bg-purple-100" },
+    { label: "Total Pipeline", value: `Rs.${(totalValue / 1000000).toFixed(1)}M`, icon: DollarSign, color: "text-primary dark:text-emerald-400", bg: "bg-primary/10 dark:bg-emerald-400/10", trend: "+12%", gradient: "from-primary/10 to-primary/5" },
+    { label: "Active Deals", value: activeDeals, icon: TrendingUp, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-100 dark:bg-blue-400/10", trend: "+5%", gradient: "from-blue-500/10 to-blue-500/5" },
+    { label: "Win Rate", value: `${winRate}%`, icon: Zap, color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-100 dark:bg-orange-400/10", trend: "+2%", gradient: "from-orange-500/10 to-orange-500/5" },
+    { label: "Total Contacts", value: totalContacts, icon: Users, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-100 dark:bg-purple-400/10", trend: "+8%", gradient: "from-purple-500/10 to-purple-500/5" },
   ]
 
   const isOverview = activeTab === "overview"
@@ -110,15 +120,28 @@ function CRMDashboardContent() {
           {stats.map((s) => {
             const Icon = s.icon
             return (
-              <Card key={s.label} className="group overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                <CardContent className="flex items-center gap-4 p-5">
-                  <div className={`rounded-xl p-3 transition-transform duration-200 group-hover:scale-110 ${s.bg}`}>
-                    <Icon className={`h-6 w-6 ${s.color}`} />
+              <Card key={s.label} className={`group relative overflow-hidden border border-white/10 bg-gradient-to-br ${s.gradient} backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1`}>
+                <div className="absolute inset-0 bg-white/40 dark:bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/20 dark:bg-white/5 blur-xl group-hover:scale-150 transition-transform duration-500" />
+                <CardContent className="p-4 relative z-10">
+                  <div className="flex justify-between items-start mb-3">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm border border-white/20 transition-transform duration-300 group-hover:rotate-6 ${s.bg} bg-white dark:bg-zinc-900`}>
+                      <Icon className={`h-5 w-5 ${s.color}`} />
+                    </div>
+                    {s.trend && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-500/20 text-green-700 dark:text-green-400">
+                        {s.trend}
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    {loading ? <div className="mt-1.5 h-7 w-20 rounded bg-muted animate-pulse mb-1" /> : <p className="text-2xl font-bold tracking-tight text-foreground">{s.value}</p>}
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</p>
-                  </div>
+                  <p className="text-2xl font-black text-foreground tracking-tight drop-shadow-sm">
+                    {loading ? (
+                      <span className="inline-block h-7 w-16 animate-pulse rounded-md bg-foreground/10" />
+                    ) : (
+                      s.value
+                    )}
+                  </p>
+                  <p className="text-xs font-medium text-muted-foreground mt-1">{s.label}</p>
                 </CardContent>
               </Card>
             )
@@ -173,13 +196,8 @@ function CRMDashboardContent() {
                 </CardTitle>
                 <CardDescription className="text-xs">Latest CRM updates</CardDescription>
               </CardHeader>
-              <CardContent className="flex-1 flex items-center justify-center text-center text-sm text-muted-foreground pt-6">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-secondary/50 flex items-center justify-center">
-                    <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <p className="max-w-[200px]">Activity timeline will be integrated here shortly.</p>
-                </div>
+              <CardContent className="flex-1 pt-6 overflow-hidden">
+                <ActivityFeed activities={activities} />
               </CardContent>
             </Card>
           </StaggerChildren>
@@ -238,37 +256,54 @@ function CRMDashboardContent() {
           ) : (
             <StaggerChildren className="grid gap-3 lg:grid-cols-2" variant="fade-up" staggerMs={75}>
               {filteredContacts.map((c) => (
-                <Card key={c.id} className="group hover:border-primary/50 hover:shadow-md transition-all duration-200">
-                  <CardContent className="flex items-center justify-between p-5">
-                    <div className="flex gap-4 items-center">
-                      <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-primary font-bold">
-                        {c.name?.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="space-y-1">
-                        <Link href={`/dashboard/crm/contacts/${c.id}`} className="font-semibold text-foreground hover:text-primary transition-colors hover:underline decoration-primary/50 underline-offset-4">
-                          {c.name}
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                          {c.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{c.email}</span>}
-                          {c.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{c.phone}</span>}
+                <Card key={c.id} className="group overflow-hidden border border-border/50 bg-card hover:bg-secondary/5 hover:border-primary/30 hover:shadow-md transition-all duration-300">
+                  <CardContent className="p-0">
+                    <div className="flex flex-col sm:flex-row">
+                      <div className="flex-1 p-5 flex items-start gap-4">
+                        <Avatar className="h-12 w-12 border-2 border-background shadow-sm ring-1 ring-border/50">
+                          <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/5 text-primary font-bold text-lg">
+                            {c.name?.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <Link href={`/dashboard/crm/contacts/${c.id}`} className="font-semibold text-base text-foreground hover:text-primary transition-colors truncate">
+                              {c.name}
+                            </Link>
+                            {c.interestLevel && (
+                              <Badge variant={c.interestLevel === 'hot' ? 'destructive' : c.interestLevel === 'warm' ? 'default' : 'secondary'} className="capitalize shadow-sm text-[10px] h-5 px-1.5 shrink-0">
+                                {c.interestLevel}
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          <div className="grid gap-2 text-xs text-muted-foreground mt-2">
+                            {c.email && (
+                              <div className="flex items-center gap-2 truncate group/item hover:text-foreground transition-colors">
+                                <div className="p-1 rounded bg-secondary/50 group-hover/item:bg-primary/10 group-hover/item:text-primary transition-colors">
+                                  <Mail className="h-3 w-3" />
+                                </div>
+                                <span className="truncate">{c.email}</span>
+                              </div>
+                            )}
+                            {c.phone && (
+                              <div className="flex items-center gap-2 truncate group/item hover:text-foreground transition-colors">
+                                <div className="p-1 rounded bg-secondary/50 group-hover/item:bg-primary/10 group-hover/item:text-primary transition-colors">
+                                  <Phone className="h-3 w-3" />
+                                </div>
+                                <span>{c.phone}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <div className="flex gap-2">
-                        {c.interestLevel && (
-                          <Badge variant={c.interestLevel === 'hot' ? 'destructive' : c.interestLevel === 'warm' ? 'default' : 'secondary'} className="capitalize shadow-sm">
-                            {c.interestLevel}
-                          </Badge>
-                        )}
-                        <Badge variant="outline" className="capitalize bg-background">{c.status ?? "new"}</Badge>
+                      
+                      <div className="flex sm:flex-col border-t sm:border-t-0 sm:border-l border-border/50 bg-secondary/10">
+                        <Link href={`/dashboard/crm/contacts/${c.id}`} className="flex-1 flex items-center justify-center p-3 sm:px-5 hover:bg-primary hover:text-primary-foreground transition-colors group/btn">
+                          <span className="sr-only">View Details</span>
+                          <ArrowRight className="h-4 w-4 sm:group-hover/btn:translate-x-1 transition-transform" />
+                        </Link>
                       </div>
-                      <Link href={`/dashboard/crm/contacts/${c.id}`}>
-                        <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                          Details <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </Link>
                     </div>
                   </CardContent>
                 </Card>

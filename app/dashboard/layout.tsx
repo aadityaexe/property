@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect } from "react"
 import logo from "@/images/logo.jpeg"
 import { Button } from "@/components/ui/button"
-import { Toaster } from "@/components/ui/sonner"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuth()
@@ -70,7 +69,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <>
       {children}
-      <Toaster richColors position="top-right" />
     </>
   )
 }

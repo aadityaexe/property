@@ -9,15 +9,21 @@ export async function GET(
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
+  if (auth.user.role !== 'admin' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
   const { id } = await params;
+  const where: any = { id };
+  if (auth.user.role === 'agent') {
+    where.OR = [
+      { userId: auth.user.userId },
+      { assignedToId: auth.user.userId },
+    ];
+  }
+
   const contact = await db.cRMContact.findFirst({
-    where: {
-      id,
-      OR: [
-        { userId: auth.user.userId },
-        { assignedToId: auth.user.userId },
-      ],
-    },
+    where,
     include: {
       deals: { orderBy: { createdAt: 'desc' } },
       activities: { orderBy: { createdAt: 'desc' }, take: 10 },
@@ -29,6 +35,7 @@ export async function GET(
   // Lead Intelligence: Try to find the actual User associated with this contact email
   let leadActivity: any[] = [];
   let savedProperties: any[] = [];
+  let leadUserId: string | null = null;
 
   if (contact.email) {
     const leadUser = await db.user.findUnique({
@@ -55,6 +62,8 @@ export async function GET(
           select: { id: true, title: true, price: true, imageUrl: true, location: true }
         });
       }
+      
+      leadUserId = leadUser.id;
     }
   }
 
@@ -62,7 +71,8 @@ export async function GET(
   const contactWithIntelligence = {
     ...contact,
     leadActivity,
-    savedProperties
+    savedProperties,
+    leadUserId
   };
 
   return NextResponse.json({ success: true, data: contactWithIntelligence });
@@ -75,24 +85,34 @@ export async function PUT(
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
+  if (auth.user.role !== 'admin' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
   const { id } = await params;
-  const existing = await db.cRMContact.findFirst({
-    where: {
-      id,
-      OR: [
-        { userId: auth.user.userId },
-        { assignedToId: auth.user.userId },
-      ],
-    },
-  });
+  const where: any = { id };
+  if (auth.user.role === 'agent') {
+    where.OR = [
+      { userId: auth.user.userId },
+      { assignedToId: auth.user.userId },
+    ];
+  }
+
+  const existing = await db.cRMContact.findFirst({ where });
   if (!existing) return NextResponse.json({ success: false, message: 'Contact not found' }, { status: 404 });
 
   const body = await req.json();
-  const { name, email, phone, type, source, status, notes } = body;
+  const { name, email, phone, type, source, status, notes, assignedToId } = body;
+
+  const dataToUpdate: any = { name, email, phone, type, source, status, notes };
+  
+  if (auth.user.role === 'admin' && assignedToId !== undefined) {
+    dataToUpdate.assignedToId = assignedToId;
+  }
 
   const updated = await db.cRMContact.update({
     where: { id },
-    data: { name, email, phone, type, source, status, notes },
+    data: dataToUpdate,
   });
 
   return NextResponse.json({ success: true, data: updated });
@@ -105,16 +125,20 @@ export async function DELETE(
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
+  if (auth.user.role !== 'admin' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
   const { id } = await params;
-  const existing = await db.cRMContact.findFirst({
-    where: {
-      id,
-      OR: [
-        { userId: auth.user.userId },
-        { assignedToId: auth.user.userId },
-      ],
-    },
-  });
+  const where: any = { id };
+  if (auth.user.role === 'agent') {
+    where.OR = [
+      { userId: auth.user.userId },
+      { assignedToId: auth.user.userId },
+    ];
+  }
+
+  const existing = await db.cRMContact.findFirst({ where });
   if (!existing) return NextResponse.json({ success: false, message: 'Contact not found' }, { status: 404 });
 
   await db.cRMContact.delete({ where: { id } });

@@ -40,34 +40,35 @@ export function middleware(request: NextRequest) {
     const dashboardSection = pathParts[2]; // e.g., 'admin', 'agent', etc.
 
     // Allow access to general dashboard routes for all logged-in users
-    if (!dashboardSection || dashboardSection === 'user' || dashboardSection === 'chat' || dashboardSection === 'documents' || dashboardSection === 'verification') {
+    if (!dashboardSection || dashboardSection === 'chat' || dashboardSection === 'documents' || dashboardSection === 'verification') {
       return NextResponse.next();
     }
 
-    // Role mappings
+    // Admin has unrestricted access to ALL dashboard sections
+    if (role === 'admin') {
+      return NextResponse.next();
+    }
+
+    // Strict role-to-section mapping (admin excluded — handled above)
     const roleAccess: Record<string, string[]> = {
-      admin: ['admin', 'crm'],
-      agent: ['agent', 'crm'],
-      buyer: ['buyer'],
-      seller: ['seller'],
+      team: ['crm'],
+      agent: ['agent'],
+      buyer: ['buyer', 'user'],
+      seller: ['seller', 'user'],
+      user: ['user'],
+      renter: ['user'],
       surveyor: ['surveyor'],
       government: ['government', 'govt-services'],
       'govt-partner': ['government', 'govt-services'],
-      team: ['crm', 'verification'],
     };
 
-    // If section requires specific role, check if user's role is allowed
-    const allowedRoles = Object.entries(roleAccess).filter(([_, sections]) => sections.includes(dashboardSection)).map(([r]) => r);
-    
-    // If the section doesn't have specific rules, allow it (fallback)
-    if (allowedRoles.length === 0) {
-      return NextResponse.next();
-    }
+    const allowedSections = roleAccess[role] || [];
 
-    // Check if user has one of the allowed roles
-    if (!allowedRoles.includes(role)) {
-      // User doesn't have permission, redirect to their main dashboard or user dashboard
-      return NextResponse.redirect(new URL(`/dashboard/${role === 'admin' ? 'admin' : 'user'}`, request.url));
+    // Check if user's role is allowed for this section
+    if (!allowedSections.includes(dashboardSection)) {
+      // Determine the canonical redirect path
+      const defaultDash = role === 'team' ? 'crm' : role === 'user' || role === 'buyer' || role === 'seller' || role === 'renter' ? 'user' : role;
+      return NextResponse.redirect(new URL(`/dashboard/${defaultDash}`, request.url));
     }
 
     return NextResponse.next();
@@ -83,3 +84,4 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: ['/dashboard/:path*'],
 };
+

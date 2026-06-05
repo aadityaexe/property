@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { logUserAction } from '@/lib/audit';
 
 export async function GET(
   req: NextRequest,
@@ -33,7 +34,7 @@ export async function PUT(
   const body = await req.json();
   const { role, status } = body;
 
-  const validRoles = ['buyer', 'seller', 'agent', 'surveyor', 'government', 'admin', 'renter'];
+  const validRoles = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
   const validStatuses = ['active', 'suspended', 'banned'];
 
   if (role && !validRoles.includes(role)) {
@@ -50,6 +51,13 @@ export async function PUT(
       id: true, email: true, firstName: true, lastName: true, role: true, status: true,
     },
   });
+
+  if (role) {
+    await logUserAction(auth.user.userId, 'user.role_changed', id, { newRole: role });
+  }
+  if (status) {
+    await logUserAction(auth.user.userId, 'user.status_changed', id, { newStatus: status });
+  }
 
   return NextResponse.json({ success: true, data: updated });
 }
@@ -72,5 +80,8 @@ export async function DELETE(
   }
 
   await db.user.delete({ where: { id } });
+
+  await logUserAction(auth.user.userId, 'user.deleted', id);
+
   return NextResponse.json({ success: true, message: 'User deleted' });
 }

@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
       where.status = status;
     }
     if (search) {
-      // Search by user email or service name
+      // Search by user email or service type
       where.OR = [
         { user: { email: { contains: search, mode: 'insensitive' } } },
-        { service: { name: { contains: search, mode: 'insensitive' } } },
+        { serviceType: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -29,7 +29,6 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
-        service: { select: { id: true, name: true, fee: true } },
         property: { select: { id: true, title: true, location: true } }
       },
       orderBy: { createdAt: 'desc' },

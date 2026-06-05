@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAgent } from '@/src/hooks/useAgent';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -84,7 +85,7 @@ export default function ListingsPage() {
               {/* Property Image / Placeholder */}
               <div className="relative h-40 bg-secondary overflow-hidden flex items-center justify-center">
                 {listing.imageUrl ? (
-                  <img src={listing.imageUrl} alt={listing.title} className="h-full w-full object-cover" />
+                  <Image src={listing.imageUrl} alt={listing.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
                 ) : (
                   <Home className="h-8 w-8 text-muted-foreground/30" />
                 )}

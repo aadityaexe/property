@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireRole(req, ['admin', 'team', 'agent']);
   if (!isAuthenticated(auth)) return auth;
 
   const { searchParams } = new URL(req.url);
@@ -11,10 +11,28 @@ export async function GET(req: NextRequest) {
   const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '20')));
   const type = searchParams.get('type') || '';
   const status = searchParams.get('status') || '';
+  const contactId = searchParams.get('contactId') || '';
+  const dealId = searchParams.get('dealId') || '';
 
-  const where: Record<string, unknown> = { userId: auth.user.userId };
-  if (type) where.type = type;
-  if (status) where.status = status;
+  const where: any = { AND: [] };
+
+  // Agent can only see activities for their assigned contacts
+  if (auth.user.role === 'agent') {
+    where.AND.push({
+      OR: [
+        { userId: auth.user.userId },
+        { contact: { assignedToId: auth.user.userId } },
+      ],
+    });
+  }
+
+  if (type) where.AND.push({ type });
+  if (status) where.AND.push({ status });
+  if (contactId) where.AND.push({ contactId });
+  if (dealId) where.AND.push({ dealId });
+
+  // Clean up empty AND
+  if (where.AND.length === 0) delete where.AND;
 
   const [activities, total] = await Promise.all([
     db.cRMActivity.findMany({
@@ -25,6 +43,7 @@ export async function GET(req: NextRequest) {
       include: {
         contact: { select: { id: true, name: true } },
         deal: { select: { id: true, title: true } },
+        user: { select: { id: true, firstName: true, lastName: true } },
       },
     }),
     db.cRMActivity.count({ where }),
@@ -34,7 +53,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req);
+  const auth = await requireRole(req, ['admin', 'team', 'agent']);
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
@@ -45,6 +64,14 @@ export async function POST(req: NextRequest) {
       { success: false, message: 'type and title are required' },
       { status: 400 }
     );
+  }
+
+  // Agent can only add activities for their assigned contacts
+  if (auth.user.role === 'agent' && contactId) {
+    const contact = await db.cRMContact.findUnique({ where: { id: contactId } });
+    if (contact?.assignedToId !== auth.user.userId) {
+      return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+    }
   }
 
   const activity = await db.cRMActivity.create({

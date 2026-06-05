@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const { assignedToId } = body;
 

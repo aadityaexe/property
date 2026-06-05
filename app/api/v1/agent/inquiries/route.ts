@@ -30,11 +30,16 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where }),
   ]);
 
+  const isAdmin = auth.user.role === 'admin';
+
   const mappedInquiries = inquiries.map((inq) => {
+    let clientName = `${inq.user?.firstName || ''} ${inq.user?.lastName || ''}`.trim();
+    if (!clientName) clientName = inq.user?.email || 'Unknown Client';
+
     return {
       id: inq.id,
       agentId: inq.agentId,
-      clientName: `${inq.user?.firstName || ''} ${inq.user?.lastName || ''}`.trim() || inq.user?.email || 'Unknown Client',
+      clientName,
       clientEmail: inq.user?.email || '',
       clientPhone: inq.user?.phone || '',
       listingId: inq.propertyId,

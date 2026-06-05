@@ -11,7 +11,18 @@ export async function GET(req: NextRequest) {
   const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '20')));
   const stage = searchParams.get('stage') || '';
 
-  const where: Record<string, unknown> = { userId: auth.user.userId };
+  if (auth.user.role !== 'admin' && auth.user.role !== 'team' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
+  const where: Record<string, unknown> = {};
+
+  if (auth.user.role === 'agent') {
+    where.OR = [
+      { userId: auth.user.userId },
+      { contact: { assignedToId: auth.user.userId } }
+    ];
+  }
   if (stage) where.stage = stage;
 
   const [deals, total] = await Promise.all([
@@ -34,6 +45,10 @@ export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
+  if (auth.user.role !== 'admin' && auth.user.role !== 'team' && auth.user.role !== 'agent') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
   const body = await req.json();
   const { title, contactId, propertyId, stage, value, notes, closingDate } = body;
 
@@ -47,7 +62,7 @@ export async function POST(req: NextRequest) {
       title,
       contactId: contactId || undefined,
       propertyId: propertyId || undefined,
-      stage: stage || 'prospect',
+      stage: stage || 'New Lead',
       value: value ? parseFloat(value) : undefined,
       notes,
       closingDate: closingDate ? new Date(closingDate) : undefined,

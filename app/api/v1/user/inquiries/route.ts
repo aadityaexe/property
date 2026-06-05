@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     type === 'incoming'
       ? {
           property: { select: { id: true, title: true, location: true, price: true, imageUrl: true } },
-          user: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+          user: { select: { id: true, firstName: true, lastName: true } },
         }
       : {
           property: { select: { id: true, title: true, location: true, price: true, imageUrl: true } },
@@ -40,7 +40,52 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where }),
   ]);
 
-  return NextResponse.json({ success: true, data: inquiries, total, page, pageSize });
+  const isAdmin = auth.user.role === 'admin';
+  let returnedInquiries: any[] = inquiries;
+  
+  if (type === 'incoming' && !isAdmin) {
+    // ─── STRICT PRIVACY: Property owners only see lead name + inquiry date ───
+    // No phone, email, status, notes, agent info, follow-up, or CRM data
+    returnedInquiries = inquiries.map(inq => {
+      const firstName = (inq as any).user?.firstName || 'Interested';
+      const lastName = (inq as any).user?.lastName || 'Buyer';
+      return {
+        id: inq.id,
+        propertyId: inq.propertyId,
+        property: (inq as any).property,
+        createdAt: inq.createdAt,
+        // Only show lead name — no contact details
+        user: {
+          firstName,
+          lastName,
+        },
+        // Everything else is stripped — not returned at all
+      };
+    });
+  }
+
+  // For incoming inquiries, also compute totalInterestedCount per property
+  let interestedCounts: Record<string, number> = {};
+  if (type === 'incoming' && !isAdmin) {
+    // Group inquiries by property to get total interested count
+    const allIncoming = await db.inquiry.groupBy({
+      by: ['propertyId'],
+      where: { property: { ownerId: auth.user.userId } },
+      _count: { id: true },
+    });
+    for (const g of allIncoming) {
+      interestedCounts[g.propertyId] = g._count.id;
+    }
+  }
+
+  return NextResponse.json({
+    success: true,
+    data: returnedInquiries,
+    total,
+    page,
+    pageSize,
+    ...(type === 'incoming' && !isAdmin ? { interestedCounts } : {}),
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -66,9 +111,47 @@ export async function POST(req: NextRequest) {
       agentId: property.ownerId,
       notes,
       status: 'new',
+      leadStatus: 'new',
+      source: 'website',
       priority: 'medium',
     },
   });
+
+  // CRM Integration: Auto-create Contact & Deal
+  try {
+    const fullUser = await db.user.findUnique({ where: { id: auth.user.userId } });
+    const adminUser = await db.user.findFirst({ where: { role: 'admin' } });
+    const crmOwnerId = adminUser ? adminUser.id : property.ownerId;
+
+    if (fullUser) {
+      const contact = await db.cRMContact.create({
+        data: {
+          userId: crmOwnerId, // Owned by admin system
+          name: `${fullUser.firstName || ''} ${fullUser.lastName || ''}`.trim() || 'Lead',
+          email: fullUser.email,
+          phone: fullUser.phone,
+          source: 'Website Inquiry',
+          interestLevel: 'medium',
+          notes: notes || 'Created from property inquiry.',
+          type: 'lead',
+        }
+      });
+
+      await db.cRMDeal.create({
+        data: {
+          userId: crmOwnerId,
+          contactId: contact.id,
+          propertyId: property.id,
+          title: `Interested in ${property.title}`,
+          stage: 'New Lead',
+          notes: notes || 'Created from property inquiry.',
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Error creating CRM records for inquiry:', error);
+    // Don't fail the inquiry creation if CRM fails
+  }
 
   return NextResponse.json({ success: true, data: inquiry }, { status: 201 });
 }

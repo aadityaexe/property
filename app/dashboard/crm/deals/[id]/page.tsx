@@ -46,7 +46,11 @@ async function apiFetch(url: string, options?: RequestInit) {
   }
 }
 
-const STAGES = ['prospect', 'qualification', 'proposal', 'negotiation', 'closing', 'won', 'lost']
+const STAGES = [
+  'New Lead', 'Contacted', 'Connected', 'Interested', 'Follow-Up',
+  'Site Visit Scheduled', 'Site Visit Completed', 'Qualified',
+  'Negotiation', 'Closed Won', 'Closed Lost'
+]
 
 export default function DealDetailsPage() {
   const params = useParams()
@@ -115,7 +119,7 @@ export default function DealDetailsPage() {
         <Link href="/dashboard/crm">
           <Button variant="outline" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
         </Link>
-        <Badge variant={stage === 'won' ? 'default' : stage === 'lost' ? 'destructive' : 'secondary'} className="capitalize bg-primary/10 text-primary border-primary/20">
+        <Badge variant={stage === 'Closed Won' ? 'default' : stage === 'Closed Lost' ? 'destructive' : 'secondary'} className="capitalize bg-primary/10 text-primary border-primary/20">
           {stage}
         </Badge>
         <Badge variant="outline" className="text-muted-foreground">
@@ -135,9 +139,16 @@ export default function DealDetailsPage() {
                 <Tag className="h-4 w-4 shrink-0" />
                 <span className="font-medium text-foreground">{deal.title}</span>
               </div>
-              <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                <User className="h-4 w-4 shrink-0" />
-                <span>Contact: {deal.contact?.name || 'Unassigned'}</span>
+              <div className="flex items-center justify-between text-muted-foreground text-sm">
+                <div className="flex items-center gap-3">
+                  <User className="h-4 w-4 shrink-0" />
+                  <span>Contact: {deal.contact?.name || 'Unassigned'}</span>
+                </div>
+                {deal.contactId && (
+                  <Link href={`/dashboard/crm/contacts/${deal.contactId}`}>
+                    <Button variant="outline" size="sm" className="h-7 text-xs">View Contact</Button>
+                  </Link>
+                )}
               </div>
               <div className="flex items-center gap-3 text-muted-foreground text-sm">
                 <Calendar className="h-4 w-4 shrink-0" />

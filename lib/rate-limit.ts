@@ -6,7 +6,7 @@ export async function rateLimit(req: NextRequest, limit: number, windowMs: numbe
     return true;
   }
 
-  const ip = req.headers.get("x-forwarded-for") || req.ip || "127.0.0.1";
+  const ip = req.headers.get("x-forwarded-for") || (req as any).ip || "127.0.0.1";
   
   try {
     const now = new Date();
