@@ -50,7 +50,7 @@ export default function RootLayout({
           {children}
         </AuthProvider>
         <Toaster position="bottom-right" richColors />
-        <Analytics />
+        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )
