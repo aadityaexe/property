@@ -19,15 +19,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // Admin has full access
       if (user.role === "admin") return;
 
-      // buyer and seller both use the unified user dashboard
-      const unifiedRoles = ["buyer", "seller", "user"];
+      // Only 'user' role uses the unified user dashboard
       const segments = (pathname ?? "").split("/");
       const requestedDashboard = segments.length > 2 ? segments[2] : "";
 
       // Determine the canonical dashboard path for this user's role
-      const canonicalDash = unifiedRoles.includes(user.role) ? "user" : user.role;
+      const canonicalDash = user.role === "team" ? "crm" : user.role === "user" ? "user" : user.role;
 
-      if (requestedDashboard && requestedDashboard !== canonicalDash) {
+      // Exempt shared dashboard paths from redirection
+      const sharedDashboards = ["chat", "documents", "govt-services", "verification"];
+
+      if (requestedDashboard && 
+          requestedDashboard !== canonicalDash && 
+          !sharedDashboards.includes(requestedDashboard)) {
         router.replace(`/dashboard/${canonicalDash}`);
       }
     }
@@ -52,11 +56,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // If authenticated but the role does not match the dashboard, render nothing (prevent flash before redirect)
   if (user && user.role !== "admin") {
-    const unifiedRoles = ["buyer", "seller", "user"];
     const segments = (pathname ?? "").split("/");
     const requestedDashboard = segments.length > 2 ? segments[2] : "";
-    const canonicalDash = unifiedRoles.includes(user.role) ? "user" : user.role;
-    if (requestedDashboard && requestedDashboard !== canonicalDash) {
+    const canonicalDash = user.role === "team" ? "crm" : user.role === "user" ? "user" : user.role;
+    const sharedDashboards = ["chat", "documents", "govt-services", "verification"];
+    if (requestedDashboard && 
+        requestedDashboard !== canonicalDash && 
+        !sharedDashboards.includes(requestedDashboard)) {
       return null;
     }
   }

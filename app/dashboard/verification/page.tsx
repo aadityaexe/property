@@ -80,11 +80,8 @@ export default function VerificationPage() {
           </div>
         </CardContent>
       </Card>
-
       <Tabs defaultValue="documents" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-        </TabsList>
+
 
         <TabsContent value="documents" className="space-y-4">
           {loading ? (

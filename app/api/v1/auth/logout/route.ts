@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 
-// Stateless JWT — logout is handled client-side by deleting the token.
-// This endpoint exists so the client can call it gracefully.
+// This endpoint clears the cookie
 export async function POST() {
-  return NextResponse.json({ success: true, message: 'Logged out successfully' });
+  const response = NextResponse.json({ success: true, message: 'Logged out successfully' });
+  
+  response.cookies.set({
+    name: 'token',
+    value: '',
+    httpOnly: true,
+    expires: new Date(0),
+    path: '/',
+  });
+
+  return response;
 }

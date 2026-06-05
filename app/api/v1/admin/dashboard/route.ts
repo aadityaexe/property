@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
     newInquiries,
     totalTours,
     pendingTours,
+    allUsers,
+    allProperties,
   ] = await Promise.all([
     db.user.count(),
     db.property.count({ where: { status: 'active' } }),
@@ -28,11 +30,70 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where: { status: 'new' } }),
     db.tourBooking.count(),
     db.tourBooking.count({ where: { status: 'pending' } }),
+    db.user.findMany({ select: { role: true, createdAt: true } }),
+    db.property.findMany({ select: { listingType: true, createdAt: true } }),
   ]);
 
   const pendingCommissions = commissions
     .filter((c) => c.status !== 'paid')
     .reduce((sum, c) => sum + c.amount, 0);
+
+  // Group roles
+  const roleCounts: Record<string, number> = {};
+  for (const u of allUsers) {
+    const role = u.role || 'user';
+    roleCounts[role] = (roleCounts[role] || 0) + 1;
+  }
+  const userRoleData = Object.entries(roleCounts).map(([name, value], i) => ({
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    value,
+    color: ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#14b8a6'][i % 6]
+  }));
+
+  // Group property types
+  const typeCounts: Record<string, number> = {};
+  for (const p of allProperties) {
+    const t = p.listingType || 'apartment';
+    typeCounts[t] = (typeCounts[t] || 0) + 1;
+  }
+  const propertyTypeData = Object.entries(typeCounts).map(([type, count]) => ({
+    type: type.charAt(0).toUpperCase() + type.slice(1),
+    count
+  }));
+
+  // Group growth by month (last 6 months)
+  const growthData = [];
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const mName = monthNames[d.getMonth()];
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    
+    let uCount = 0;
+    for (const u of allUsers) {
+      const ud = new Date(u.createdAt);
+      if (ud.getFullYear() === y && ud.getMonth() === m) uCount++;
+    }
+    
+    let pCount = 0;
+    for (const p of allProperties) {
+      const pd = new Date(p.createdAt);
+      if (pd.getFullYear() === y && pd.getMonth() === m) pCount++;
+    }
+    
+    growthData.push({ month: mName, users: uCount, listings: pCount });
+  }
+
+  let cumulativeUsers = 0;
+  let cumulativeListings = 0;
+  for (let i = 0; i < growthData.length; i++) {
+    cumulativeUsers += growthData[i].users;
+    cumulativeListings += growthData[i].listings;
+    growthData[i].users = cumulativeUsers;
+    growthData[i].listings = cumulativeListings;
+  }
 
   return NextResponse.json({
     success: true,
@@ -47,6 +108,9 @@ export async function GET(req: NextRequest) {
       newInquiries,
       totalTours,
       pendingTours,
+      userRoleData,
+      propertyTypeData,
+      growthData,
     },
   });
 }

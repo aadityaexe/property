@@ -10,19 +10,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
-const roles: { value: UserRole; label: string }[] = [
-  { value: "buyer", label: "Buyer" },
-  { value: "seller", label: "Seller" },
-  { value: "agent", label: "Agent" },
-  { value: "admin", label: "Admin" },
-  { value: "surveyor", label: "Surveyor" },
-  { value: "team", label: "Team Member" },
+const roles: { value: UserRole; label: string; email: string }[] = [
+  { value: "user", label: "User", email: "user@property.com" },
+  { value: "agent", label: "Agent", email: "agent@property.com" },
+  { value: "admin", label: "Admin", email: "admin@rajrealestate.com" },
+  { value: "surveyor", label: "Surveyor", email: "surveyor@property.com" },
+  { value: "team", label: "Team", email: "team@property.com" },
+  { value: "government", label: "Govt", email: "govt@property.com" },
 ]
 
 export default function LoginPage() {
   const { login } = useAuth()
   const router = useRouter()
-  const [email, setEmail] = useState("buyer@property.com")
+  const [email, setEmail] = useState("user@property.com")
   const [password, setPassword] = useState("Password@123")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -52,9 +52,8 @@ export default function LoginPage() {
     }
   }
 
-  const handleDemoLogin = async (role: UserRole) => {
+  const handleDemoLogin = async (demoEmail: string, role: UserRole) => {
     // Fill in credentials based on role (using seed data defaults)
-    const demoEmail = `${role}@property.com`
     setEmail(demoEmail)
     setPassword("Password@123")
     
@@ -100,7 +99,12 @@ export default function LoginPage() {
               <Input id="email" type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} required />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link href="/auth/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                  Forgot Password?
+                </Link>
+              </div>
               <Input id="password" type="password" placeholder="Enter password" value={password} onChange={e => setPassword(e.target.value)} required />
             </div>
             <Button type="submit" disabled={loading} className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">
@@ -110,7 +114,7 @@ export default function LoginPage() {
         </TabsContent>
 
         <TabsContent value="otp">
-          <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleDemoLogin("buyer") }}>
+          <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleDemoLogin("user@property.com", "user") }}>
             <div className="flex flex-col gap-2">
               <Label htmlFor="phone">Phone Number</Label>
               <Input id="phone" placeholder="+91 XXXXX XXXXX" defaultValue="+91 98765 43210" className="transition-shadow focus:shadow-md" />
@@ -127,16 +131,16 @@ export default function LoginPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Quick Demo Access */}
       <div className="mt-8 rounded-lg border border-border bg-secondary/50 p-4">
         <p className="mb-3 text-center text-xs font-medium text-muted-foreground">Quick Demo Access (Choose Role)</p>
         <div className="grid grid-cols-3 gap-2">
           {roles.map((r) => (
-            <Button key={r.value} variant="outline" size="sm" onClick={() => handleDemoLogin(r.value)} className="text-xs transition-all duration-200 hover:scale-[1.05] hover:border-primary hover:text-primary active:scale-95">
+            <Button key={r.value} variant="outline" size="sm" onClick={() => handleDemoLogin(r.email, r.value)} className="text-xs transition-all duration-200 hover:scale-[1.05] hover:border-primary hover:text-primary active:scale-95">
               {r.label}
             </Button>
           ))}
         </div>
+        <p className="mt-2 text-center text-[10px] text-muted-foreground">Password for all demo accounts: <code className="font-mono">Password@123</code></p>
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">

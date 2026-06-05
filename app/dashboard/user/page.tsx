@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Skeleton } from "@/components/ui/skeleton"
 import { Separator } from "@/components/ui/separator"
 import { ImageUpload } from "@/components/image-upload"
+import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 // navItems removed — DashboardShell auto-generates role-based nav
 
@@ -418,7 +419,7 @@ function UserDashboardContent() {
     e.preventDefault(); setSaving(true)
     const res = await apiFetch("/api/v1/user/properties", { method: "POST", body: JSON.stringify(form) })
     setSaving(false)
-    if (res.success) { toast.success("Property listed!"); setShowAddDialog(false); setForm({ ...EMPTY_FORM }); load(true) }
+    if (res.success) { toast.success("Property listed!"); setShowAddDialog(false); setForm({ ...EMPTY_FORM }); loadTabData("properties", true); loadDashboardStats(); }
     else toast.error(res.message ?? "Failed to add property.")
   }
 
@@ -436,14 +437,14 @@ function UserDashboardContent() {
     e.preventDefault(); if (!editProp) return; setEditSaving(true)
     const res = await apiFetch(`/api/v1/user/properties/${editProp.id}`, { method: "PUT", body: JSON.stringify(editForm) })
     setEditSaving(false)
-    if (res.success) { toast.success("Property updated!"); setEditProp(null); load(true) }
+    if (res.success) { toast.success("Property updated!"); setEditProp(null); loadTabData("properties", true); loadDashboardStats(); }
     else toast.error(res.message ?? "Failed to update property.")
   }
 
   async function handleDelete(id: string, title: string) {
     if (!confirm(`Delete "${title}"? This cannot be undone.`)) return
     const res = await apiFetch(`/api/v1/user/properties/${id}`, { method: "DELETE" })
-    if (res.success) { toast.success("Property deleted."); load(true) }
+    if (res.success) { toast.success("Property deleted."); loadTabData("properties", true); loadDashboardStats(); }
     else toast.error(res.message ?? "Failed to delete.")
   }
 
@@ -486,9 +487,7 @@ function UserDashboardContent() {
           <div>
             <h1 className="text-2xl font-bold text-foreground">{greeting}, {firstName}! 👋</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {user?.role === 'buyer' ? "Your buyer dashboard — browse, save and inquire on properties."
-                : user?.role === 'seller' ? "Your seller dashboard — manage listings and incoming inquiries."
-                : "Here's an overview of your property activity."}
+              Your personal property dashboard — buy, sell, and manage properties all in one place.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -537,14 +536,14 @@ function UserDashboardContent() {
         </div>
       )}
 
-      {/* Seller Stats — overview only, for sellers and generic users */}
-      {isOverview && (user?.role === 'seller' || user?.role === 'user' || (!user?.role)) && (
+      {/* All Stats — overview only */}
+      {isOverview && (
         <div className="mb-1">
           <div className="mb-3 flex items-center gap-2">
             <Building2 className="h-4 w-4 text-primary" />
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Seller Overview</span>
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Seller / Listing Overview</span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StaggerChildren className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" variant="fade-up" staggerMs={50}>
             <StatCard label="My Listings"        value={stats.totalProperties}
               icon={Home}              colorClass="bg-primary/10 text-primary"        loading={loading}
               sub={`${stats.activeProperties} active · ${stats.pendingProperties} pending`} />
@@ -556,26 +555,26 @@ function UserDashboardContent() {
               sub={`${stats.pendingInquiries} new / unread`} />
             <StatCard label="Properties Sold"     value={stats.soldProperties}
               icon={TrendingUp}        colorClass="bg-violet-500/10 text-violet-600"  loading={loading} />
-          </div>
+          </StaggerChildren>
         </div>
       )}
 
-      {/* Separator only shown when both stat sections are visible */}
-      {isOverview && (user?.role === 'user' || (!user?.role)) && <Separator className="my-5" />}
+      {/* Separator between stat sections */}
+      {isOverview && <Separator className="my-5" />}
 
-      {/* Buyer Stats — overview only, for buyers and generic users */}
-      {isOverview && (user?.role === 'buyer' || user?.role === 'user' || (!user?.role)) && (
+      {/* Buyer Stats — overview only */}
+      {isOverview && (
         <div className="mb-6">
           <div className="mb-3 flex items-center gap-2">
             <Eye className="h-4 w-4 text-primary" />
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Buyer Overview</span>
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Buyer / Inquiry Overview</span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <StaggerChildren className="grid gap-4 sm:grid-cols-2" variant="fade-up" staggerMs={50}>
             <StatCard label="Saved Properties" value={stats.savedProperties}
               icon={Heart}  colorClass="bg-rose-500/10 text-rose-600"  loading={loading} />
             <StatCard label="Inquiries Sent"   value={stats.sentInquiries}
               icon={Send}   colorClass="bg-sky-500/10 text-sky-600"    loading={loading} />
-          </div>
+          </StaggerChildren>
         </div>
       )}
 
@@ -584,33 +583,8 @@ function UserDashboardContent() {
         setActiveTab(value)
         router.push(`/dashboard/user?tab=${value}`, { scroll: false })
       }}>
-        {/* Tab bar — only visible on overview, sidebar handles nav when on a specific section */}
-        {isOverview && (
-          <TabsList className="mb-4 h-auto flex-wrap gap-1">
-            <TabsTrigger value="saved"              className="gap-1.5 text-xs"><Heart     className="h-3.5 w-3.5" /> Saved</TabsTrigger>
-            <TabsTrigger value="sent-inquiries"     className="gap-1.5 text-xs"><Send      className="h-3.5 w-3.5" /> My Inquiries</TabsTrigger>
-            <TabsTrigger value="incoming-inquiries" className="gap-1.5 text-xs">
-              <Inbox className="h-3.5 w-3.5" /> Incoming
-              {stats.pendingInquiries > 0 && (
-                <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white leading-none">
-                  {stats.pendingInquiries}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="properties" className="gap-1.5 text-xs"><Building2 className="h-3.5 w-3.5" /> My Listings</TabsTrigger>
-            <TabsTrigger value="tours"      className="gap-1.5 text-xs"><Calendar   className="h-3.5 w-3.5" /> Tour Bookings</TabsTrigger>
-            <TabsTrigger value="notifications" className="gap-1.5 text-xs">
-              <Bell className="h-3.5 w-3.5" /> Notifications
-              {notifications.filter(n => !n.read).length > 0 && (
-                <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white leading-none">
-                  {notifications.filter(n => !n.read).length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="profile"    className="gap-1.5 text-xs"><UserCircle className="h-3.5 w-3.5" /> Profile</TabsTrigger>
-            <TabsTrigger value="activity"   className="gap-1.5 text-xs"><Activity  className="h-3.5 w-3.5" /> Activity</TabsTrigger>
-          </TabsList>
-        )}
+
+
 
         {/* ── Saved Properties ──────────────────────────────────────── */}
         <TabsContent value="saved">
@@ -623,7 +597,7 @@ function UserDashboardContent() {
               description="Browse properties and save the ones you love to compare later."
               action={<Button size="sm" variant="outline" className="gap-1.5" onClick={() => router.push("/properties")}>Browse Properties <ArrowRight className="h-3.5 w-3.5" /></Button>} />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StaggerChildren className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" variant="fade-up" staggerMs={100}>
               {savedProps.map((p) => (
                 <Card key={p.id} className="group overflow-hidden border-0 shadow-sm hover:shadow-md transition-all duration-200">
                   <div className="relative h-44 bg-secondary overflow-hidden">
@@ -654,12 +628,12 @@ function UserDashboardContent() {
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </StaggerChildren>
           )}
         </TabsContent>
 
         {/* ── My Inquiries (sent) ───────────────────────────────────── */}
-        <TabsContent value="sent-inquiries">
+        <TabsContent value="sent-inquiries" className="animate-fade-in">
           <Card className="border-0 shadow-sm">
             <CardHeader className="border-b px-4 py-3">
               <CardTitle className="text-sm font-semibold">Inquiries You've Sent</CardTitle>
@@ -702,7 +676,7 @@ function UserDashboardContent() {
         </TabsContent>
 
         {/* ── Incoming Inquiries (seller) ───────────────────────────── */}
-        <TabsContent value="incoming-inquiries">
+        <TabsContent value="incoming-inquiries" className="animate-fade-in">
           <Card className="border-0 shadow-sm">
             <CardHeader className="flex-row items-center justify-between space-y-0 border-b px-4 py-3">
               <CardTitle className="text-sm font-semibold">Buyer Inquiries on Your Listings</CardTitle>
@@ -789,7 +763,7 @@ function UserDashboardContent() {
         </TabsContent>
 
         {/* ── My Listings ───────────────────────────────────────────── */}
-        <TabsContent value="properties">
+        <TabsContent value="properties" className="animate-fade-in">
           <Card className="border-0 shadow-sm">
             <CardHeader className="border-b px-4 py-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -897,7 +871,7 @@ function UserDashboardContent() {
         </TabsContent>
 
         {/* ── Activity Feed ─────────────────────────────────────────── */}
-        <TabsContent value="activity">
+        <TabsContent value="activity" className="animate-fade-in">
           <Card className="border-0 shadow-sm">
             <CardHeader className="border-b px-4 py-3">
               <CardTitle className="text-sm font-semibold">Recent Activity</CardTitle>
@@ -918,7 +892,7 @@ function UserDashboardContent() {
               <EmptyState icon={Activity} title="No activity yet"
                 description="Your actions — inquiries, tours, listings, and notifications — will appear here." />
             ) : (
-              <div className="divide-y">
+              <StaggerChildren className="divide-y" variant="fade-right" staggerMs={40}>
                 {activityFeed.map((item, idx) => {
                   const Icon = {
                     notification:      Bell,
@@ -966,7 +940,7 @@ function UserDashboardContent() {
                     </div>
                   )
                 })}
-              </div>
+              </StaggerChildren>
             )}
           </Card>
         </TabsContent>
@@ -1177,6 +1151,20 @@ function UserDashboardContent() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Add dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Add New Property</DialogTitle></DialogHeader>
+          <form onSubmit={handleAddProperty}>
+            <PropertyFields f={form} setF={setForm} />
+            <DialogFooter className="mt-4">
+              <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Saving…" : "List Property"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit dialog */}
       <Dialog open={!!editProp} onOpenChange={(open) => !open && setEditProp(null)}>

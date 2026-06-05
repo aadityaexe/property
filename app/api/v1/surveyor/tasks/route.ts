@@ -22,7 +22,20 @@ export async function GET(req: NextRequest) {
       take: pageSize,
       orderBy: { createdAt: 'desc' },
       include: {
-        property: { select: { id: true, title: true, location: true } },
+        property: { 
+          select: { 
+            id: true, 
+            title: true, 
+            location: true, 
+            price: true, 
+            listingType: true,
+            beds: true,
+            baths: true,
+            area: true,
+            imageUrl: true,
+            owner: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } } 
+          } 
+        },
         surveyor: { select: { id: true, firstName: true, lastName: true } },
       },
     }),

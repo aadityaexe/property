@@ -12,14 +12,26 @@ export async function GET(req: NextRequest) {
   const type = searchParams.get('type') || '';
   const search = searchParams.get('search') || '';
 
-  const where: Record<string, unknown> = { userId: auth.user.userId };
-  if (type) where.type = type;
+  const where: any = {
+    AND: [
+      {
+        OR: [
+          { userId: auth.user.userId },
+          { assignedToId: auth.user.userId },
+        ],
+      },
+    ],
+  };
+
+  if (type) where.AND.push({ type });
   if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { email: { contains: search } },
-      { phone: { contains: search } },
-    ];
+    where.AND.push({
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search, mode: 'insensitive' } },
+      ],
+    });
   }
 
   const [contacts, total] = await Promise.all([

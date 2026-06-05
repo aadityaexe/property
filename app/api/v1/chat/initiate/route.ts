@@ -27,6 +27,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Direct messaging restriction: Only admins can communicate with users
+    // (Users can only communicate with admins, admins can communicate with anyone)
+    if (auth.user.role !== 'admin' && targetUser.role !== 'admin') {
+      return NextResponse.json(
+        { success: false, message: 'Direct messaging is restricted to admin communications only.' },
+        { status: 403 }
+      );
+    }
+
     // Check if conversation already exists
     // The participants field is stored as a JSON string of an array of strings.
     // We fetch all conversations for the current user and find one that has exactly both users.

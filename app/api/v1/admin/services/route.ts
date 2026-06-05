@@ -51,9 +51,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { slug, title, description, icon, features, href, color } = body;
 
-    if (!slug || !title || !description || !href) {
+    if (!slug || !title || !description) {
       return NextResponse.json(
-        { success: false, message: 'Slug, title, description, and href are required' },
+        { success: false, message: 'Slug, title, and description are required' },
         { status: 400 }
       );
     }

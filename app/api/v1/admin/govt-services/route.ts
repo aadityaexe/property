@@ -63,8 +63,8 @@ export async function POST(req: NextRequest) {
         slug,
         name,
         description,
-        fee: parseFloat(fee),
-        estimatedDays: parseInt(estimatedDays, 10),
+        fee: parseFloat(fee) || 0,
+        estimatedDays: parseInt(estimatedDays, 10) || 0,
         category,
       },
     });

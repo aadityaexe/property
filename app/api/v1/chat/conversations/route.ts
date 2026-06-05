@@ -111,6 +111,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Direct messaging restriction: Only admins can communicate with users
+  if (auth.user.role !== 'admin') {
+    // If the creator is not an admin, they can only invite admins
+    const targetUsers = await db.user.findMany({
+      where: { id: { in: participantIds } },
+      select: { role: true },
+    });
+    
+    const hasNonAdminTarget = targetUsers.some(u => u.role !== 'admin');
+    if (hasNonAdminTarget || targetUsers.length !== participantIds.length) {
+      return NextResponse.json(
+        { success: false, message: 'Direct messaging is restricted to admin communications only.' },
+        { status: 403 }
+      );
+    }
+  }
+
   // Always include the creator
   const participants = Array.from(new Set([auth.user.userId, ...participantIds]));
 

@@ -2,15 +2,34 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, DM_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
+import { Toaster } from 'sonner'
 import './globals.css'
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" })
 
 export const metadata: Metadata = {
-  title: "Raj Real Estate Solutions - India's 1st Verified Property Ecosystem",
+  title: {
+    default: "Raj Real Estate Solutions - India's 1st Verified Property Ecosystem",
+    template: "%s | Raj Real Estate"
+  },
   description: "Trusted land verification, government services, and seamless property transactions in India. Get your property verified by certified experts.",
   keywords: ["real estate", "land verification", "property", "India", "Jharkhand", "government services", "mutation", "registry"],
+  authors: [{ name: "Raj Real Estate" }],
+  creator: "Raj Real Estate",
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "https://rajrealestate.in",
+    title: "Raj Real Estate Solutions",
+    description: "India's 1st Verified Property Ecosystem",
+    siteName: "Raj Real Estate",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Raj Real Estate Solutions",
+    description: "India's 1st Verified Property Ecosystem",
+  },
 }
 
 export const viewport: Viewport = {
@@ -30,6 +49,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
         </AuthProvider>
+        <Toaster position="bottom-right" richColors />
         <Analytics />
       </body>
     </html>

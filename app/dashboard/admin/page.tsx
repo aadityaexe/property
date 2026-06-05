@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ImageUpload } from '@/components/image-upload';
+import { toast } from 'sonner';
 import {
   Users,
   Building,
@@ -33,12 +34,20 @@ import {
   MoreHorizontal,
   Plus,
   MessageSquare,
+  ArrowRight,
+  TrendingUp,
+  Zap,
 } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Legend, PieChart, Pie, Cell } from 'recharts';
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { GovtServicesTab } from '@/components/admin/GovtServicesTab';
 import { BlogTab } from '@/components/admin/BlogTab';
 import { TestimonialsTab } from '@/components/admin/TestimonialsTab';
 import { HowItWorksTab } from '@/components/admin/HowItWorksTab';
+import { SurveysTab } from '@/components/admin/SurveysTab';
+import { GovtServiceRequestsTab } from '@/components/admin/GovtServiceRequestsTab';
+import { DocumentsTab } from '@/components/admin/DocumentsTab';
+import { AnimatedSection, StaggerChildren } from '@/components/animated';
 
 /* ─── Types ─── */
 
@@ -49,6 +58,9 @@ interface DashboardStats {
   totalDocuments: number;
   pendingDocuments: number;
   pendingCommissions: number;
+  userRoleData?: any[];
+  propertyTypeData?: any[];
+  growthData?: any[];
 }
 
 interface AdminUser {
@@ -182,14 +194,21 @@ function AdminDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState('users');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ['users', 'properties', 'inquiries', 'tours', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works'];
+      const validTabs = ['overview', 'users', 'properties', 'inquiries', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works'];
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam);
       }
+    } else {
+      setActiveTab('overview');
     }
   }, [tabParam]);
 
@@ -201,6 +220,9 @@ function AdminDashboardContent() {
     'properties':   { label: 'Properties' },
     'inquiries':    { label: 'Inquiries' },
     'tours':        { label: 'Tours' },
+    'surveys':      { label: 'Surveys' },
+    'govt-requests':{ label: 'Govt Requests' },
+    'documents':    { label: 'Documents' },
     'notifications':{ label: 'Send Notification' },
     'services':     { label: 'Services' },
     'govt-services':{ label: 'Govt Services' },
@@ -251,6 +273,11 @@ function AdminDashboardContent() {
   const [notifMessage, setNotifMessage] = useState('');
   const [notifUserId, setNotifUserId] = useState('all');
   const [notifSending, setNotifSending] = useState(false);
+
+  /* Add User Dialog */
+  const [showAddUser, setShowAddUser] = useState(false);
+  const [addUserForm, setAddUserForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', role: 'user', status: 'active' });
+  const [addUserLoading, setAddUserLoading] = useState(false);
 
   /* Edit User Dialog */
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
@@ -393,15 +420,40 @@ function AdminDashboardContent() {
         }),
       });
       if (res.ok) {
-        alert('Notification sent successfully!');
+        toast.success('Notification sent successfully!');
         setNotifTitle('');
         setNotifMessage('');
         loadStats();
       } else {
-        alert('Failed to send notification');
+        toast.error('Failed to send notification');
       }
     } finally {
       setNotifSending(false);
+    }
+  };
+
+  const handleAddUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddUserLoading(true);
+    try {
+      const res = await apiFetch('/api/v1/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(addUserForm),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success('User created successfully!');
+        setShowAddUser(false);
+        setAddUserForm({ firstName: '', lastName: '', email: '', phone: '', password: '', role: 'user', status: 'active' });
+        loadUsers();
+        loadStats();
+      } else {
+        toast.error(json.message || 'Failed to create user');
+      }
+    } catch (err) {
+      toast.error('Network error');
+    } finally {
+      setAddUserLoading(false);
     }
   };
 
@@ -413,7 +465,7 @@ function AdminDashboardContent() {
     if (res.ok) {
       router.push('/dashboard/chat');
     } else {
-      alert('Failed to initiate chat');
+      toast.error('Failed to initiate chat');
     }
   };
 
@@ -463,14 +515,22 @@ function AdminDashboardContent() {
 
   /* ─── Property Actions ─── */
 
-  const handlePropertyStatus = async (id: string, status: string) => {
-    const res = await apiFetch('/api/v1/admin/properties', {
-      method: 'PUT',
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) {
-      loadProperties();
-      loadStats();
+  const handlePropertyStatus = async (id: string, status: string, isVerified?: boolean) => {
+    try {
+      const body: any = {};
+      if (status) body.status = status;
+      if (isVerified !== undefined) body.isVerified = isVerified;
+
+      const res = await apiFetch(`/api/v1/properties/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        loadProperties();
+        loadStats();
+      }
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -579,7 +639,7 @@ function AdminDashboardContent() {
             required
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div className="flex flex-col gap-2">
             <Label>Location *</Label>
             <Input
@@ -600,7 +660,7 @@ function AdminDashboardContent() {
             />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           <div className="flex flex-col gap-2">
             <Label>Beds</Label>
             <Input
@@ -725,20 +785,198 @@ function AdminDashboardContent() {
         setActiveTab(value);
         router.push(`/dashboard/admin?tab=${value}`, { scroll: false });
       }}>
-        {isOverview && (
-          <TabsList className="mb-4 h-auto flex-wrap gap-1">
-            <TabsTrigger value="users">User Management</TabsTrigger>
-            <TabsTrigger value="properties">Properties</TabsTrigger>
-            <TabsTrigger value="inquiries">Inquiries</TabsTrigger>
-            <TabsTrigger value="tours">Tours</TabsTrigger>
-            <TabsTrigger value="notifications">Send Notification</TabsTrigger>
-            <TabsTrigger value="services">Services</TabsTrigger>
-            <TabsTrigger value="govt-services">Govt Services</TabsTrigger>
-            <TabsTrigger value="blog">Blog</TabsTrigger>
-            <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
-            <TabsTrigger value="how-it-works">How It Works</TabsTrigger>
-          </TabsList>
-        )}
+
+
+        {/* ═══════════ Overview Tab ═══════════ */}
+        <TabsContent value="overview" className="space-y-4 sm:space-y-6 animate-fade-in">
+          {/* Charts Grid */}
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+            {/* Platform Growth (2/3 width) */}
+            <Card className="md:col-span-2 border-0 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                  <TrendingUp className="h-4 w-4 text-primary" /> Platform Growth Trend
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">User registrations & property listings growth (last 6 months)</p>
+              </CardHeader>
+              <CardContent className="h-72">
+                {mounted && (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={stats?.growthData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0.2}/>
+                          <stop offset="95%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0}/>
+                        </linearGradient>
+                        <linearGradient id="colorListings" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
+                      <YAxis tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
+                      <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #eee', fontSize: 12 }} />
+                      <Legend verticalAlign="top" height={36} iconType="circle" style={{ fontSize: 11 }} />
+                      <Area name="Total Users" type="monotone" dataKey="users" stroke="var(--color-primary, #1a7a4f)" fillOpacity={1} fill="url(#colorUsers)" strokeWidth={2} />
+                      <Area name="Listed Properties" type="monotone" dataKey="listings" stroke="#3b82f6" fillOpacity={1} fill="url(#colorListings)" strokeWidth={2} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* User Distribution (1/3 width) */}
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                  <Users className="h-4 w-4 text-primary" /> User Roles
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">Distribution of active roles in the portal</p>
+              </CardHeader>
+              <CardContent className="h-72 flex flex-col justify-center">
+                <div className="h-48 w-full">
+                  {mounted && (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={stats?.userRoleData || []}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={50}
+                          outerRadius={70}
+                          paddingAngle={3}
+                          dataKey="value"
+                        >
+                          {(stats?.userRoleData || []).map((entry: any, index: number) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value) => `${value} users`} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2 mt-2 text-[10px] text-muted-foreground">
+                  {(stats?.userRoleData || []).map((r) => (
+                    <div key={r.name} className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: r.color }} />
+                      <span className="truncate">{r.name} ({r.value})</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+            {/* Properties by Listing Type (1/3 width) */}
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                  <Building className="h-4 w-4 text-primary" /> Property Listings
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">Listings count by building category</p>
+              </CardHeader>
+              <CardContent className="h-64">
+                {mounted && (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={stats?.propertyTypeData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                      <XAxis dataKey="type" tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
+                      <YAxis tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
+                      <Tooltip cursor={{ fill: 'rgba(0,0,0,0.02)' }} />
+                      <Bar name="Listings" dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} barSize={28} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Pending Approvals Quick List (2/3 width) */}
+            <Card className="md:col-span-2 border-0 shadow-sm">
+              <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
+                <div>
+                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                    <Clock className="h-4 w-4 text-primary" /> Pending Approvals
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Properties and listings waiting for admin review</p>
+                </div>
+                <Button variant="outline" size="sm" className="text-xs h-7 gap-1" onClick={() => { setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); }}>
+                  Manage Properties <ArrowRight className="h-3 w-3" />
+                </Button>
+              </CardHeader>
+              <CardContent className="h-64 overflow-y-auto">
+                {properties.filter(p => p.status === 'pending').length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-10">
+                    <CheckCircle className="h-8 w-8 text-emerald-500 mb-2" />
+                    <p className="text-sm font-medium">All clear!</p>
+                    <p className="text-xs">No listings awaiting approval.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3.5 pr-1">
+                    {properties.filter(p => p.status === 'pending').slice(0, 3).map((p) => (
+                      <div key={p.id} className="flex items-center justify-between border border-border bg-secondary/15 rounded-xl p-3 hover:bg-secondary/35 transition-colors duration-200">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-xs text-foreground truncate">{p.title}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{p.location} · {formatINR(p.price)}</p>
+                          <p className="text-[10px] text-muted-foreground">Owner: {userName(p.owner)} ({p.owner.email})</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handlePropertyStatus(p.id, 'active')}>
+                            Approve
+                          </Button>
+                          <Button size="sm" variant="outline" className={`h-7 text-xs ${p.isVerified ? 'border-orange-200 text-orange-600' : 'border-blue-200 text-blue-600'}`} onClick={() => handlePropertyStatus(p.id, p.status, !p.isVerified)}>
+                            {p.isVerified ? 'Unverify' : 'Verify'}
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handlePropertyStatus(p.id, 'rejected')}>
+                            Reject
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Quick Actions */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                <Zap className="h-4 w-4 text-primary" /> Quick Actions
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">Common admin tasks at a glance</p>
+            </CardHeader>
+            <CardContent>
+              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" variant="fade-up" staggerMs={50}>
+                {[
+                  { label: 'Add Property', icon: Plus, tab: 'properties', action: () => { setShowAddProp(true); setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); } },
+                  { label: 'Manage Users', icon: Users, tab: 'users', action: () => { setActiveTab('users'); router.push('/dashboard/admin?tab=users'); } },
+                  { label: 'View Inquiries', icon: MessageSquare, tab: 'inquiries', action: () => { setActiveTab('inquiries'); router.push('/dashboard/admin?tab=inquiries'); } },
+                  { label: 'Manage Tours', icon: Clock, tab: 'tours', action: () => { setActiveTab('tours'); router.push('/dashboard/admin?tab=tours'); } },
+                  { label: 'Send Notification', icon: AlertCircle, tab: 'notifications', action: () => { setActiveTab('notifications'); router.push('/dashboard/admin?tab=notifications'); } },
+                  { label: 'Refresh Stats', icon: RefreshCw, tab: '', action: () => { loadStats(); loadProperties(); loadUsers(); } },
+                ].map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      key={action.label}
+                      onClick={action.action}
+                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-secondary/20 p-3 text-center transition-all duration-200 hover:bg-secondary/50 hover:border-primary/30 hover:shadow-sm group"
+                    >
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <span className="text-[11px] font-medium text-muted-foreground leading-tight">{action.label}</span>
+                    </button>
+                  );
+                })}
+              </StaggerChildren>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* ═══════════ Users Tab ═══════════ */}
         <TabsContent value="users" className="space-y-4">
@@ -768,6 +1006,9 @@ function AdminDashboardContent() {
             </Select>
             <Button variant="outline" size="icon" onClick={loadUsers} title="Refresh">
               <RefreshCw className="h-4 w-4" />
+            </Button>
+            <Button size="sm" className="gap-1" onClick={() => setShowAddUser(true)}>
+              <Plus className="h-4 w-4" /> Add User
             </Button>
           </div>
 
@@ -942,16 +1183,9 @@ function AdminDashboardContent() {
                             <DropdownMenuItem onClick={() => openEditProp(p)}>
                               <Edit className="mr-2 h-3.5 w-3.5" /> Edit Property
                             </DropdownMenuItem>
-                            {p.status === 'pending' && (
-                              <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'active')}>
-                                <CheckCircle className="mr-2 h-3.5 w-3.5" /> Approve
-                              </DropdownMenuItem>
-                            )}
-                            {p.status === 'pending' && (
-                              <DropdownMenuItem className="text-orange-600" onClick={() => handlePropertyStatus(p.id, 'draft')}>
-                                <XCircle className="mr-2 h-3.5 w-3.5" /> Reject
-                              </DropdownMenuItem>
-                            )}
+                            <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>
+                              <FileText className="mr-2 h-3.5 w-3.5" /> View Details
+                            </DropdownMenuItem>
                             {p.status === 'active' && (
                               <DropdownMenuItem className="text-orange-600" onClick={() => handlePropertyStatus(p.id, 'draft')}>
                                 <XCircle className="mr-2 h-3.5 w-3.5" /> Deactivate
@@ -1161,6 +1395,21 @@ function AdminDashboardContent() {
           )}
         </TabsContent>
 
+        {/* ═══════════ Surveys Tab ═══════════ */}
+        <TabsContent value="surveys">
+          <SurveysTab />
+        </TabsContent>
+
+        {/* ═══════════ Govt Requests Tab ═══════════ */}
+        <TabsContent value="govt-requests">
+          <GovtServiceRequestsTab />
+        </TabsContent>
+
+        {/* ═══════════ Documents Tab ═══════════ */}
+        <TabsContent value="documents">
+          <DocumentsTab />
+        </TabsContent>
+
         {/* ═══════════ Send Notification Tab ═══════════ */}
         <TabsContent value="notifications">
           <Card>
@@ -1232,6 +1481,65 @@ function AdminDashboardContent() {
           <HowItWorksTab />
         </TabsContent>
       </Tabs>
+
+      {/* ═══════════ Add User Dialog ═══════════ */}
+      <Dialog open={showAddUser} onOpenChange={setShowAddUser}>
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New User</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAddUser} className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="add-firstName">First Name</Label>
+                <Input id="add-firstName" value={addUserForm.firstName} onChange={(e) => setAddUserForm(f => ({ ...f, firstName: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-lastName">Last Name</Label>
+                <Input id="add-lastName" value={addUserForm.lastName} onChange={(e) => setAddUserForm(f => ({ ...f, lastName: e.target.value }))} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-email">Email *</Label>
+              <Input id="add-email" type="email" required value={addUserForm.email} onChange={(e) => setAddUserForm(f => ({ ...f, email: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-phone">Phone Number</Label>
+              <Input id="add-phone" value={addUserForm.phone} onChange={(e) => setAddUserForm(f => ({ ...f, phone: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="add-password">Password *</Label>
+              <Input id="add-password" type="password" required minLength={6} value={addUserForm.password} onChange={(e) => setAddUserForm(f => ({ ...f, password: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="add-role">Role</Label>
+                <Select value={addUserForm.role} onValueChange={(v) => setAddUserForm(f => ({ ...f, role: v }))}>
+                  <SelectTrigger id="add-role"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ROLES.map((r) => <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="add-status">Status</Label>
+                <Select value={addUserForm.status} onValueChange={(v) => setAddUserForm(f => ({ ...f, status: v }))}>
+                  <SelectTrigger id="add-status"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="outline" onClick={() => setShowAddUser(false)}>Cancel</Button>
+              <Button type="submit" disabled={addUserLoading}>
+                {addUserLoading ? 'Creating...' : 'Create User'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ═══════════ Edit User Dialog ═══════════ */}
       <Dialog open={!!editUser} onOpenChange={(open) => !open && setEditUser(null)}>

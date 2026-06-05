@@ -18,6 +18,8 @@ model User {
   status    String   @default("active") // active, suspended, banned
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  resetToken       String?
+  resetTokenExpiry DateTime?
 
   // Relations
   profile             Profile?
@@ -33,6 +35,11 @@ model User {
   crmActivities       CRMActivity[]
   notifications       Notification[]
   tourBookings        TourBooking[]      @relation("UserTourBookings")
+  activityLogs        UserActivityLog[]
+  assignedContacts    CRMContact[]       @relation("AssignedContacts")
+  blogPosts           BlogPost[]         @relation("BlogAuthor")
+  transactions        Transaction[]      @relation("UserTransactions")
+  agentLeads          AgentLead[]        @relation("AssignedAgentLeads")
 }
 
 model Profile {
@@ -63,6 +70,7 @@ model Property {
   location    String
   price       Float
   status      String  @default("active")
+  isVerified  Boolean @default(false)
 
   beds        Int
   baths       Int
@@ -83,6 +91,7 @@ model Property {
   govtServiceRequests GovtServiceRequest[]
   surveyTasks         SurveyTask[]
   tourBookings        TourBooking[]
+  activityLogs        UserActivityLog[]
 }
 
 model Inquiry {
@@ -209,7 +218,11 @@ model CRMContact {
   type   String  @default("lead")
   source String?
   status String  @default("active")
+  interestLevel String @default("medium")
   notes  String?
+
+  assignedToId String? @db.ObjectId
+  assignedTo   User?   @relation("AssignedContacts", fields: [assignedToId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -301,7 +314,8 @@ model BlogPost {
   excerpt   String
   content   String?
   category  String
-  author    String
+  authorId  String   @db.ObjectId
+  author    User     @relation("BlogAuthor", fields: [authorId], references: [id])
   imageUrl  String?
   date      DateTime
   createdAt DateTime @default(now())
@@ -342,4 +356,48 @@ model TourBooking {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model UserActivityLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String?  @db.ObjectId
+  user       User?    @relation(fields: [userId], references: [id])
+  propertyId String?  @db.ObjectId
+  property   Property? @relation(fields: [propertyId], references: [id])
+  action     String   // e.g., "viewed_property", "saved_property", "inquired", "searched"
+  details    String?  // JSON string with extra details
+  createdAt  DateTime @default(now())
+}
+
+model Transaction {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation("UserTransactions", fields: [userId], references: [id])
+  amount      Float
+  type        String   // "Verification Fee", "Listing Fee", "Premium Listing", etc.
+  status      String   @default("Pending") // "Paid", "Pending", "Failed", "Refunded"
+  method      String   // "UPI", "Card", "Net Banking", etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AgentLead {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  agentId      String   @db.ObjectId
+  agent        User     @relation("AssignedAgentLeads", fields: [agentId], references: [id])
+  name         String
+  interest     String
+  budget       String
+  status       String   @default("New") // "Hot", "Warm", "Cold", "New"
+  contactPhone String?
+  contactEmail String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model RateLimit {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  ip        String   @unique
+  count     Int      @default(1)
+  lastReset DateTime @default(now())
 }

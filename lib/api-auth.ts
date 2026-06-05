@@ -8,7 +8,11 @@ export type AuthResult = { user: TokenPayload } | NextResponse;
  * Returns { user } on success, or a 401 NextResponse on failure.
  */
 export async function requireAuth(req: NextRequest): Promise<AuthResult> {
-  const token = extractTokenFromHeader(req.headers.get('authorization'));
+  let token = extractTokenFromHeader(req.headers.get('authorization'));
+  if (!token) {
+    token = req.cookies.get('token')?.value || null;
+  }
+  
   if (!token) {
     return NextResponse.json(
       { success: false, message: 'Authentication required' },

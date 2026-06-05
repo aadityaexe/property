@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -46,13 +47,24 @@ const getStatusIcon = (status: string) => {
   return AlertCircle
 }
 
-export default function GovtServicesPage() {
+function GovtServicesPageContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const tabParam = searchParams.get("tab")
+  const [activeTab, setActiveTab] = useState("requests")
+
   const [requests, setRequests] = useState<any[]>([])
   const [catalogue, setCatalogue] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [selectedService, setSelectedService] = useState("")
   const [propertyAddress, setPropertyAddress] = useState("")
+
+  useEffect(() => {
+    if (tabParam) {
+      setActiveTab(tabParam)
+    }
+  }, [tabParam])
 
   async function load() {
     setLoading(true)
@@ -119,12 +131,10 @@ export default function GovtServicesPage() {
         })}
       </div>
 
-      <Tabs defaultValue="requests" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="requests">My Requests</TabsTrigger>
-          <TabsTrigger value="services">Browse Services</TabsTrigger>
-          <TabsTrigger value="apply">Apply for Service</TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={(value) => {
+        setActiveTab(value)
+        router.push(`/dashboard/govt-services?tab=${value}`, { scroll: false })
+      }} className="space-y-4">
 
         <TabsContent value="requests" className="space-y-4">
           {loading ? (
@@ -217,5 +227,13 @@ export default function GovtServicesPage() {
         </TabsContent>
       </Tabs>
     </DashboardShell>
+  )
+}
+
+export default function GovtServicesPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+      <GovtServicesPageContent />
+    </Suspense>
   )
 }

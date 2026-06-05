@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { formatINR } from "@/lib/data"
+import { formatINR } from "@/lib/utils"
 import db from "@/lib/db"
 import { PropertyInteraction } from "@/components/property-interaction"
 import { ImageCarousel } from "@/components/image-carousel"
@@ -32,7 +32,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
         ...dbProp,
         image: dbProp.imageUrl,
         imageUrls: dbProp.imageUrls || [],
-        verified: dbProp.status === 'active',
+        verified: dbProp.isVerified,
         type: dbProp.listingType,
         bedrooms: dbProp.beds,
         bathrooms: dbProp.baths,
@@ -56,15 +56,15 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-      <Link href="/properties" className="group mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
+      <Link href="/properties" className="group mb-4 sm:mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to listings
       </Link>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-6 sm:gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {/* Image Placeholder */}
-          <div className="relative h-64 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-xl bg-secondary lg:h-96">
+          <div className="relative h-56 sm:h-64 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-xl bg-secondary lg:h-96">
             <ImageCarousel 
               images={[...(property.image ? [property.image] : []), ...(property.imageUrls || [])]} 
               title={property.title} 
@@ -76,16 +76,16 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             )}
           </div>
 
-          <div className="mt-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-foreground lg:text-3xl">{property.title}</h1>
-                <div className="mt-1 flex items-center gap-1 text-muted-foreground">
-                  <MapPin className="h-4 w-4" /> {property.location}
+          <div className="mt-4 sm:mt-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl sm:text-2xl font-bold text-foreground lg:text-3xl">{property.title}</h1>
+                <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+                  <MapPin className="h-4 w-4 shrink-0" /> {property.location}
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-3xl font-bold text-primary">{formatINR(property.price)}</p>
+              <div className="text-right shrink-0">
+                <p className="text-2xl sm:text-3xl font-bold text-primary">{formatINR(property.price)}</p>
                 <Badge variant="secondary">{property.type}</Badge>
               </div>
             </div>
@@ -93,7 +93,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             <Separator className="my-6" />
 
             {/* Property Details */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               {property.bedrooms > 0 && (
                 <div className="flex items-center gap-2 rounded-lg border border-border p-3">
                   <Bed className="h-5 w-5 text-muted-foreground" />

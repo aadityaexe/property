@@ -9,10 +9,9 @@ import { Label } from "@/components/ui/label"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
-const roles: { value: UserRole; label: string }[] = [
-  { value: "buyer", label: "Buyer" },
-  { value: "seller", label: "Seller" },
-  { value: "agent", label: "Agent" },
+const roles: { value: UserRole; label: string; description: string }[] = [
+  { value: "user", label: "User", description: "Buy & sell properties" },
+  { value: "agent", label: "Agent", description: "Professional real estate agent" },
 ]
 
 export default function SignupPage() {
@@ -23,7 +22,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
-  const [role, setRole] = useState<UserRole>("buyer")
+  const [role, setRole] = useState<UserRole>("user")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -131,19 +130,24 @@ export default function SignupPage() {
 
         <div className="flex flex-col gap-2">
           <Label>Select Your Role</Label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {roles.map((r) => (
-              <Button
+              <button
                 key={r.value}
                 type="button"
-                variant={role === r.value ? "default" : "outline"}
-                className="text-xs transition-all duration-200"
                 onClick={() => setRole(r.value)}
+                className={`flex flex-col items-start rounded-lg border-2 px-3 py-2.5 text-left transition-all duration-200 ${
+                  role === r.value
+                    ? "border-primary bg-primary/5 text-primary"
+                    : "border-border bg-background text-foreground hover:border-primary/40"
+                }`}
               >
-                {r.label}
-              </Button>
+                <span className="text-sm font-semibold">{r.label}</span>
+                <span className="text-xs text-muted-foreground mt-0.5">{r.description}</span>
+              </button>
             ))}
           </div>
+          <p className="text-[11px] text-muted-foreground">As a User, you can both list properties for sale and browse/inquire on listings.</p>
         </div>
 
         <Button

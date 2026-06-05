@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 
 export function PropertyInteraction({ propertyId, sellerId }: { propertyId: string, sellerId: string }) {
   const { user, isAuthenticated } = useAuth()
@@ -21,6 +22,17 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
   const [date, setDate] = useState("")
   const [time, setTime] = useState("")
   const [sending, setSending] = useState(false)
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      const token = localStorage.getItem("token")
+      fetch("/api/v1/user-activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ propertyId, action: "view" })
+      }).catch(console.error)
+    }
+  }, [isAuthenticated, propertyId])
 
   const handleSave = async () => {
     if (!isAuthenticated) {
@@ -36,7 +48,14 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ propertyId })
       })
-      if (res.ok) setSaved(true)
+      if (res.ok) {
+        setSaved(true)
+        fetch("/api/v1/user-activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ propertyId, action: "save" })
+        }).catch(console.error)
+      }
     } finally {
       setSaving(false)
     }
@@ -70,7 +89,12 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
       if (res.ok) {
         setShowInquire(false)
         setMessage("")
-        alert("Your inquiry has been sent to the seller.")
+        toast.success("Your inquiry has been sent to the seller.")
+        fetch("/api/v1/user-activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ propertyId, action: "inquiry", details: { message } })
+        }).catch(console.error)
       }
     } finally {
       setSending(false)
@@ -79,7 +103,7 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
 
   const submitTour = async () => {
     if (!date || !time) {
-      alert("Please select a date and time.")
+      toast.error("Please select a date and time.")
       return
     }
     setSending(true)
@@ -95,10 +119,10 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
         setDate("")
         setTime("")
         setMessage("")
-        alert("Your tour request has been submitted!")
+        toast.success("Your tour request has been submitted!")
       } else {
         const json = await res.json()
-        alert(json.message || "Failed to book tour.")
+        toast.error(json.message || "Failed to book tour.")
       }
     } finally {
       setSending(false)

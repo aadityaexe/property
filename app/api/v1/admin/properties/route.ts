@@ -127,6 +127,7 @@ export async function DELETE(req: NextRequest) {
     db.inquiry.deleteMany({ where: { propertyId: id } }),
     db.document.deleteMany({ where: { propertyId: id } }),
     db.commissionRecord.deleteMany({ where: { propertyId: id } }),
+    db.tourBooking.deleteMany({ where: { propertyId: id } }),
     db.govtServiceRequest.deleteMany({ where: { propertyId: id } }),
     db.surveyTask.deleteMany({ where: { propertyId: id } }),
   ]);

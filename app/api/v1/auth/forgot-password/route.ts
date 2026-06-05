@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server';
+import db from '@/lib/db';
+import { rateLimit } from '@/lib/rate-limit';
+import crypto from 'crypto';
+import { z } from 'zod';
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Invalid email address'),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    
+    // Validate request using Zod
+    const result = forgotPasswordSchema.safeParse(body);
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, message: result.error.errors[0].message },
+        { status: 400 }
+      );
+    }
+    const { email } = result.data;
+
+    // Apply rate limiting: Max 3 requests per 10 minutes per IP
+    if (!rateLimit(req, 3, 600000)) {
+      return NextResponse.json(
+        { success: false, message: 'Too many requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    const user = await db.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      // Don't leak whether the email exists or not
+      return NextResponse.json({ success: true, message: 'If that email is registered, we have sent a reset link.' });
+    }
+
+    // Generate a secure reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date(Date.now() + 3600000); // 1 hour
+
+    await db.user.update({
+      where: { id: user.id },
+      data: {
+        resetToken,
+        resetTokenExpiry,
+      },
+    });
+
+    // In a real application, send this token via Email (e.g., SendGrid/AWS SES)
+    console.log(`[DEV ONLY] Password reset link for ${email}: /auth/reset-password?token=${resetToken}`);
+
+    return NextResponse.json({ success: true, message: 'If that email is registered, we have sent a reset link.' });
+  } catch (error: any) {
+    console.error('Forgot Password Error:', error);
+    return NextResponse.json({ success: false, message: 'Internal server error' }, { status: 500 });
+  }
+}

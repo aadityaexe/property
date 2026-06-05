@@ -7,60 +7,73 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth)) return auth;
+  if (!isAuthenticated(auth)) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
 
   const { id } = await params;
-  const deal = await db.cRMDeal.findFirst({
-    where: { id, userId: auth.user.userId },
-    include: {
-      contact: true,
-      activities: { orderBy: { createdAt: 'desc' } },
-    },
-  });
 
-  if (!deal) return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
-  return NextResponse.json({ success: true, data: deal });
+  try {
+    const deal = await db.cRMDeal.findUnique({
+      where: { id },
+      include: {
+        contact: true,
+        activities: {
+          orderBy: { createdAt: 'desc' }
+        }
+      }
+    });
+
+    if (!deal) {
+      return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
+    }
+
+    // Only allow admin or the owner of the deal
+    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId) {
+       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+    }
+
+    return NextResponse.json({ success: true, data: deal });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
+  }
 }
 
-export async function PUT(
+export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth)) return auth;
+  if (!isAuthenticated(auth)) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
 
   const { id } = await params;
-  const existing = await db.cRMDeal.findFirst({ where: { id, userId: auth.user.userId } });
-  if (!existing) return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
-
   const body = await req.json();
-  const { title, stage, value, notes, closingDate } = body;
 
-  const updated = await db.cRMDeal.update({
-    where: { id },
-    data: {
-      title,
-      stage,
-      value: value !== undefined ? parseFloat(value) : undefined,
-      notes,
-      closingDate: closingDate ? new Date(closingDate) : undefined,
-    },
-  });
+  try {
+    const deal = await db.cRMDeal.findUnique({ where: { id } });
+    if (!deal) {
+      return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
+    }
 
-  return NextResponse.json({ success: true, data: updated });
-}
+    if (auth.user.role !== 'admin' && deal.userId !== auth.user.userId) {
+       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+    }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const auth = await requireAuth(req);
-  if (!isAuthenticated(auth)) return auth;
+    const updated = await db.cRMDeal.update({
+      where: { id },
+      data: {
+        ...(body.stage && { stage: body.stage }),
+        ...(body.value !== undefined && { value: body.value }),
+        ...(body.notes !== undefined && { notes: body.notes }),
+      }
+    });
 
-  const { id } = await params;
-  const existing = await db.cRMDeal.findFirst({ where: { id, userId: auth.user.userId } });
-  if (!existing) return NextResponse.json({ success: false, message: 'Deal not found' }, { status: 404 });
-
-  await db.cRMDeal.delete({ where: { id } });
-  return NextResponse.json({ success: true, message: 'Deal deleted' });
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
+  }
 }

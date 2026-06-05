@@ -13,15 +13,15 @@ const stats = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
       <AnimatedSection variant="blur-in" className="mx-auto max-w-3xl text-center">
-        <h1 className="text-3xl font-bold text-foreground lg:text-4xl">About Raj Real Estate Solutions</h1>
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground lg:text-4xl">About Raj Real Estate Solutions</h1>
+        <p className="mt-4 text-base sm:text-lg leading-relaxed text-muted-foreground">
           {"We are India's 1st Verified Property Ecosystem, building trust in real estate through technology, on-ground verification, and legal expertise."}
         </p>
       </AnimatedSection>
 
-      <StaggerChildren className="mt-12 grid gap-6 md:grid-cols-4" variant="fade-up" staggerMs={120}>
+      <StaggerChildren className="mt-8 sm:mt-12 grid gap-4 sm:gap-6 grid-cols-2 lg:grid-cols-4" variant="fade-up" staggerMs={120}>
         {stats.map((s) => (
           <Card key={s.label} className="card-hover">
             <CardContent className="flex flex-col items-center p-6 text-center">
@@ -35,7 +35,7 @@ export default function AboutPage() {
         ))}
       </StaggerChildren>
 
-      <div className="mt-16 grid gap-12 lg:grid-cols-2">
+      <div className="mt-12 sm:mt-16 grid gap-8 sm:gap-12 lg:grid-cols-2">
         <AnimatedSection variant="fade-right" delay={100}>
           <h2 className="mb-4 text-2xl font-bold text-foreground">Our Mission</h2>
           <p className="leading-relaxed text-muted-foreground">
@@ -50,11 +50,11 @@ export default function AboutPage() {
         </AnimatedSection>
       </div>
 
-      <div className="mt-16">
-        <AnimatedSection className="mb-6">
-          <h2 className="text-2xl font-bold text-foreground">Why Choose Us</h2>
+      <div className="mt-12 sm:mt-16">
+        <AnimatedSection className="mb-4 sm:mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">Why Choose Us</h2>
         </AnimatedSection>
-        <StaggerChildren className="grid gap-6 md:grid-cols-3" variant="fade-up" staggerMs={150}>
+        <StaggerChildren className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3" variant="fade-up" staggerMs={150}>
           {[
             { title: "Verified Properties", desc: "Every property undergoes rigorous document and on-ground verification." },
             { title: "Expert Team", desc: "Certified surveyors, legal experts, and government liaison officers on our team." },

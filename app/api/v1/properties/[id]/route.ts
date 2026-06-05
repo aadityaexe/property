@@ -22,3 +22,31 @@ export async function GET(
 
   return NextResponse.json({ success: true, data: property });
 }
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { requireAuth, isAuthenticated } = await import('@/lib/api-auth');
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const body = await req.json();
+
+  try {
+    const updated = await db.property.update({
+      where: { id },
+      data: {
+        ...(body.isVerified !== undefined && { isVerified: body.isVerified }),
+        ...(body.status !== undefined && { status: body.status })
+      }
+    });
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error) {
+    return NextResponse.json({ success: false, message: 'Failed to update property' }, { status: 500 });
+  }
+}
+

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Landmark, FileText, CreditCard, Clock, CheckCircle, Upload, ArrowRight } from "lucide-react"
+import { Landmark, FileText, CreditCard, Clock, CheckCircle, Upload, ArrowRight, RefreshCw, AlertCircle } from "lucide-react"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,15 +13,11 @@ import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatINR } from "@/lib/data"
+import { formatINR } from "@/lib/utils"
+import { toast } from "sonner"
 
 // navItems removed — DashboardShell auto-generates for government role
 
-const activeApplications = [
-  { id: "GOV-001", service: "Mutation", status: "In Progress", progress: 45, submitted: "2026-02-10", fee: 2999 },
-  { id: "GOV-002", service: "Jamabandi", status: "Completed", progress: 100, submitted: "2026-01-25", fee: 1499 },
-  { id: "GOV-003", service: "Khasra", status: "Pending", progress: 10, submitted: "2026-02-18", fee: 999 },
-]
 
 function GovernmentDashboardContent() {
   const router = useRouter()
@@ -30,11 +26,19 @@ function GovernmentDashboardContent() {
 
   const [activeTab, setActiveTab] = useState("services")
   const [govtServices, setGovtServices] = useState<any[]>([])
+  const [applications, setApplications] = useState<any[]>([])
+  const [appsLoading, setAppsLoading] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [applyingService, setApplyingService] = useState<string | null>(null)
+  const [uploadingDoc, setUploadingDoc] = useState(false)
+
+  // Application form state
+  const [appForm, setAppForm] = useState({ propertyRef: "", notes: "" })
+  const [appFormFile, setAppFormFile] = useState<File | null>(null)
 
   useEffect(() => {
     if (tabParam) {
-      const valid = ["services", "applications", "payments", "documents"]
+      const valid = ["services", "applications", "documents"]
       if (valid.includes(tabParam)) setActiveTab(tabParam)
     }
   }, [tabParam])
@@ -57,6 +61,63 @@ function GovernmentDashboardContent() {
     fetchGovtServices()
   }, [])
 
+  // Fetch real applications
+  async function fetchApplications() {
+    setAppsLoading(true)
+    try {
+      const token = localStorage.getItem('token')
+      const res = await fetch('/api/v1/govt-services/applications', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      })
+      if (res.ok) {
+        const json = await res.json()
+        if (json.success) setApplications(json.data || [])
+      }
+    } catch (err) {
+      console.error('Failed to fetch applications', err)
+    } finally {
+      setAppsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'applications') {
+      fetchApplications()
+    }
+  }, [activeTab])
+
+  async function handleApplyService(e: React.FormEvent, serviceId: string, serviceName: string) {
+    e.preventDefault()
+    setApplyingService(serviceId)
+    try {
+      const token = localStorage.getItem('token')
+      const res = await fetch('/api/v1/govt-services/applications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          govtServiceId: serviceId,
+          propertyRef: appForm.propertyRef,
+          notes: appForm.notes,
+        })
+      })
+      const json = await res.json()
+      if (json.success) {
+        toast.success(`Application for ${serviceName} submitted successfully!`)
+        setAppForm({ propertyRef: "", notes: "" })
+        fetchApplications()
+      } else {
+        toast.error(json.message || 'Failed to submit application')
+      }
+    } catch (err) {
+      toast.error('Failed to submit application')
+    } finally {
+      setApplyingService(null)
+    }
+  }
+
   function handleTabChange(value: string) {
     setActiveTab(value)
     router.push(`/dashboard/government?tab=${value}`, { scroll: false })
@@ -67,10 +128,13 @@ function GovernmentDashboardContent() {
   const sectionTitles: Record<string, { label: string }> = {
     'services':     { label: 'Available Services' },
     'applications': { label: 'My Applications' },
-    'payments':     { label: 'Payments' },
     'documents':    { label: 'Documents' },
   }
   const currentSection = sectionTitles[activeTab]
+
+  // Use real applications if loaded, else show empty state
+  const displayApplications = applications.length > 0 ? applications : []
+
 
   return (
     <DashboardShell title="Government Services">
@@ -78,9 +142,9 @@ function GovernmentDashboardContent() {
       {isOverview && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Active Applications", value: activeApplications.filter(a => a.status !== "Completed").length, color: "bg-blue-500/10 text-blue-600" },
-            { label: "Completed Services", value: activeApplications.filter(a => a.status === "Completed").length, color: "bg-green-500/10 text-green-600" },
-            { label: "Total Fees Paid", value: formatINR(activeApplications.reduce((s, a) => s + a.fee, 0)), color: "bg-primary/10 text-primary" },
+            { label: "Active Applications", value: appsLoading ? '—' : applications.filter((a: any) => a.status !== 'completed' && a.status !== 'Completed').length, color: "bg-blue-500/10 text-blue-600" },
+            { label: "Completed Services", value: appsLoading ? '—' : applications.filter((a: any) => a.status === 'completed' || a.status === 'Completed').length, color: "bg-green-500/10 text-green-600" },
+            { label: "Total Fees Paid", value: appsLoading ? '—' : formatINR(applications.reduce((s: number, a: any) => s + (a.fee || a.govtService?.fee || 0), 0)), color: "bg-primary/10 text-primary" },
             { label: "Available Services", value: loading ? "—" : govtServices.length, color: "bg-violet-500/10 text-violet-600" },
           ].map((s) => (
             <Card key={s.label} className="group overflow-hidden border-0 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
@@ -112,14 +176,7 @@ function GovernmentDashboardContent() {
       )}
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
-        {isOverview && (
-          <TabsList className="mb-2 h-auto flex-wrap gap-1">
-            <TabsTrigger value="services" className="gap-1.5 text-xs"><Landmark className="h-3.5 w-3.5" /> Services</TabsTrigger>
-            <TabsTrigger value="applications" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" /> Applications</TabsTrigger>
-            <TabsTrigger value="payments" className="gap-1.5 text-xs"><CreditCard className="h-3.5 w-3.5" /> Payments</TabsTrigger>
-            <TabsTrigger value="documents" className="gap-1.5 text-xs"><Upload className="h-3.5 w-3.5" /> Documents</TabsTrigger>
-          </TabsList>
-        )}
+
 
         {/* Services Tab */}
         <TabsContent value="services">
@@ -161,18 +218,27 @@ function GovernmentDashboardContent() {
                       </DialogTrigger>
                       <DialogContent>
                         <DialogHeader><DialogTitle>Apply for {gs.name || gs.title}</DialogTitle></DialogHeader>
-                        <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+                        <form className="flex flex-col gap-4" onSubmit={(e) => handleApplyService(e, gs.id, gs.name || gs.title)}>
                           <div className="flex flex-col gap-2">
-                            <Label>Property / Land Reference</Label>
-                            <Input placeholder="Enter property ID or address" />
+                            <Label>Property / Land Reference *</Label>
+                            <Input
+                              placeholder="Enter property ID or address"
+                              value={appForm.propertyRef}
+                              onChange={(e) => setAppForm({ ...appForm, propertyRef: e.target.value })}
+                              required
+                            />
                           </div>
                           <div className="flex flex-col gap-2">
                             <Label>Upload Required Documents</Label>
-                            <Input type="file" multiple />
+                            <Input type="file" multiple onChange={(e) => setAppFormFile(e.target.files?.[0] || null)} />
                           </div>
                           <div className="flex flex-col gap-2">
                             <Label>Additional Notes</Label>
-                            <Input placeholder="Any specific details..." />
+                            <Input
+                              placeholder="Any specific details..."
+                              value={appForm.notes}
+                              onChange={(e) => setAppForm({ ...appForm, notes: e.target.value })}
+                            />
                           </div>
                           <div className="rounded-lg bg-secondary p-3">
                             <div className="flex items-center justify-between text-sm">
@@ -184,7 +250,9 @@ function GovernmentDashboardContent() {
                               <span className="text-foreground">{gs.estimatedDays || gs.timeline} {gs.estimatedDays ? 'Days' : ''}</span>
                             </div>
                           </div>
-                          <Button type="submit" className="w-full">Submit Application &amp; Pay</Button>
+                          <Button type="submit" className="w-full" disabled={applyingService === gs.id}>
+                            {applyingService === gs.id ? 'Submitting...' : 'Submit Application & Pay'}
+                          </Button>
                         </form>
                       </DialogContent>
                     </Dialog>
@@ -197,67 +265,58 @@ function GovernmentDashboardContent() {
 
         {/* Applications Tab */}
         <TabsContent value="applications">
-          <div className="grid gap-4 lg:grid-cols-3">
-            {activeApplications.map((app) => (
-              <Card key={app.id} className="border-0 shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-base">{app.service}</CardTitle>
-                  <Badge variant="secondary" className="font-mono text-xs">{app.id}</Badge>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Status</span>
-                    <Badge variant={app.status === "Completed" ? "default" : "secondary"} className="gap-1">
-                      {app.status === "Completed" ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                      {app.status}
-                    </Badge>
-                  </div>
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium">{app.progress}%</span>
-                    </div>
-                    <Progress value={app.progress} className="h-2" />
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Submitted: {app.submitted}</span>
-                    <span>Fee: {formatINR(app.fee)}</span>
-                  </div>
-                  {app.status === "Completed" && (
-                    <Button variant="outline" size="sm" className="mt-1">Download Document</Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {/* Payments Tab */}
-        <TabsContent value="payments">
-          <Card className="border-0 shadow-sm">
-            <CardHeader className="border-b px-4 py-3">
-              <CardTitle className="text-sm font-semibold">Payment History</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {activeApplications.map((app) => (
-                  <div key={app.id} className="flex items-center justify-between px-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{app.service}</p>
-                      <p className="text-xs text-muted-foreground">Submitted: {app.submitted}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-foreground">{formatINR(app.fee)}</p>
-                      <Badge variant={app.status === "Completed" ? "default" : "secondary"} className="text-[10px] mt-0.5">
+          {appsLoading ? (
+            <div className="grid gap-4 lg:grid-cols-3">
+              {[1,2,3].map(i => <Skeleton key={i} className="h-44 w-full rounded-xl" />)}
+            </div>
+          ) : applications.length === 0 ? (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="py-16 text-center">
+                <FileText className="mx-auto h-10 w-10 text-muted-foreground/30 mb-3" />
+                <p className="font-semibold text-foreground">No applications yet</p>
+                <p className="text-sm text-muted-foreground mt-1">Apply for a government service to see your applications here.</p>
+                <Button variant="outline" size="sm" className="mt-4" onClick={() => handleTabChange('services')}>Browse Services</Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-3">
+              {applications.map((app: any) => (
+                <Card key={app.id} className="border-0 shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-base">{app.govtService?.name || app.service || 'Application'}</CardTitle>
+                    <Badge variant="secondary" className="font-mono text-xs">{app.id?.slice(0, 8)}</Badge>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">Status</span>
+                      <Badge variant={app.status === 'completed' || app.status === 'Completed' ? 'default' : 'secondary'} className="gap-1">
+                        {(app.status === 'completed' || app.status === 'Completed') ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
                         {app.status}
                       </Badge>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                    {app.progress !== undefined && (
+                      <div>
+                        <div className="mb-1 flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Progress</span>
+                          <span className="font-medium">{app.progress}%</span>
+                        </div>
+                        <Progress value={app.progress} className="h-2" />
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Submitted: {new Date(app.createdAt || app.submitted).toLocaleDateString('en-IN')}</span>
+                      {(app.govtService?.fee || app.fee) && <span>Fee: {formatINR(app.govtService?.fee || app.fee)}</span>}
+                    </div>
+                    {(app.status === 'completed' || app.status === 'Completed') && (
+                      <Button variant="outline" size="sm" className="mt-1">Download Document</Button>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
+
 
         {/* Documents Tab */}
         <TabsContent value="documents">

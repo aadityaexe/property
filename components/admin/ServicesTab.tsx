@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Search, Plus, Trash2, Edit, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
 function getToken(): string {
   if (typeof window === 'undefined') return '';
@@ -60,25 +61,38 @@ export function ServicesTab() {
     const isEdit = showEdit && editId;
     const method = isEdit ? 'PUT' : 'POST';
     const url = isEdit ? `/api/v1/admin/services/${editId}` : '/api/v1/admin/services';
-    
-    const res = await apiFetch(url, {
-      method,
-      body: JSON.stringify(form),
-    });
-    
-    if (res.ok) {
-      setShowAdd(false);
-      setShowEdit(false);
-      setForm(EMPTY_SERVICE);
-      setEditId(null);
-      loadServices();
+    try {
+      const res = await apiFetch(url, { method, body: JSON.stringify(form) });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(isEdit ? 'Service updated!' : 'Service created!');
+        setShowAdd(false);
+        setShowEdit(false);
+        setForm(EMPTY_SERVICE);
+        setEditId(null);
+        loadServices();
+      } else {
+        toast.error(json.message || 'Failed to save service');
+      }
+    } catch (err) {
+      toast.error('Network error – could not save service');
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this service?')) return;
-    const res = await apiFetch(`/api/v1/admin/services/${id}`, { method: 'DELETE' });
-    if (res.ok) loadServices();
+    try {
+      const res = await apiFetch(`/api/v1/admin/services/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success('Service deleted!');
+        loadServices();
+      } else {
+        toast.error(json.message || 'Failed to delete service');
+      }
+    } catch (err) {
+      toast.error('Network error – could not delete service');
+    }
   };
 
   const openEdit = (s: any) => {

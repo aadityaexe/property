@@ -3,17 +3,22 @@ import Link from "next/link"
 import { ArrowLeft, CheckCircle, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { services, govtServices, formatINR } from "@/lib/data"
+import { formatINR } from "@/lib/utils"
+import db from "@/lib/db"
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const service = services.find((s) => s.id === slug)
+  
+  // Server-side fetch
+  const servicesList = await db.service.findMany()
+  const govtServicesList = await db.govtService.findMany({ orderBy: { createdAt: 'desc' } })
+  
+  const service = servicesList.find((s) => s.id === slug)
 
   if (!service) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-center lg:px-8">
-        <h1 className="text-2xl font-bold text-foreground">Service Not Found</h1>
-        <Link href="/"><Button className="mt-4">Go Home</Button></Link>
+      <div className="mx-auto max-w-7xl px-4 py-16 text-center lg:px-8 text-foreground">
+        Service not found
       </div>
     )
   }
@@ -23,52 +28,48 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
       <Link href="/" className="group mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
-        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to home
+        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+        Back to Home
       </Link>
-
-      <div className="mb-12 animate-[fadeSlideUp_0.5s_ease-out_both]">
-        <h1 className="text-3xl font-bold text-foreground lg:text-4xl">{service.title}</h1>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">{service.description}</p>
+      
+      <div className="mb-12">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground lg:text-4xl">{service.name || service.id}</h1>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{service.description}</p>
       </div>
 
-      {/* Features */}
       <div className="mb-12">
         <h2 className="mb-6 text-xl font-semibold text-foreground">{"What's Included"}</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {service.features.map((feature, idx) => (
+          {(service.features && Array.isArray(service.features) ? service.features : []).map((feature: any, idx: number) => (
             <div
-              key={feature}
+              key={idx}
               className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-md animate-[fadeSlideUp_0.4s_ease-out_both]"
-              style={{ animationDelay: `${idx * 60}ms` }}
+              style={{ animationDelay: `${idx * 100}ms` }}
             >
               <CheckCircle className="h-5 w-5 shrink-0 text-primary" />
-              <span className="text-sm font-medium text-foreground">{feature}</span>
+              <span className="font-medium text-foreground">{feature}</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Government Services Grid */}
-      {isGovt && (
+      {isGovt && govtServicesList.length > 0 && (
         <div className="mb-12">
           <h2 className="mb-6 text-xl font-semibold text-foreground">Available Services</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {govtServices.map((gs, idx) => (
+            {govtServicesList.map((gs, idx) => (
               <Card key={gs.id} className="card-hover h-full animate-[fadeSlideUp_0.4s_ease-out_both]" style={{ animationDelay: `${idx * 80}ms` }}>
                 <CardHeader>
-                  <CardTitle className="text-base">{gs.title}</CardTitle>
+                  <CardTitle className="text-base">{gs.name}</CardTitle>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <p className="text-sm leading-relaxed text-muted-foreground">{gs.description}</p>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-primary">{formatINR(gs.fee)}</span>
-                    <span className="text-xs text-muted-foreground">{gs.timeline}</span>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-4">{gs.description}</p>
+                  <div className="mt-auto border-t border-border pt-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-foreground">{formatINR(gs.fee)}</span>
+                      <span className="text-sm font-medium text-muted-foreground">{gs.timeline}</span>
+                    </div>
                   </div>
-                  <Link href="/auth/login">
-                    <Button size="sm" className="mt-2 w-full gap-1">
-                      Apply Now <ArrowRight className="h-3 w-3" />
-                    </Button>
-                  </Link>
                 </CardContent>
               </Card>
             ))}

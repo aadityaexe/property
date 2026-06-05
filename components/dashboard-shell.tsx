@@ -7,7 +7,7 @@ import Image from "next/image"
 import logo from "@/images/logo.jpeg"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
-import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee } from "lucide-react"
+import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee, TrendingUp, CreditCard, Wallet, FileCheck, Award } from "lucide-react"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -66,6 +66,7 @@ function getNavGroups(role: string): NavGroup[] {
           label: "Overview",
           items: [
             { label: "Dashboard", href: "/dashboard/admin", icon: Home },
+            { label: "CRM Dashboard", href: "/dashboard/crm", icon: TrendingUp },
           ],
         },
         {
@@ -75,6 +76,9 @@ function getNavGroups(role: string): NavGroup[] {
             { label: "Properties", href: "/dashboard/admin?tab=properties", icon: Building2 },
             { label: "Inquiries", href: "/dashboard/admin?tab=inquiries", icon: Inbox },
             { label: "Tours", href: "/dashboard/admin?tab=tours", icon: Calendar },
+            { label: "Surveys", href: "/dashboard/admin?tab=surveys", icon: ClipboardList },
+            { label: "Govt Requests", href: "/dashboard/admin?tab=govt-requests", icon: FileCheck },
+            { label: "Verification Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
         {
@@ -102,6 +106,7 @@ function getNavGroups(role: string): NavGroup[] {
           label: "Overview",
           items: [
             { label: "Dashboard", href: "/dashboard/agent", icon: Home },
+            { label: "Performance", href: "/dashboard/agent?tab=performance", icon: Award },
           ],
         },
         {
@@ -109,6 +114,14 @@ function getNavGroups(role: string): NavGroup[] {
           items: [
             { label: "Listings", href: "/dashboard/agent/listings", icon: Building2 },
             { label: "Inquiries", href: "/dashboard/agent/inquiries", icon: Users },
+            { label: "Commissions", href: "/dashboard/agent?tab=commission", icon: CreditCard },
+            { label: "Wallet", href: "/dashboard/agent?tab=wallet", icon: Wallet },
+          ],
+        },
+        {
+          label: "Verification",
+          items: [
+            { label: "KYC Verification", href: "/dashboard/agent?tab=kyc", icon: FileCheck },
           ],
         },
         {
@@ -132,6 +145,7 @@ function getNavGroups(role: string): NavGroup[] {
           items: [
             { label: "My Tasks", href: "/dashboard/surveyor?tab=tasks", icon: ClipboardList },
             { label: "Earnings", href: "/dashboard/surveyor?tab=earnings", icon: BadgeIndianRupee },
+            { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
         {
@@ -156,7 +170,6 @@ function getNavGroups(role: string): NavGroup[] {
           items: [
             { label: "Available Services", href: "/dashboard/government?tab=services", icon: Landmark },
             { label: "My Applications", href: "/dashboard/government?tab=applications", icon: ClipboardList },
-            { label: "Payments", href: "/dashboard/government?tab=payments", icon: BadgeIndianRupee },
             { label: "Documents", href: "/dashboard/government?tab=documents", icon: BookOpen },
           ],
         },
@@ -168,64 +181,24 @@ function getNavGroups(role: string): NavGroup[] {
         },
       ]
 
-    case 'buyer':
+    case 'team':
       return [
         {
           label: "Overview",
           items: [
-            { label: "Dashboard", href: "/dashboard/user", icon: Home },
+            { label: "CRM Dashboard", href: "/dashboard/crm", icon: Home },
           ],
         },
         {
-          label: "Properties",
+          label: "Operations",
           items: [
-            { label: "Saved", href: "/dashboard/user?tab=saved", icon: Heart },
-            { label: "My Inquiries", href: "/dashboard/user?tab=sent-inquiries", icon: Send },
-            { label: "Tour Bookings", href: "/dashboard/user?tab=tours", icon: Calendar },
+            { label: "Contacts", href: "/dashboard/crm?tab=contacts", icon: Users },
+            { label: "Deals", href: "/dashboard/crm?tab=deals", icon: TrendingUp },
+            { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
         {
-          label: "Account",
-          items: [
-            { label: "Notifications", href: "/dashboard/user?tab=notifications", icon: Bell },
-            { label: "Profile", href: "/dashboard/user?tab=profile", icon: UserCircle },
-            { label: "Activity", href: "/dashboard/user?tab=activity", icon: Activity },
-          ],
-        },
-        {
-          label: "Support",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-
-    case 'seller':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/user", icon: Home },
-          ],
-        },
-        {
-          label: "My Listings",
-          items: [
-            { label: "My Listings", href: "/dashboard/user?tab=properties", icon: Building2 },
-            { label: "Incoming Inquiries", href: "/dashboard/user?tab=incoming-inquiries", icon: Inbox },
-            { label: "Tour Bookings", href: "/dashboard/user?tab=tours", icon: Calendar },
-          ],
-        },
-        {
-          label: "Account",
-          items: [
-            { label: "Notifications", href: "/dashboard/user?tab=notifications", icon: Bell },
-            { label: "Profile", href: "/dashboard/user?tab=profile", icon: UserCircle },
-            { label: "Activity", href: "/dashboard/user?tab=activity", icon: Activity },
-          ],
-        },
-        {
-          label: "Support",
+          label: "Communication",
           items: [
             { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
           ],
@@ -336,7 +309,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
   }, [navGroups, navItems, user, title])
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={true}>
       <Sidebar className="border-r border-sidebar-border bg-gradient-to-b from-sidebar to-sidebar/98">
         <SidebarHeader className="border-b border-sidebar-border p-4">
           <Link href="/" className="flex items-center gap-2.5 group/logo">
@@ -387,19 +360,19 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
       </Sidebar>
 
       <SidebarInset>
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card/90 px-6 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="h-8 w-8" />
-            <div className="h-4 w-px bg-border" />
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <span>Portal</span>
-              <span>/</span>
-              <span className="capitalize">{user?.role || "user"}</span>
-              <span>/</span>
-              <span className="text-foreground font-semibold">{title}</span>
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card/90 px-3 sm:px-6 backdrop-blur-md">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <SidebarTrigger className="h-8 w-8 shrink-0" />
+            <div className="h-4 w-px bg-border shrink-0" />
+            <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium min-w-0">
+              <span className="hidden sm:inline">Portal</span>
+              <span className="hidden sm:inline">/</span>
+              <span className="hidden sm:inline capitalize">{user?.role || "user"}</span>
+              <span className="hidden sm:inline">/</span>
+              <span className="text-foreground font-semibold truncate">{title}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative h-8 w-8">
@@ -412,7 +385,10 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 p-1">
+              <DropdownMenuContent align="end" className="w-64 sm:w-80 p-1">
+                {notifications.length === 0 && (
+                  <DropdownMenuItem className="text-xs text-muted-foreground p-3">No notifications</DropdownMenuItem>
+                )}
                 {notifications.slice(0, 4).map((n) => (
                   <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-1 p-2 rounded-md">
                     <span className="text-sm font-semibold text-foreground">{n.title}</span>
@@ -422,13 +398,13 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="h-4 w-px bg-border mx-1" />
+            <div className="h-4 w-px bg-border mx-0.5 sm:mx-1" />
             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={logout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-4 lg:p-6 bg-background/95">
+        <div className="flex-1 overflow-auto p-3 sm:p-4 lg:p-6 bg-background/95">
           {children}
         </div>
       </SidebarInset>
@@ -441,12 +417,10 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
 export function getDashboardPath(role: UserRole): string {
   const paths: Record<UserRole, string> = {
     user: "/dashboard/user",
-    buyer: "/dashboard/user",
-    seller: "/dashboard/user",
     agent: "/dashboard/agent",
     "govt-partner": "/dashboard/government",
     government: "/dashboard/government",
-    team: "/dashboard/team",
+    team: "/dashboard/crm",
     admin: "/dashboard/admin",
     surveyor: "/dashboard/surveyor",
   }

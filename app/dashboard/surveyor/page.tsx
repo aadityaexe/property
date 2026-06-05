@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
-import { MapPin, Clock, CheckCircle, AlertCircle, BadgeIndianRupee, Star, Calendar } from "lucide-react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { MapPin, Clock, CheckCircle, AlertCircle, BadgeIndianRupee, Star, Calendar, Upload, ArrowRight, UserCircle } from "lucide-react"
+import { toast } from "sonner"
+import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 function getToken() {
   if (typeof window === "undefined") return null
@@ -40,10 +45,17 @@ function SurveyorDashboardContent() {
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab")
   const [activeTab, setActiveTab] = useState("tasks")
+  const [taskFilter, setTaskFilter] = useState("all") // all, pending, completed
 
   const [dashData, setDashData] = useState<any>(null)
   const [tasks, setTasks] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Upload state
+  const [uploadTask, setUploadTask] = useState<any>(null)
+  const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [uploadTitle, setUploadTitle] = useState("")
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     if (tabParam) {
@@ -75,6 +87,55 @@ function SurveyorDashboardContent() {
     load()
   }
 
+  async function handleUpload(e: React.FormEvent) {
+    e.preventDefault()
+    if (!uploadFile || !uploadTask) return
+    setUploading(true)
+
+    try {
+      // 1. Upload file
+      const formData = new FormData()
+      formData.append("file", uploadFile)
+      formData.append("folder", "documents")
+
+      const token = getToken()
+      const uploadRes = await fetch("/api/v1/upload", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      })
+      const uploadJson = await uploadRes.json()
+
+      if (!uploadJson.success) {
+        throw new Error(uploadJson.message || "Upload failed")
+      }
+
+      // 2. Create document record
+      const docRes = await apiFetch("/api/v1/documents", {
+        method: "POST",
+        body: JSON.stringify({
+          title: uploadTitle || `Survey Report - ${uploadTask.property?.title || "Property"}`,
+          url: uploadJson.data.url,
+          type: "survey_report",
+          propertyId: uploadTask.propertyId,
+        }),
+      })
+
+      if (docRes.success) {
+        toast.success("Document uploaded successfully")
+        setUploadTask(null)
+        setUploadFile(null)
+        setUploadTitle("")
+      } else {
+        throw new Error(docRes.message || "Failed to save document record")
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to upload document")
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const isOverview = !tabParam
 
   const sectionTitles: Record<string, { label: string }> = {
@@ -94,7 +155,7 @@ function SurveyorDashboardContent() {
     <DashboardShell title="Surveyor Dashboard" description="Manage survey tasks and track earnings">
       {/* Stats — overview only */}
       {isOverview && (
-        <div className="mb-6 grid gap-4 md:grid-cols-4">
+        <StaggerChildren className="mb-6 grid gap-4 md:grid-cols-4" variant="fade-up" staggerMs={50}>
           {stats.map((s) => {
             const Icon = s.icon
             return (
@@ -113,7 +174,7 @@ function SurveyorDashboardContent() {
               </Card>
             )
           })}
-        </div>
+        </StaggerChildren>
       )}
 
       {/* Section header — shown when on a specific tab */}
@@ -138,73 +199,202 @@ function SurveyorDashboardContent() {
         setActiveTab(value)
         router.push(`/dashboard/surveyor?tab=${value}`, { scroll: false })
       }} className="space-y-4">
-        {isOverview && (
-          <TabsList>
-            <TabsTrigger value="tasks">My Tasks</TabsTrigger>
-            <TabsTrigger value="earnings">Earnings</TabsTrigger>
-          </TabsList>
-        )}
 
-        <TabsContent value="tasks" className="space-y-4">
+
+        <TabsContent value="tasks" className="space-y-4 animate-fade-in">
+          <div className="flex gap-2 mb-4">
+            {['all', 'assigned', 'in_progress', 'completed'].map(f => (
+              <Button key={f} size="sm" variant={taskFilter === f ? 'default' : 'outline'} onClick={() => setTaskFilter(f)} className="h-8 text-xs capitalize">
+                {f.replace('_', ' ')}
+              </Button>
+            ))}
+          </div>
+
           {loading ? (
             <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}</div>
-          ) : tasks.length === 0 ? (
-            <Card><CardContent className="py-12 text-center text-muted-foreground">No tasks assigned yet.</CardContent></Card>
+          ) : tasks.filter(t => taskFilter === 'all' || t.status === taskFilter).length === 0 ? (
+            <Card className="border-0 shadow-sm"><CardContent className="py-12 flex flex-col items-center text-center text-muted-foreground">
+              <AlertCircle className="h-8 w-8 mb-2 opacity-50" />
+              <p>No tasks found for this filter.</p>
+            </CardContent></Card>
           ) : (
-            <div className="space-y-3">
-              {tasks.map((task) => (
-                <Card key={task.id} className="card-hover">
+            <StaggerChildren className="space-y-3" variant="fade-up" staggerMs={75}>
+              {tasks.filter(t => taskFilter === 'all' || t.status === taskFilter).map((task) => (
+                <Card key={task.id} className="group border-0 shadow-sm transition-all duration-200 hover:shadow-md">
                   <CardContent className="p-4">
-                    <div className="grid gap-4 md:grid-cols-5 md:items-center">
-                      <div className="md:col-span-2">
-                        <h3 className="font-semibold text-foreground">{task.property?.title ?? "Property Survey"}</h3>
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-                          <MapPin className="h-3 w-3" /> {task.property?.location ?? "—"}
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between md:justify-start gap-3 mb-1">
+                          <h3 className="font-semibold text-foreground truncate">{task.property?.title ?? "Property Survey"}</h3>
+                          <Badge variant="outline" className={`${statusColors[task.status] ?? ""} capitalize`}>{task.status?.replace(/_/g, " ")}</Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">Type: {task.taskType ?? "Survey"}</p>
-                      </div>
-                      <Badge variant="outline" className={statusColors[task.status] ?? ""}>{task.status?.replace(/_/g, " ")}</Badge>
-                      <div>
-                        {task.scheduledAt && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Calendar className="h-3 w-3" /> {new Date(task.scheduledAt).toLocaleDateString()}
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5 flex-wrap">
+                          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {task.property?.location ?? "—"}</span>
+                          {task.taskType && <span className="flex items-center gap-1">Type: {task.taskType}</span>}
+                          {task.scheduledAt && (
+                            <span className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" /> {new Date(task.scheduledAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        {task.property?.owner && (
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 bg-secondary/30 p-1.5 rounded-md w-fit">
+                            <UserCircle className="h-3.5 w-3.5" />
+                            <span>Owner: {task.property.owner.firstName} {task.property.owner.lastName} ({task.property.owner.phone || task.property.owner.email})</span>
                           </div>
                         )}
-                        {task.compensation && <p className="text-sm font-medium mt-1">Rs.{task.compensation.toLocaleString()}</p>}
                       </div>
-                      <div className="flex gap-2">
+                      
+                      <div className="flex flex-wrap items-center gap-2 md:justify-end border-t md:border-t-0 pt-3 md:pt-0">
+                        {task.propertyId && (
+                          <Button size="sm" variant="ghost" className="h-8 text-xs gap-1 hover:bg-primary/10 hover:text-primary" onClick={() => router.push(`/properties/${task.propertyId}`)}>
+                            View Property <ArrowRight className="h-3 w-3" />
+                          </Button>
+                        )}
                         {task.status === "assigned" && (
-                          <Button size="sm" onClick={() => updateTask(task.id, "in_progress")}>Start</Button>
+                          <Button size="sm" className="h-8 text-xs" onClick={() => updateTask(task.id, "in_progress")}>Start Task</Button>
                         )}
                         {task.status === "in_progress" && (
-                          <Button size="sm" variant="outline" onClick={() => updateTask(task.id, "completed")}>Complete</Button>
+                          <>
+                            <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5" onClick={() => setUploadTask(task)}>
+                              <Upload className="h-3.5 w-3.5" /> Upload Report
+                            </Button>
+                            <Button size="sm" className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => updateTask(task.id, "completed")}>Mark Complete</Button>
+                          </>
                         )}
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </StaggerChildren>
           )}
         </TabsContent>
 
-        <TabsContent value="earnings">
+        <TabsContent value="earnings" className="animate-fade-in">
+          <div className="space-y-6">
+            {/* Summary Cards */}
             <div className="grid gap-4 md:grid-cols-3">
-            {[
-              { label: "Total Earned", value: `₹${(dashData?.totalEarned ?? 0).toLocaleString('en-IN')}`, color: "bg-green-50 border-green-200 text-green-700" },
-              { label: "Pending Payout", value: `₹${(dashData?.pendingEarnings ?? 0).toLocaleString('en-IN')}`, color: "bg-yellow-50 border-yellow-200 text-yellow-700" },
-              { label: "Total Tasks", value: dashData?.totalTasks ?? 0, color: "bg-blue-50 border-blue-200 text-blue-700" },
-            ].map((e) => (
-              <Card key={e.label} className={`border ${e.color}`}>
-                <CardContent className="p-4">
-                  {loading ? <Skeleton className="h-8 w-24" /> : <p className="text-2xl font-bold">{e.value}</p>}
-                  <p className="text-sm mt-1">{e.label}</p>
+              {[
+                { label: "Total Earned", value: `₹${(dashData?.totalEarned ?? 0).toLocaleString('en-IN')}`, color: "bg-green-50 border-green-200 text-green-700" },
+                { label: "Pending Payout", value: `₹${(dashData?.pendingEarnings ?? 0).toLocaleString('en-IN')}`, color: "bg-yellow-50 border-yellow-200 text-yellow-700" },
+                { label: "Total Tasks", value: dashData?.totalTasks ?? 0, color: "bg-blue-50 border-blue-200 text-blue-700" },
+              ].map((e) => (
+                <Card key={e.label} className={`border ${e.color}`}>
+                  <CardContent className="p-4">
+                    {loading ? <Skeleton className="h-8 w-24" /> : <p className="text-2xl font-bold">{e.value}</p>}
+                    <p className="text-sm mt-1">{e.label}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Earnings History — completed tasks */}
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-0">
+                <div className="flex items-center justify-between border-b px-4 py-3">
+                  <p className="text-sm font-semibold">Completed Task Earnings</p>
+                  <Badge variant="secondary" className="text-xs">{tasks.filter(t => t.status === 'completed').length} tasks</Badge>
+                </div>
+                {loading ? (
+                  <div className="space-y-3 p-4">{[1,2,3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
+                ) : tasks.filter(t => t.status === 'completed').length === 0 ? (
+                  <div className="py-10 text-center text-sm text-muted-foreground">No completed tasks yet.</div>
+                ) : (
+                  <div className="divide-y">
+                    {tasks.filter(t => t.status === 'completed').map((task) => (
+                      <div key={task.id} className="flex items-center justify-between px-4 py-3">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{task.property?.title ?? "Property Survey"}</p>
+                          <p className="text-xs text-muted-foreground">{task.property?.location ?? "—"} · {task.taskType ?? "Survey"}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-green-600">₹{(task.compensation ?? 0).toLocaleString('en-IN')}</p>
+                          {task.scheduledAt && <p className="text-xs text-muted-foreground">{new Date(task.scheduledAt).toLocaleDateString('en-IN')}</p>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Payout Request Form */}
+            {(dashData?.pendingEarnings ?? 0) > 0 && (
+              <Card className="border-0 shadow-sm">
+                <CardContent className="p-5">
+                  <p className="text-sm font-semibold mb-3">Request Payout</p>
+                  <form className="flex flex-col sm:flex-row gap-3" onSubmit={async (e) => {
+                    e.preventDefault()
+                    const form = e.target as HTMLFormElement
+                    const amountEl = form.elements.namedItem('payoutAmount') as HTMLInputElement
+                    const notesEl = form.elements.namedItem('payoutNotes') as HTMLInputElement
+                    if (!amountEl.value || Number(amountEl.value) <= 0) return
+                    try {
+                      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+                      const res = await fetch('/api/v1/surveyor/payout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                        body: JSON.stringify({ amount: Number(amountEl.value), notes: notesEl.value }),
+                      })
+                      const json = await res.json()
+                      if (json.success) {
+                        toast.success('Payout request submitted successfully!')
+                        form.reset()
+                        load()
+                      } else {
+                        toast.error(json.message || 'Failed to submit payout request')
+                      }
+                    } catch {
+                      toast.error('Failed to submit payout request')
+                    }
+                  }}>
+                    <input name="payoutAmount" type="number" min="1" max={dashData?.pendingEarnings ?? 0}
+                      placeholder="Amount (₹)" className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" required />
+                    <input name="payoutNotes" type="text" placeholder="Notes (optional)" className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                    <Button type="submit" size="sm">Request Payout</Button>
+                  </form>
+                  <p className="mt-2 text-xs text-muted-foreground">Available balance: ₹{(dashData?.pendingEarnings ?? 0).toLocaleString('en-IN')}</p>
                 </CardContent>
               </Card>
-            ))}
+            )}
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Upload Document Dialog */}
+      <Dialog open={!!uploadTask} onOpenChange={(open) => !open && setUploadTask(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload Verification Report</DialogTitle>
+          </DialogHeader>
+          <div className="text-xs text-muted-foreground bg-blue-50 text-blue-700 p-3 rounded-lg border border-blue-200">
+            <strong>Note:</strong> Uploading the verification document will automatically attach it to the property for Admin verification. After uploading, remember to mark the task as Complete.
+          </div>
+          <form className="space-y-4" onSubmit={handleUpload}>
+            <div className="flex flex-col gap-2">
+              <Label>Document Title</Label>
+              <Input
+                placeholder="e.g. Final Site Survey Report"
+                value={uploadTitle}
+                onChange={(e) => setUploadTitle(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>File *</Label>
+              <Input
+                type="file"
+                required
+                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+              />
+            </div>
+            <Button type="submit" className="w-full gap-2" disabled={uploading || !uploadFile}>
+              <Upload className="h-4 w-4" />
+              {uploading ? "Uploading..." : "Submit Report"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   )
 }

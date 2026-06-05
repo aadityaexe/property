@@ -11,13 +11,13 @@ export default async function BlogPage() {
     orderBy: { date: 'desc' }
   });
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
-      <div className="mb-12">
-        <h1 className="text-3xl font-bold text-foreground">Blog</h1>
-        <p className="mt-2 text-muted-foreground">Insights, guides, and updates from the Raj Real Estate team</p>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
+      <div className="mb-8 sm:mb-12">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Blog</h1>
+        <p className="mt-2 text-sm sm:text-base text-muted-foreground">Insights, guides, and updates from the Raj Real Estate team</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {blogPosts.map((post) => (
           <Card key={post.id} className="group h-full overflow-hidden transition-shadow hover:shadow-lg">
             <div className="h-40 bg-secondary" />

@@ -208,3 +208,63 @@ html {
   scrollbar-color: var(--primary) var(--background);
 }
 
+/* ─── Global Responsive Utilities ─────────────────────────────────────────── */
+
+/* Prevent horizontal overflow on all screens */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Responsive table wrapper - auto scroll on small screens */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ensure images don't overflow */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Better tap targets on mobile */
+@media (max-width: 640px) {
+  button, a {
+    min-height: 36px;
+  }
+
+  /* Prevent fixed-width elements from causing overflow */
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Improve text readability on mobile */
+  h1 { font-size: clamp(1.5rem, 5vw, 2.25rem); }
+  h2 { font-size: clamp(1.25rem, 4vw, 1.875rem); }
+  h3 { font-size: clamp(1rem, 3vw, 1.25rem); }
+}
+
+/* Stack card grids on small screens */
+@media (max-width: 480px) {
+  .grid-cols-auto-sm {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Dashboard table improvements */
+.dashboard-table th,
+.dashboard-table td {
+  white-space: nowrap;
+}
+
+/* Scrollable tabs on mobile */
+[role="tablist"] {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+[role="tablist"]::-webkit-scrollbar {
+  display: none;
+}

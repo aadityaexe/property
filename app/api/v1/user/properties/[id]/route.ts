@@ -73,6 +73,20 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
   }
 
-  await db.property.delete({ where: { id } });
-  return NextResponse.json({ success: true, message: 'Property deleted' });
+  try {
+    // MongoDB doesn't support cascade deletes — manually delete all related records first
+    await Promise.all([
+      db.inquiry.deleteMany({ where: { propertyId: id } }),
+      db.document.deleteMany({ where: { propertyId: id } }),
+      db.commissionRecord.deleteMany({ where: { propertyId: id } }),
+      db.tourBooking.deleteMany({ where: { propertyId: id } }),
+      db.govtServiceRequest.deleteMany({ where: { propertyId: id } }),
+      db.surveyTask.deleteMany({ where: { propertyId: id } }),
+    ]);
+    await db.property.delete({ where: { id } });
+    return NextResponse.json({ success: true, message: 'Property deleted' });
+  } catch (err: any) {
+    console.error('Error deleting property:', err);
+    return NextResponse.json({ success: false, message: err?.message || 'Failed to delete property' }, { status: 500 });
+  }
 }

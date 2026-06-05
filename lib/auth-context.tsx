@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 import { useRouter } from "next/navigation"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
-export type UserRole = "user" | "buyer" | "seller" | "agent" | "govt-partner" | "team" | "admin" | "surveyor" | "government"
+export type UserRole = "user" | "agent" | "govt-partner" | "team" | "admin" | "surveyor" | "government"
 
 export interface User {
   id: string
@@ -28,8 +28,7 @@ const AuthContext = createContext<AuthContextType | null>(null)
 
 // For demo fallback if the DB is unseeded
 const demoUsers: Record<string, User> = {
-  buyer: { id: "U001", name: "Vikash Kumar", email: "vikash@example.com", role: "buyer", phone: "+91 98765xxxxx" },
-  seller: { id: "U002", name: "Ravi Kumar", email: "ravi@example.com", role: "seller", phone: "+91 87654xxxxx" },
+  user: { id: "U001", name: "Vikash Kumar", email: "user@property.com", role: "user", phone: "+91 98765xxxxx" },
   agent: { id: "U003", name: "Amit Singh", email: "amit@example.com", role: "agent", phone: "+91 76543xxxxx" },
   "govt-partner": { id: "U004", name: "Suresh Patel", email: "suresh@example.com", role: "govt-partner" },
   government: { id: "U004", name: "Sunita Patel", email: "govt@property.com", role: "government" },
@@ -89,9 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(demoUsers[role])
   }, [])
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     localStorage.removeItem("token")
     setUser(null)
+    try {
+      await fetch('/api/v1/auth/logout', { method: 'POST' });
+    } catch (e) {}
     router.push("/auth/login")
   }, [router])
 

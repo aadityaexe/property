@@ -11,7 +11,13 @@ export async function GET(
 
   const { id } = await params;
   const contact = await db.cRMContact.findFirst({
-    where: { id, userId: auth.user.userId },
+    where: {
+      id,
+      OR: [
+        { userId: auth.user.userId },
+        { assignedToId: auth.user.userId },
+      ],
+    },
     include: {
       deals: { orderBy: { createdAt: 'desc' } },
       activities: { orderBy: { createdAt: 'desc' }, take: 10 },
@@ -19,7 +25,47 @@ export async function GET(
   });
 
   if (!contact) return NextResponse.json({ success: false, message: 'Contact not found' }, { status: 404 });
-  return NextResponse.json({ success: true, data: contact });
+
+  // Lead Intelligence: Try to find the actual User associated with this contact email
+  let leadActivity: any[] = [];
+  let savedProperties: any[] = [];
+
+  if (contact.email) {
+    const leadUser = await db.user.findUnique({
+      where: { email: contact.email }
+    });
+
+    if (leadUser) {
+      // Get recent activity logs
+      leadActivity = await db.userActivityLog.findMany({
+        where: { userId: leadUser.id },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: {
+          property: {
+            select: { id: true, title: true, price: true }
+          }
+        }
+      });
+
+      // Get saved properties
+      if (leadUser.savedPropertyIds && leadUser.savedPropertyIds.length > 0) {
+        savedProperties = await db.property.findMany({
+          where: { id: { in: leadUser.savedPropertyIds } },
+          select: { id: true, title: true, price: true, imageUrl: true, location: true }
+        });
+      }
+    }
+  }
+
+  // Inject the intelligence into the contact data object
+  const contactWithIntelligence = {
+    ...contact,
+    leadActivity,
+    savedProperties
+  };
+
+  return NextResponse.json({ success: true, data: contactWithIntelligence });
 }
 
 export async function PUT(
@@ -30,7 +76,15 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const existing = await db.cRMContact.findFirst({ where: { id, userId: auth.user.userId } });
+  const existing = await db.cRMContact.findFirst({
+    where: {
+      id,
+      OR: [
+        { userId: auth.user.userId },
+        { assignedToId: auth.user.userId },
+      ],
+    },
+  });
   if (!existing) return NextResponse.json({ success: false, message: 'Contact not found' }, { status: 404 });
 
   const body = await req.json();
@@ -52,7 +106,15 @@ export async function DELETE(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const existing = await db.cRMContact.findFirst({ where: { id, userId: auth.user.userId } });
+  const existing = await db.cRMContact.findFirst({
+    where: {
+      id,
+      OR: [
+        { userId: auth.user.userId },
+        { assignedToId: auth.user.userId },
+      ],
+    },
+  });
   if (!existing) return NextResponse.json({ success: false, message: 'Contact not found' }, { status: 404 });
 
   await db.cRMContact.delete({ where: { id } });

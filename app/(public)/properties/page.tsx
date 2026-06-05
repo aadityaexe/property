@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { properties, formatINR } from "@/lib/data"
+import { formatINR } from "@/lib/utils"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 const propertyTypes = ["All", "Villa", "Apartment", "Land", "Commercial", "Duplex"]
@@ -52,20 +52,49 @@ export default function PropertiesPage() {
     return () => clearTimeout(timeoutId)
   }, [search, typeFilter, minPrice, maxPrice, beds, baths])
 
+  // Track Searches for CRM Lead Intelligence
+  useEffect(() => {
+    if (!search && typeFilter === "All" && !minPrice && !maxPrice && !beds && !baths) return
+    
+    const trackSearch = async () => {
+      try {
+        const token = localStorage.getItem("token")
+        if (!token) return // only track logged-in users
+
+        await fetch("/api/v1/user-activity", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}` 
+          },
+          body: JSON.stringify({
+            action: "searched",
+            details: { search, typeFilter, minPrice, maxPrice, beds, baths }
+          })
+        })
+      } catch (e) {
+        console.error("Failed to track search")
+      }
+    }
+
+    const trackerTimeout = setTimeout(trackSearch, 1500) // 1.5s debounce for tracking to avoid spam
+    return () => clearTimeout(trackerTimeout)
+  }, [search, typeFilter, minPrice, maxPrice, beds, baths])
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
       <AnimatedSection variant="fade-down" duration={400}>
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Property Listings</h1>
-          <p className="mt-1 text-muted-foreground">Browse verified properties across Jharkhand</p>
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Property Listings</h1>
+          <p className="mt-1 text-sm sm:text-base text-muted-foreground">Browse verified properties across Jharkhand</p>
         </div>
       </AnimatedSection>
 
       {/* Filters */}
       <AnimatedSection variant="fade-up" delay={100} duration={400}>
-        <div className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
-          <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 transition-colors focus-within:border-primary">
-            <Search className="h-4 w-4 text-muted-foreground" />
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 transition-colors focus-within:border-primary">
+            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <input
               type="text"
               placeholder="Search by name or location..."
@@ -74,7 +103,7 @@ export default function PropertiesPage() {
               className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mb-1">
             <SlidersHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
             {propertyTypes.map((t) => (
               <Button
@@ -82,7 +111,7 @@ export default function PropertiesPage() {
                 variant={typeFilter === t ? "default" : "outline"}
                 size="sm"
                 onClick={() => setTypeFilter(t)}
-                className="transition-all duration-200 shrink-0 hover:scale-[1.03] active:scale-[0.97]"
+                className="transition-all duration-200 shrink-0 text-xs hover:scale-[1.03] active:scale-[0.97]"
               >
                 {t}
               </Button>
@@ -91,15 +120,15 @@ export default function PropertiesPage() {
               variant="ghost"
               size="sm"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="ml-auto shrink-0 gap-1 text-muted-foreground"
+              className="ml-auto shrink-0 gap-1 text-xs text-muted-foreground whitespace-nowrap"
             >
-              Advanced {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              Filters {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             </Button>
           </div>
         </div>
 
         {showAdvanced && (
-          <div className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-4">
+          <div className="mb-6 grid gap-3 sm:gap-4 rounded-xl border border-border bg-card p-3 sm:p-4 grid-cols-2 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Price (INR)</label>
               <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
@@ -123,7 +152,7 @@ export default function PropertiesPage() {
       {/* Results */}
       <StaggerChildren
         key={`${search}-${typeFilter}`}
-        className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
         variant="fade-up"
         staggerMs={80}
       >

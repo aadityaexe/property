@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Search, Plus, Trash2, Edit, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
 function getToken(): string {
   if (typeof window === 'undefined') return '';
@@ -60,25 +61,38 @@ export function GovtServicesTab() {
     const isEdit = showEdit && editId;
     const method = isEdit ? 'PUT' : 'POST';
     const url = isEdit ? `/api/v1/admin/govt-services/${editId}` : '/api/v1/admin/govt-services';
-    
-    const res = await apiFetch(url, {
-      method,
-      body: JSON.stringify(form),
-    });
-    
-    if (res.ok) {
-      setShowAdd(false);
-      setShowEdit(false);
-      setForm(EMPTY_GOVT_SERVICE);
-      setEditId(null);
-      loadServices();
+    try {
+      const res = await apiFetch(url, { method, body: JSON.stringify(form) });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(isEdit ? 'Govt service updated!' : 'Govt service created!');
+        setShowAdd(false);
+        setShowEdit(false);
+        setForm(EMPTY_GOVT_SERVICE);
+        setEditId(null);
+        loadServices();
+      } else {
+        toast.error(json.message || 'Failed to save govt service');
+      }
+    } catch (err) {
+      toast.error('Network error – could not save govt service');
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this service?')) return;
-    const res = await apiFetch(`/api/v1/admin/govt-services/${id}`, { method: 'DELETE' });
-    if (res.ok) loadServices();
+    try {
+      const res = await apiFetch(`/api/v1/admin/govt-services/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success('Govt service deleted!');
+        loadServices();
+      } else {
+        toast.error(json.message || 'Failed to delete govt service');
+      }
+    } catch (err) {
+      toast.error('Network error – could not delete govt service');
+    }
   };
 
   const openEdit = (s: any) => {
