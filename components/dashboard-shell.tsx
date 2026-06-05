@@ -461,7 +461,10 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                     notifications.slice(0, 5).map((n) => (
                       <DropdownMenuItem
                         key={n.id}
-                        onClick={() => !n.read && markAsRead(n.id)}
+                        onSelect={(e) => {
+                          e.preventDefault();
+                          if (!n.read) markAsRead(n.id);
+                        }}
                         className={`flex flex-col items-start gap-1 p-2.5 rounded-lg cursor-pointer transition-colors relative ${
                           !n.read ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-secondary/40"
                         }`}

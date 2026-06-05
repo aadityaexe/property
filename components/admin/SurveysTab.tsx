@@ -49,6 +49,24 @@ export function SurveysTab() {
   const [surveyorSearch, setSurveyorSearch] = useState('');
   const [showSurveyorDropdown, setShowSurveyorDropdown] = useState(false);
 
+  const [properties, setProperties] = useState<any[]>([]);
+  const [propertySearch, setPropertySearch] = useState('');
+  const [showPropertyDropdown, setShowPropertyDropdown] = useState(false);
+
+  const loadProperties = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/v1/admin/properties?pageSize=100');
+      if (res.ok) {
+        const json = await res.json();
+        setProperties(json.data || []);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  useEffect(() => { loadProperties(); }, [loadProperties]);
+
   const loadSurveyors = useCallback(async () => {
     try {
       const res = await apiFetch('/api/v1/admin/users?role=surveyor&pageSize=100');
@@ -88,6 +106,18 @@ export function SurveysTab() {
       s.id.toLowerCase().includes(q) ||
       (s.email && s.email.toLowerCase().includes(q)) ||
       fullName.includes(q)
+    );
+  });
+
+  const filteredProperties = properties.filter((p) => {
+    if (!propertySearch) return true;
+    const q = propertySearch.toLowerCase();
+    const selectedText = `${p.title || ''} (${p.location || ''})`.trim().toLowerCase();
+    if (q === selectedText) return true;
+    return (
+      p.id.toLowerCase().includes(q) ||
+      (p.title && p.title.toLowerCase().includes(q)) ||
+      (p.location && p.location.toLowerCase().includes(q))
     );
   });
 
@@ -152,6 +182,11 @@ export function SurveysTab() {
     } else {
       setSurveyorSearch(s.surveyorId);
     }
+    if (s.property) {
+      setPropertySearch(`${s.property.title || ''} (${s.property.location || ''})`.trim());
+    } else {
+      setPropertySearch(s.propertyId || '');
+    }
     setEditId(s.id);
     setShowEdit(true);
   };
@@ -171,7 +206,7 @@ export function SurveysTab() {
           </SelectContent>
         </Select>
         <Button variant="outline" size="icon" onClick={loadSurveys}><RefreshCw className="h-4 w-4" /></Button>
-        <Button size="sm" className="gap-1" onClick={() => { setForm(EMPTY_SURVEY); setSurveyorSearch(''); setShowAdd(true); }}>
+        <Button size="sm" className="gap-1" onClick={() => { setForm(EMPTY_SURVEY); setSurveyorSearch(''); setPropertySearch(''); setShowAdd(true); }}>
           <Plus className="h-4 w-4" /> Add Survey
         </Button>
       </div>
@@ -225,8 +260,11 @@ export function SurveysTab() {
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{showEdit ? 'Edit Survey Task' : 'Add Survey Task'}</DialogTitle></DialogHeader>
-          <form onSubmit={handleSave} className="grid gap-4 py-4">
+          <DialogHeader>
+            <DialogTitle>{showEdit ? 'Edit Survey Task' : 'Add Survey Task'}</DialogTitle>
+            <div id="survey-dialog-description" className="sr-only">Add or edit a survey task details</div>
+          </DialogHeader>
+          <form onSubmit={handleSave} className="grid gap-4 py-4" aria-describedby="survey-dialog-description">
             <div className="flex flex-col gap-2">
               <Label>Task Title *</Label>
               <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
@@ -274,9 +312,45 @@ export function SurveysTab() {
                   )}
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 relative">
                 <Label>Property ID (Optional)</Label>
-                <Input value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value })} placeholder="Enter Property ID" />
+                <div className="relative">
+                  <Input 
+                    value={propertySearch} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPropertySearch(val);
+                      setForm({ ...form, propertyId: val });
+                      setShowPropertyDropdown(true);
+                    }}
+                    onFocus={() => setShowPropertyDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowPropertyDropdown(false), 200)}
+                    placeholder="Search property ID, title..." 
+                  />
+                  {showPropertyDropdown && (
+                    <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground rounded-md border border-border shadow-lg max-h-60 overflow-y-auto">
+                      {filteredProperties.length === 0 ? (
+                        <div className="p-2 text-xs text-muted-foreground text-center">No properties found</div>
+                      ) : (
+                        filteredProperties.map((p) => (
+                          <div
+                            key={p.id}
+                            className="p-2 text-sm hover:bg-secondary/50 cursor-pointer transition-colors text-left"
+                            onClick={() => {
+                              setForm({ ...form, propertyId: p.id });
+                              setPropertySearch(`${p.title || ''} (${p.location || ''})`.trim());
+                              setShowPropertyDropdown(false);
+                            }}
+                          >
+                            <p className="font-medium">{p.title || 'Untitled Property'}</p>
+                            <p className="text-xs text-muted-foreground">{p.location || 'Unknown Location'}</p>
+                            <p className="text-[10px] text-muted-foreground/70 font-mono">ID: {p.id}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

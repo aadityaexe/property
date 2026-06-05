@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
         title: body.title,
         taskType: body.taskType,
         surveyorId: body.surveyorId,
-        propertyId: body.propertyId || null,
+        propertyId: body.propertyId && body.propertyId.trim() !== '' ? body.propertyId : null,
         status: body.status || 'assigned',
         priority: body.priority || 'medium',
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
@@ -82,6 +82,7 @@ export async function PUT(req: NextRequest) {
     
     if (data.dueDate) data.dueDate = new Date(data.dueDate);
     if (data.compensation !== undefined) data.compensation = data.compensation ? parseFloat(data.compensation) : null;
+    if (data.propertyId !== undefined) data.propertyId = data.propertyId && data.propertyId.trim() !== '' ? data.propertyId : null;
     
     // Convert completed status to include completedAt
     if (data.status === 'completed') {

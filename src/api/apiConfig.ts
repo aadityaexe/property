@@ -1,5 +1,5 @@
 // API Configuration - Centralized endpoint management
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api';
 const API_VERSION = 'v1';
 const BASE_API = `${BASE_URL}/${API_VERSION}`;
 
