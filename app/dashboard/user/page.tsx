@@ -653,14 +653,33 @@ function UserDashboardContent() {
                 action={<Button size="sm" variant="outline" className="gap-1.5" onClick={() => router.push("/properties")}>Browse Properties <ArrowRight className="h-3.5 w-3.5" /></Button>} />
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <div className="md:hidden flex flex-col divide-y">
+                  {sentInquiries.map((inq) => (
+                    <div key={inq.id} className="p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex flex-col">
+                          <p className="font-semibold text-sm text-foreground">{inq.property?.title ?? "—"}</p>
+                          <p className="text-xs text-muted-foreground">{inq.property?.location ?? "—"}</p>
+                        </div>
+                        <StatusBadge status={inq.status} />
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="font-bold">{inq.property?.price ? formatINR(inq.property.price) : "—"}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(inq.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Table className="hidden md:table">
                   <TableHeader>
                     <TableRow className="bg-secondary/30">
-                      <TableHead>Property</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Price</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead className="min-w-[200px]">Property</TableHead>
+                      <TableHead className="min-w-[150px]">Location</TableHead>
+                      <TableHead className="min-w-[120px]">Price</TableHead>
+                      <TableHead className="min-w-[100px]">Status</TableHead>
+                      <TableHead className="min-w-[120px]">Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -793,15 +812,63 @@ function UserDashboardContent() {
               )
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <div className="md:hidden flex flex-col divide-y">
+                  {filteredProperties.map((p) => (
+                    <div key={p.id} className="p-4 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-secondary">
+                          {p.imageUrl
+                            ? <Image src={p.imageUrl} alt={p.title} fill sizes="60px" className="object-cover" />
+                            : <div className="flex h-full items-center justify-center"><Home className="h-4 w-4 text-muted-foreground/30" /></div>
+                          }
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{p.title}</p>
+                          <p className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                            <MapPin className="h-2.5 w-2.5 shrink-0" /><span className="truncate">{p.location}</span>
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Price</p>
+                          <p className="font-bold text-sm">{formatINR(p.price)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Details</p>
+                          <p className="text-xs">
+                            {[p.beds && `${p.beds} Beds`, p.baths && `${p.baths} Baths`, p.area && `${p.area} sqft`].filter(Boolean).join(" · ") || "—"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <div className="flex items-center gap-2">
+                          <StatusBadge status={p.status} />
+                          <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase">{p.listingType}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary" onClick={() => openEdit(p)} title="Edit">
+                            <Edit className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive" onClick={() => handleDelete(p.id, p.title)} title="Delete">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Table className="hidden md:table">
                   <TableHeader>
                     <TableRow className="bg-secondary/30">
-                      <TableHead>Property</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Price</TableHead>
-                      <TableHead>Details</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="min-w-[250px]">Property</TableHead>
+                      <TableHead className="min-w-[120px]">Status</TableHead>
+                      <TableHead className="min-w-[120px]">Price</TableHead>
+                      <TableHead className="min-w-[150px]">Details</TableHead>
+                      <TableHead className="min-w-[100px]">Type</TableHead>
+                      <TableHead className="text-right min-w-[100px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -939,15 +1006,43 @@ function UserDashboardContent() {
                 action={<Button size="sm" variant="outline" className="gap-1.5" onClick={() => router.push("/properties")}>Browse Properties <ArrowRight className="h-3.5 w-3.5" /></Button>} />
             ) : (
               <div className="overflow-x-auto">
-                <Table>
+                <div className="md:hidden flex flex-col divide-y">
+                  {tours.map((t) => (
+                    <div key={t.id} className="p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex flex-col">
+                          <p className="font-semibold text-sm text-foreground">{t.property?.title ?? "—"}</p>
+                          <p className="text-xs text-muted-foreground">{t.property?.location ?? "—"}</p>
+                        </div>
+                        <StatusBadge status={t.status} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Date</p>
+                          <p className="font-medium text-xs">{t.date}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Time</p>
+                          <p className="font-medium text-xs">{t.time}</p>
+                        </div>
+                      </div>
+                      {t.notes && (
+                        <div>
+                          <p className="text-xs text-muted-foreground">Notes: {t.notes}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <Table className="hidden md:table">
                   <TableHeader>
                     <TableRow className="bg-secondary/30">
-                      <TableHead>Property</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Notes</TableHead>
+                      <TableHead className="min-w-[200px]">Property</TableHead>
+                      <TableHead className="min-w-[150px]">Location</TableHead>
+                      <TableHead className="min-w-[120px]">Date</TableHead>
+                      <TableHead className="min-w-[100px]">Time</TableHead>
+                      <TableHead className="min-w-[120px]">Status</TableHead>
+                      <TableHead className="min-w-[150px]">Notes</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1020,12 +1115,13 @@ function UserDashboardContent() {
             <CardContent className="p-6">
               <form onSubmit={handleUpdateProfile} className="space-y-6">
                 <div className="flex flex-col md:flex-row items-center gap-6 pb-4 border-b">
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex justify-center">
                     <ImageUpload
                       value={profileForm.avatarUrl}
                       onChange={(url) => setProfileForm({ ...profileForm, avatarUrl: url })}
                       folder="avatars"
                       label="Profile Picture"
+                      isAvatar={true}
                     />
                   </div>
                   <div className="text-center md:text-left">

@@ -51,7 +51,35 @@ export function PermissionsTab() {
 
       <Card>
         <div className="overflow-x-auto">
-          <Table>
+          <div className="md:hidden flex flex-col divide-y">
+            {loading ? (
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
+            ) : permissions.length === 0 ? (
+              <div className="p-4 text-center text-muted-foreground">No permissions found</div>
+            ) : permissions.map((perm) => (
+              <div key={perm.id} className="p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="capitalize">{perm.role}</Badge>
+                  <span className="font-semibold text-sm">{perm.module}</span>
+                </div>
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-xs text-muted-foreground">Read</span>
+                    {perm.canRead ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-xs text-muted-foreground">Write</span>
+                    {perm.canWrite ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-xs text-muted-foreground">Delete</span>
+                    {perm.canDelete ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Role</TableHead>

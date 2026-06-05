@@ -96,14 +96,54 @@ export function TestimonialsTab() {
 
       <Card>
         <div className="overflow-x-auto">
-          <Table>
+          <div className="md:hidden flex flex-col divide-y">
+            {loading ? (
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
+            ) : items.length === 0 ? (
+              <div className="p-4 text-center text-muted-foreground">No testimonials found</div>
+            ) : items.map(p => (
+              <div key={p.id} className="p-4 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{p.name}</span>
+                    <span className="text-xs text-muted-foreground">{p.location}</span>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => toggleApproval(p.id, !p.isApproved)}>
+                        {p.isApproved ? 'Mark as Pending' : 'Approve'}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openEdit(p)}><Edit className="mr-2 h-3.5 w-3.5" /> Edit</DropdownMenuItem>
+                      <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(p.id)}><Trash2 className="mr-2 h-3.5 w-3.5" /> Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span>Rating: {p.rating} / 5</span>
+                  {p.isApproved ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs text-green-700">
+                      <CheckCircle className="h-3 w-3" /> Approved
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-1 text-xs text-yellow-700">
+                      <XCircle className="h-3 w-3" /> Pending
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Rating</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="min-w-[150px]">Name</TableHead>
+                <TableHead className="min-w-[150px]">Location</TableHead>
+                <TableHead className="min-w-[100px]">Rating</TableHead>
+                <TableHead className="min-w-[120px]">Status</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

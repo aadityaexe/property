@@ -62,7 +62,43 @@ export function AssignmentsTab() {
 
       <Card>
         <div className="overflow-x-auto">
-          <Table>
+          <div className="md:hidden flex flex-col divide-y">
+            {loading ? (
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
+            ) : assignments.length === 0 ? (
+              <div className="p-4 text-center text-muted-foreground">No assignments found</div>
+            ) : assignments.map((assignment) => {
+              const leadUser = assignment.inquiry?.user;
+              const leadName = leadUser ? `${leadUser.firstName || ''} ${leadUser.lastName || ''}`.trim() || leadUser.email : 'Guest';
+              return (
+                <div key={assignment.id} className="p-4 space-y-3">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-sm">{leadName}</span>
+                      <span className="text-xs text-muted-foreground">{assignment.inquiry?.property?.title || '—'}</span>
+                    </div>
+                    <Badge variant="outline" className={assignment.status === 'active' ? 'bg-emerald-50 text-emerald-700 text-[10px]' : 'bg-gray-50 text-gray-700 text-[10px]'}>
+                      {assignment.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Agent</p>
+                      <p className="font-medium text-xs truncate">{assignment.agent?.firstName} {assignment.agent?.lastName}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{assignment.agent?.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Assigned At</p>
+                      <p className="font-medium text-xs">{new Date(assignment.assignedAt).toLocaleDateString('en-IN')}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">By: {assignment.assignedBy?.firstName || 'System'}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Lead Name</TableHead>

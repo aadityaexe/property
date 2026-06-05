@@ -904,9 +904,9 @@ function AdminDashboardContent() {
                   Manage Properties <ArrowRight className="h-3 w-3" />
                 </Button>
               </CardHeader>
-              <CardContent className="h-64 overflow-y-auto">
+              <CardContent className="max-h-64 min-h-[160px] overflow-y-auto">
                 {properties.filter(p => p.status === 'pending').length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-10">
+                  <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-muted-foreground py-6">
                     <CheckCircle className="h-8 w-8 text-emerald-500 mb-2" />
                     <p className="text-sm font-medium">All clear!</p>
                     <p className="text-xs">No listings awaiting approval.</p>
@@ -948,7 +948,7 @@ function AdminDashboardContent() {
               <p className="text-xs text-muted-foreground">Common admin tasks at a glance</p>
             </CardHeader>
             <CardContent>
-              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" variant="fade-up" staggerMs={50}>
+              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" variant="fade-up" staggerMs={50}>
                 {[
                   { label: 'Add Property', icon: Plus, tab: 'properties', action: () => { setShowAddProp(true); setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); } },
                   { label: 'Manage Users', icon: Users, tab: 'users', action: () => { setActiveTab('users'); router.push('/dashboard/admin?tab=users'); } },
@@ -962,12 +962,12 @@ function AdminDashboardContent() {
                     <button
                       key={action.label}
                       onClick={action.action}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-secondary/20 p-3 text-center transition-all duration-200 hover:bg-secondary/50 hover:border-primary/30 hover:shadow-sm group"
+                      className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/20 p-2 sm:p-3 text-center transition-all duration-200 hover:bg-secondary/50 hover:border-primary/30 hover:shadow-sm group"
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
                         <Icon className="h-4 w-4" />
                       </div>
-                      <span className="text-[11px] font-medium text-muted-foreground leading-tight">{action.label}</span>
+                      <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground leading-tight px-1">{action.label}</span>
                     </button>
                   );
                 })}
@@ -978,49 +978,134 @@ function AdminDashboardContent() {
 
         {/* ═══════════ Users Tab ═══════════ */}
         <TabsContent value="users" className="space-y-4">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative min-w-48 flex-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by name or email..."
-                className="pl-9"
+                className="pl-9 w-full"
                 value={userSearch}
                 onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
               />
             </div>
-            <Select value={userRole} onValueChange={(v) => { setUserRole(v); setUserPage(1); }}>
-              <SelectTrigger className="w-36"><SelectValue placeholder="All Roles" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Roles</SelectItem>
-                {ROLES.map((r) => <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={userStatus} onValueChange={(v) => { setUserStatus(v); setUserPage(1); }}>
-              <SelectTrigger className="w-36"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                {STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" onClick={loadUsers} title="Refresh">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-            <Button size="sm" className="gap-1" onClick={() => setShowAddUser(true)}>
-              <Plus className="h-4 w-4" /> Add User
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={userRole} onValueChange={(v) => { setUserRole(v); setUserPage(1); }}>
+                <SelectTrigger className="w-[110px] sm:w-[130px]"><SelectValue placeholder="All Roles" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  {ROLES.map((r) => <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={userStatus} onValueChange={(v) => { setUserStatus(v); setUserPage(1); }}>
+                <SelectTrigger className="w-[120px] sm:w-[130px]"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="icon" className="shrink-0" onClick={loadUsers} title="Refresh">
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button size="sm" className="gap-1 shrink-0" onClick={() => setShowAddUser(true)}>
+                <Plus className="h-4 w-4" /> Add User
+              </Button>
+            </div>
           </div>
 
           <Card>
-            <div className="overflow-x-auto">
+            {/* Mobile View - Cards */}
+            <div className="md:hidden flex flex-col divide-y">
+              {usersLoading ? (
+                <div className="py-12 text-center text-muted-foreground">Loading...</div>
+              ) : users.length === 0 ? (
+                <div className="py-12 text-center text-muted-foreground">No users found</div>
+              ) : users.map((u) => (
+                <div key={u.id} className="p-4 space-y-4">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10 border border-border bg-background shadow-sm">
+                        <AvatarFallback className="bg-primary/5 text-primary text-sm font-semibold">
+                          {userName(u).substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col">
+                        <p className="font-semibold text-sm text-foreground leading-tight">{userName(u)}</p>
+                        <p className="text-xs text-muted-foreground truncate max-w-[180px]">{u.email}</p>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleMessageUser(u.id)}>
+                          <MessageSquare className="mr-2 h-3.5 w-3.5" /> Message
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { setEditUser(u); setEditRole(u.role); setEditStatus(u.status); }}>
+                          <Edit className="mr-2 h-3.5 w-3.5" /> Edit Role / Status
+                        </DropdownMenuItem>
+                        {u.status === 'active' && (
+                          <DropdownMenuItem className="text-orange-600" onClick={() => quickUpdateUser(u.id, { status: 'suspended' })}>
+                            <Ban className="mr-2 h-3.5 w-3.5" /> Suspend
+                          </DropdownMenuItem>
+                        )}
+                        {u.status === 'suspended' && (
+                          <DropdownMenuItem className="text-green-600" onClick={() => quickUpdateUser(u.id, { status: 'active' })}>
+                            <UserCheck className="mr-2 h-3.5 w-3.5" /> Reactivate
+                          </DropdownMenuItem>
+                        )}
+                        {u.status !== 'banned' && (
+                          <DropdownMenuItem className="text-red-700" onClick={() => quickUpdateUser(u.id, { status: 'banned' })}>
+                            <Shield className="mr-2 h-3.5 w-3.5" /> Ban
+                          </DropdownMenuItem>
+                        )}
+                        {u.status === 'banned' && (
+                          <DropdownMenuItem className="text-green-600" onClick={() => quickUpdateUser(u.id, { status: 'active' })}>
+                            <UserCheck className="mr-2 h-3.5 w-3.5" /> Unban
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Phone</p>
+                      <p className="font-medium text-xs">{u.phone || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Joined</p>
+                      <p className="font-medium text-xs">
+                        {new Date(u.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${roleCls(u.role)}`}>
+                      {u.role}
+                    </Badge>
+                    <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${statusCls(u.status)}`}>
+                      {u.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop View - Table */}
+            <div className="hidden md:block overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Joined</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="min-w-[200px]">User</TableHead>
+                    <TableHead className="min-w-[120px]">Role</TableHead>
+                    <TableHead className="min-w-[100px]">Status</TableHead>
+                    <TableHead className="min-w-[130px]">Phone</TableHead>
+                    <TableHead className="min-w-[120px]">Joined</TableHead>
+                    <TableHead className="text-right min-w-[100px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1114,43 +1199,140 @@ function AdminDashboardContent() {
 
         {/* ═══════════ Properties Tab ═══════════ */}
         <TabsContent value="properties" className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-48 flex-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by title or location..."
-                className="pl-9"
+                className="pl-9 w-full"
                 value={propSearch}
                 onChange={(e) => { setPropSearch(e.target.value); setPropPage(1); }}
               />
             </div>
-            <Select value={propStatus} onValueChange={(v) => { setPropStatus(v); setPropPage(1); }}>
-              <SelectTrigger className="w-40"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                {PROP_STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" onClick={loadProperties} title="Refresh">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-            <Button size="sm" className="gap-1" onClick={() => setShowAddProp(true)}>
-              <Plus className="h-4 w-4" /> Add Property
-            </Button>
+            <div className="flex items-center gap-2">
+              <Select value={propStatus} onValueChange={(v) => { setPropStatus(v); setPropPage(1); }}>
+                <SelectTrigger className="w-[130px] sm:w-[160px]"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {PROP_STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="icon" className="shrink-0" onClick={loadProperties} title="Refresh">
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button size="sm" className="gap-1 shrink-0" onClick={() => setShowAddProp(true)}>
+                <Plus className="h-4 w-4" /> Add Property
+              </Button>
+            </div>
           </div>
 
           <Card>
-            <div className="overflow-x-auto">
+            {/* Mobile View - Cards */}
+            <div className="md:hidden flex flex-col divide-y">
+              {propsLoading ? (
+                <div className="py-12 text-center text-muted-foreground">Loading...</div>
+              ) : properties.length === 0 ? (
+                <div className="py-12 text-center text-muted-foreground">No properties found</div>
+              ) : properties.map((p) => (
+                <div key={p.id} className="p-4 space-y-4">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex gap-3">
+                      <div className="h-12 w-16 rounded-md overflow-hidden bg-muted flex-shrink-0 border border-border/50 relative">
+                        {p.imageUrl ? (
+                          <img src={p.imageUrl} alt={p.title} className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center bg-primary/5 text-primary">
+                            <Building className="h-4 w-4" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <p className="font-semibold text-sm text-foreground leading-tight line-clamp-2">{p.title}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{p.location}</p>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleMessageUser(p.owner.id)}>
+                          <MessageSquare className="mr-2 h-3.5 w-3.5" /> Message Owner
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openEditProp(p)}>
+                          <Edit className="mr-2 h-3.5 w-3.5" /> Edit Property
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>
+                          <FileText className="mr-2 h-3.5 w-3.5" /> View Details
+                        </DropdownMenuItem>
+                        {p.status === 'active' && (
+                          <DropdownMenuItem className="text-orange-600" onClick={() => handlePropertyStatus(p.id, 'draft')}>
+                            <XCircle className="mr-2 h-3.5 w-3.5" /> Deactivate
+                          </DropdownMenuItem>
+                        )}
+                        {p.status === 'draft' && (
+                          <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'active')}>
+                            <CheckCircle className="mr-2 h-3.5 w-3.5" /> Activate
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem className="text-red-600" onClick={() => setDeletePropId(p.id)}>
+                          <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 bg-secondary/20 p-2 rounded-md">
+                    <Avatar className="h-6 w-6 border border-border bg-background">
+                      <AvatarFallback className="bg-blue-500/10 text-blue-700 text-[10px] font-bold">
+                        {userName(p.owner).substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">{userName(p.owner)}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{p.owner.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Price</p>
+                      <p className="font-bold text-sm text-foreground">{formatINR(p.price)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Listed</p>
+                      <p className="font-medium text-xs">
+                        {new Date(p.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Badge variant="outline" className="text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5">
+                      {p.listingType}
+                    </Badge>
+                    <Badge variant="outline" className={`text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 ${statusCls(p.status)}`}>
+                      {p.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop View - Table */}
+            <div className="hidden md:block overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Property</TableHead>
-                    <TableHead>Owner</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Listed</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="min-w-[250px]">Property</TableHead>
+                    <TableHead className="min-w-[200px]">Owner</TableHead>
+                    <TableHead className="min-w-[120px]">Type</TableHead>
+                    <TableHead className="min-w-[120px]">Price</TableHead>
+                    <TableHead className="min-w-[100px]">Status</TableHead>
+                    <TableHead className="min-w-[120px]">Listed</TableHead>
+                    <TableHead className="min-w-[120px] text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

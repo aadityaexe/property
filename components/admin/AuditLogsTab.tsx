@@ -70,7 +70,39 @@ export function AuditLogsTab() {
 
       <Card>
         <div className="overflow-x-auto">
-          <Table>
+          <div className="md:hidden flex flex-col divide-y">
+            {loading ? (
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
+            ) : logs.length === 0 ? (
+              <div className="p-4 text-center text-muted-foreground">No audit logs found</div>
+            ) : logs.map((log) => (
+              <div key={log.id} className="p-4 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 text-[10px]">{log.action}</Badge>
+                  <span className="text-[10px] text-muted-foreground">{new Date(log.createdAt).toLocaleString()}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">User</p>
+                    {log.user ? (
+                      <div>
+                        <p className="font-medium text-xs truncate">{`${log.user.firstName || ''} ${log.user.lastName || ''}`.trim() || 'No Name'}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{log.user.email}</p>
+                      </div>
+                    ) : (
+                      <span className="font-mono text-xs text-muted-foreground">{log.userId}</span>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Target ID</p>
+                    <p className="font-mono text-xs truncate">{log.targetId || '—'}</p>
+                    <p className="text-[10px] text-muted-foreground">{log.ipAddress || '—'}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Time</TableHead>

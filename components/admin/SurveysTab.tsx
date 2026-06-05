@@ -212,50 +212,96 @@ export function SurveysTab() {
       </div>
 
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Task / Title</TableHead>
-              <TableHead>Surveyor</TableHead>
-              <TableHead>Property</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Due Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className="overflow-x-auto">
+          <div className="md:hidden flex flex-col divide-y">
             {loading ? (
-              <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
             ) : surveys.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No surveys found</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">No surveys found</div>
             ) : surveys.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium">{s.title}<br/><span className="text-xs text-muted-foreground capitalize">{s.taskType.replace('_', ' ')}</span></TableCell>
-                <TableCell>
-                  <p className="text-sm">{s.surveyor ? `${s.surveyor.firstName || ''} ${s.surveyor.lastName || ''}`.trim() || s.surveyor.email : 'Unknown'}</p>
-                </TableCell>
-                <TableCell>
+              <div key={s.id} className="p-4 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{s.title}</span>
+                    <span className="text-xs text-muted-foreground capitalize">{s.taskType.replace('_', ' ')}</span>
+                  </div>
+                  <div className="flex justify-end gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Surveyor</p>
+                    <p className="font-medium text-xs truncate">{s.surveyor ? `${s.surveyor.firstName || ''} ${s.surveyor.lastName || ''}`.trim() || s.surveyor.email : 'Unknown'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Due Date</p>
+                    <p className="font-medium text-xs">{s.dueDate ? new Date(s.dueDate).toLocaleDateString() : '—'}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
                   {s.property ? (
                     <div className="max-w-[150px]">
-                      <p className="text-sm truncate">{s.property.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">{s.property.location}</p>
+                      <p className="text-xs font-medium truncate">{s.property.title}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{s.property.location}</p>
                     </div>
                   ) : <span className="text-muted-foreground text-xs">No property linked</span>}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={s.status === 'completed' ? 'default' : s.status === 'cancelled' ? 'destructive' : 'secondary'} className="capitalize">
+                  
+                  <Badge variant={s.status === 'completed' ? 'default' : s.status === 'cancelled' ? 'destructive' : 'secondary'} className="capitalize text-[10px]">
                     {s.status.replace('_', ' ')}
                   </Badge>
-                </TableCell>
-                <TableCell className="text-sm">{s.dueDate ? new Date(s.dueDate).toLocaleDateString() : '—'}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                </TableCell>
-              </TableRow>
+                </div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+          <Table className="hidden md:table">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[200px]">Task / Title</TableHead>
+                <TableHead className="min-w-[150px]">Surveyor</TableHead>
+                <TableHead className="min-w-[200px]">Property</TableHead>
+                <TableHead className="min-w-[120px]">Status</TableHead>
+                <TableHead className="min-w-[120px]">Due Date</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : surveys.length === 0 ? (
+                <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No surveys found</TableCell></TableRow>
+              ) : surveys.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="font-medium">{s.title}<br/><span className="text-xs text-muted-foreground capitalize">{s.taskType.replace('_', ' ')}</span></TableCell>
+                  <TableCell>
+                    <p className="text-sm">{s.surveyor ? `${s.surveyor.firstName || ''} ${s.surveyor.lastName || ''}`.trim() || s.surveyor.email : 'Unknown'}</p>
+                  </TableCell>
+                  <TableCell>
+                    {s.property ? (
+                      <div className="max-w-[150px]">
+                        <p className="text-sm truncate">{s.property.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{s.property.location}</p>
+                      </div>
+                    ) : <span className="text-muted-foreground text-xs">No property linked</span>}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={s.status === 'completed' ? 'default' : s.status === 'cancelled' ? 'destructive' : 'secondary'} className="capitalize">
+                      {s.status.replace('_', ' ')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm">{s.dueDate ? new Date(s.dueDate).toLocaleDateString() : '—'}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>

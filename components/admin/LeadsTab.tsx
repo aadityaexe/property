@@ -90,44 +90,109 @@ export function LeadsTab() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-48 flex-1">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search leads..."
-            className="pl-9"
+            className="pl-9 w-full"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
-        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="new">New</SelectItem>
-            <SelectItem value="contacted">Contacted</SelectItem>
-            <SelectItem value="qualified">Qualified</SelectItem>
-            <SelectItem value="resolved">Resolved</SelectItem>
-            <SelectItem value="closed">Closed</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button variant="outline" size="icon" onClick={loadLeads} title="Refresh">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
+            <SelectTrigger className="w-[130px] sm:w-[160px]"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="new">New</SelectItem>
+              <SelectItem value="contacted">Contacted</SelectItem>
+              <SelectItem value="qualified">Qualified</SelectItem>
+              <SelectItem value="resolved">Resolved</SelectItem>
+              <SelectItem value="closed">Closed</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="icon" className="shrink-0" onClick={loadLeads} title="Refresh">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       <Card>
-        <div className="overflow-x-auto">
+        {/* Mobile View - Cards */}
+        <div className="md:hidden flex flex-col divide-y">
+          {loading ? (
+            <div className="py-12 text-center text-muted-foreground">Loading...</div>
+          ) : leads.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">No leads found</div>
+          ) : leads.map((lead) => {
+            const userName = lead.user ? `${lead.user.firstName || ''} ${lead.user.lastName || ''}`.trim() || lead.user.email : 'Guest';
+            const assignedAgent = lead.leadAssignments?.[0]?.agent;
+            return (
+              <div key={lead.id} className="p-4 space-y-4">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">Customer Details</p>
+                    <p className="font-medium text-foreground">{userName}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{lead.user?.phone ? `Phone: ${lead.user.phone}` : 'No phone'}</p>
+                  </div>
+                  <Badge className={`text-xs capitalize ${statusCls(lead.leadStatus || lead.status)}`}>
+                    {lead.leadStatus || lead.status}
+                  </Badge>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">Property</p>
+                    <p className="font-medium truncate">{lead.property?.title || '—'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{lead.property?.location || ''}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">Assigned To</p>
+                    {assignedAgent ? (
+                      <span className="text-sm font-medium">{assignedAgent.firstName} {assignedAgent.lastName}</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground italic">Unassigned</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-2">
+                    <Badge variant="outline" className={
+                      lead.priority === 'high' ? 'bg-red-100 text-red-700' :
+                      lead.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
+                    }>
+                      {lead.priority || 'normal'}
+                    </Badge>
+                    {lead.isConnected && <Badge className="bg-emerald-100 text-emerald-800">Connected</Badge>}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setSelectedLeadId(lead.id); setIsModalOpen(true); }}>
+                      <UserPlus className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => { setDetailLeadId(lead.id); setIsDetailModalOpen(true); }}>
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop View - Table */}
+        <div className="hidden md:block overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Property</TableHead>
-                <TableHead>Assigned To</TableHead>
-                <TableHead>Lead Status</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Connected?</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="min-w-[150px]">Customer</TableHead>
+                <TableHead className="min-w-[200px]">Property</TableHead>
+                <TableHead className="min-w-[150px]">Assigned To</TableHead>
+                <TableHead className="min-w-[120px]">Lead Status</TableHead>
+                <TableHead className="min-w-[100px]">Priority</TableHead>
+                <TableHead className="min-w-[100px]">Connected?</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

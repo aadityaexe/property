@@ -115,33 +115,56 @@ export function ServicesTab() {
       </div>
 
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className="overflow-x-auto">
+          <div className="md:hidden flex flex-col divide-y">
             {loading ? (
-              <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
             ) : services.length === 0 ? (
-              <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No services found</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">No services found</div>
             ) : services.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium">{s.title}</TableCell>
-                <TableCell><Badge variant="outline">{s.slug}</Badge></TableCell>
-                <TableCell className="max-w-xs truncate text-muted-foreground">{s.description}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                </TableCell>
-              </TableRow>
+              <div key={s.id} className="p-4 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{s.title}</span>
+                    <Badge variant="outline" className="w-fit mt-1">{s.slug}</Badge>
+                  </div>
+                  <div className="flex justify-end gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground">{s.description}</p>
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+          <Table className="hidden md:table">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[150px]">Title</TableHead>
+                <TableHead className="min-w-[150px]">Slug</TableHead>
+                <TableHead className="min-w-[200px]">Description</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : services.length === 0 ? (
+                <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No services found</TableCell></TableRow>
+              ) : services.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="font-medium">{s.title}</TableCell>
+                  <TableCell><Badge variant="outline">{s.slug}</Badge></TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground">{s.description}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>

@@ -115,35 +115,66 @@ export function GovtServicesTab() {
       </div>
 
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Fee</TableHead>
-              <TableHead>Days</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className="overflow-x-auto">
+          <div className="md:hidden flex flex-col divide-y">
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
             ) : services.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No govt services found</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">No govt services found</div>
             ) : services.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium">{s.name}<br/><span className="text-xs text-muted-foreground">{s.slug}</span></TableCell>
-                <TableCell><Badge variant="secondary">{s.category}</Badge></TableCell>
-                <TableCell>₹{s.fee}</TableCell>
-                <TableCell>{s.estimatedDays} days</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                </TableCell>
-              </TableRow>
+              <div key={s.id} className="p-4 space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{s.name}</span>
+                    <span className="text-xs text-muted-foreground">{s.slug}</span>
+                  </div>
+                  <div className="flex justify-end gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between text-sm">
+                  <Badge variant="secondary">{s.category}</Badge>
+                  <span className="font-bold">₹{s.fee}</span>
+                </div>
+                
+                <div className="text-xs text-muted-foreground">
+                  Est. Time: {s.estimatedDays} days
+                </div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+          <Table className="hidden md:table">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[200px]">Name</TableHead>
+                <TableHead className="min-w-[120px]">Category</TableHead>
+                <TableHead className="min-w-[100px]">Fee</TableHead>
+                <TableHead className="min-w-[100px]">Days</TableHead>
+                <TableHead className="text-right min-w-[100px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : services.length === 0 ? (
+                <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No govt services found</TableCell></TableRow>
+              ) : services.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className="font-medium">{s.name}<br/><span className="text-xs text-muted-foreground">{s.slug}</span></TableCell>
+                  <TableCell><Badge variant="secondary">{s.category}</Badge></TableCell>
+                  <TableCell>₹{s.fee}</TableCell>
+                  <TableCell>{s.estimatedDays} days</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
 
       <Dialog open={showAdd || showEdit} onOpenChange={(o) => { if (!o) { setShowAdd(false); setShowEdit(false); } }}>

@@ -10,6 +10,7 @@ interface ImageUploadProps {
   onChange: (url: string) => void
   folder?: string
   label?: string
+  isAvatar?: boolean
 }
 
 function getToken() {
@@ -17,7 +18,7 @@ function getToken() {
   return localStorage.getItem("token")
 }
 
-export function ImageUpload({ value, onChange, folder = "properties", label = "Property Image" }: ImageUploadProps) {
+export function ImageUpload({ value, onChange, folder = "properties", label = "Property Image", isAvatar }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState("")
   const [dragOver, setDragOver] = useState(false)
@@ -77,11 +78,11 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
 
       {value ? (
         /* ── Preview ── */
-        <div className="group relative overflow-hidden rounded-lg border border-border">
+        <div className={`group relative overflow-hidden border border-border ${isAvatar ? "h-32 w-32 rounded-full" : "rounded-lg"}`}>
           <img
             src={value}
             alt="Uploaded property"
-            className="h-40 w-full object-cover transition-opacity group-hover:opacity-80"
+            className={`${isAvatar ? "h-32 w-32" : "h-40 w-full"} object-cover transition-opacity group-hover:opacity-80`}
           />
           <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
             <Button
@@ -108,7 +109,8 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
         /* ── Drop Zone ── */
         <div
           className={`
-            flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors cursor-pointer
+            flex flex-col items-center justify-center gap-2 border-2 border-dashed transition-colors cursor-pointer
+            ${isAvatar ? "h-32 w-32 rounded-full p-2 text-center" : "rounded-lg p-6 w-full"}
             ${dragOver ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50"}
             ${uploading ? "pointer-events-none opacity-60" : ""}
           `}
@@ -124,11 +126,11 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
             </>
           ) : (
             <>
-              <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-primary">Click to upload</span> or drag and drop
+              <ImageIcon className={`${isAvatar ? "h-6 w-6" : "h-8 w-8"} text-muted-foreground/50`} />
+              <p className={`text-sm text-muted-foreground ${isAvatar ? "text-xs" : ""}`}>
+                <span className="font-medium text-primary">{isAvatar ? "Upload" : "Click to upload"}</span> {isAvatar ? "" : "or drag and drop"}
               </p>
-              <p className="text-xs text-muted-foreground/70">JPEG, PNG, WebP up to 10MB</p>
+              {!isAvatar && <p className="text-xs text-muted-foreground/70">JPEG, PNG, WebP up to 10MB</p>}
             </>
           )}
         </div>

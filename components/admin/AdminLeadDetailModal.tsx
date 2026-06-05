@@ -48,7 +48,7 @@ export function AdminLeadDetailModal({ open, onOpenChange, leadId }: AdminLeadDe
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] sm:w-full sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex flex-wrap items-center gap-2">
             Lead Details
             {lead?.leadStatus && (
               <Badge variant="outline" className="capitalize">
@@ -72,7 +72,7 @@ export function AdminLeadDetailModal({ open, onOpenChange, leadId }: AdminLeadDe
           <div className="py-12 flex justify-center text-muted-foreground">Lead not found.</div>
         ) : (
           <div className="mt-4 space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Customer Info */}
               <div className="p-4 rounded-lg border bg-card">
                 <div className="flex items-center gap-2 mb-3 text-sm font-semibold text-muted-foreground">
@@ -213,7 +213,26 @@ export function AdminLeadDetailModal({ open, onOpenChange, leadId }: AdminLeadDe
                         </div>
                         {log.details && (
                           <div className="text-xs bg-muted/50 p-2 rounded mt-2 font-mono overflow-x-auto">
-                            {typeof log.details === 'string' ? log.details : JSON.stringify(log.details, null, 2)}
+                            {(() => {
+                              try {
+                                const data = typeof log.details === 'string' ? JSON.parse(log.details) : log.details;
+                                if (typeof data === 'object' && data !== null) {
+                                  return (
+                                    <div className="flex flex-col gap-1">
+                                      {Object.entries(data).map(([key, value]) => (
+                                        <div key={key}>
+                                          <span className="text-muted-foreground mr-1">{key}:</span> 
+                                          {String(value)}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                }
+                                return String(data);
+                              } catch {
+                                return typeof log.details === 'string' ? log.details : JSON.stringify(log.details, null, 2);
+                              }
+                            })()}
                           </div>
                         )}
                       </div>

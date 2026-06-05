@@ -102,49 +102,48 @@ export function GovtServiceRequestsTab() {
       </div>
 
       <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Requested Service</TableHead>
-              <TableHead>User Details</TableHead>
-              <TableHead>Property (Optional)</TableHead>
-              <TableHead>Fee</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className="overflow-x-auto">
+          <div className="md:hidden flex flex-col divide-y">
             {loading ? (
-              <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">Loading...</div>
             ) : requests.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No requests found</TableCell></TableRow>
+              <div className="p-4 text-center text-muted-foreground">No requests found</div>
             ) : requests.map((req) => (
-              <TableRow key={req.id}>
-                <TableCell className="font-medium text-foreground">{req.service?.name || 'Unknown'}</TableCell>
-                <TableCell>
-                  <p className="text-sm font-medium">{req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email : 'Unknown'}</p>
-                  <p className="text-xs text-muted-foreground">{req.user?.email}</p>
-                  {req.user?.phone && <p className="text-[10px] text-muted-foreground">{req.user.phone}</p>}
-                </TableCell>
-                <TableCell>
-                  {req.property ? (
-                    <div className="max-w-[150px]">
-                      <p className="text-sm truncate">{req.property.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">{req.property.location}</p>
-                    </div>
-                  ) : <span className="text-muted-foreground text-xs">—</span>}
-                </TableCell>
-                <TableCell className="font-semibold text-sm">₹{req.service?.fee || 0}</TableCell>
-                <TableCell>
-                  <Badge variant={req.status === 'completed' ? 'default' : req.status === 'rejected' ? 'destructive' : req.status === 'processing' ? 'secondary' : 'outline'} className="capitalize">
+              <div key={req.id} className="p-4 space-y-4">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{req.service?.name || 'Unknown'}</span>
+                    <span className="text-xs text-muted-foreground">{new Date(req.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  <Badge variant={req.status === 'completed' ? 'default' : req.status === 'rejected' ? 'destructive' : req.status === 'processing' ? 'secondary' : 'outline'} className="capitalize text-[10px]">
                     {req.status}
                   </Badge>
-                </TableCell>
-                <TableCell className="text-sm">{new Date(req.createdAt).toLocaleDateString()}</TableCell>
-                <TableCell className="text-right">
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">User Details</p>
+                    <p className="font-medium text-xs truncate">{req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email : 'Unknown'}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{req.user?.email}</p>
+                    {req.user?.phone && <p className="text-[10px] text-muted-foreground">{req.user.phone}</p>}
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Fee</p>
+                    <p className="font-bold text-xs">₹{req.service?.fee || 0}</p>
+                  </div>
+                </div>
+
+                {req.property && (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Property</p>
+                    <p className="text-xs font-medium truncate">{req.property.title}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{req.property.location}</p>
+                  </div>
+                )}
+                
+                <div className="flex items-center justify-between pt-2 border-t">
                   <Select value={req.status} onValueChange={(v) => handleUpdateStatus(req.id, v)}>
-                    <SelectTrigger className="w-[110px] h-8 text-xs inline-flex mr-2">
+                    <SelectTrigger className="w-[120px] h-8 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -152,11 +151,66 @@ export function GovtServiceRequestsTab() {
                     </SelectContent>
                   </Select>
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(req.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                </TableCell>
-              </TableRow>
+                </div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+          <Table className="hidden md:table">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[200px]">Requested Service</TableHead>
+                <TableHead className="min-w-[150px]">User Details</TableHead>
+                <TableHead className="min-w-[200px]">Property (Optional)</TableHead>
+                <TableHead className="min-w-[100px]">Fee</TableHead>
+                <TableHead className="min-w-[120px]">Status</TableHead>
+                <TableHead className="min-w-[100px]">Date</TableHead>
+                <TableHead className="text-right min-w-[150px]">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : requests.length === 0 ? (
+                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No requests found</TableCell></TableRow>
+              ) : requests.map((req) => (
+                <TableRow key={req.id}>
+                  <TableCell className="font-medium text-foreground">{req.service?.name || 'Unknown'}</TableCell>
+                  <TableCell>
+                    <p className="text-sm font-medium">{req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email : 'Unknown'}</p>
+                    <p className="text-xs text-muted-foreground">{req.user?.email}</p>
+                    {req.user?.phone && <p className="text-[10px] text-muted-foreground">{req.user.phone}</p>}
+                  </TableCell>
+                  <TableCell>
+                    {req.property ? (
+                      <div className="max-w-[150px]">
+                        <p className="text-sm truncate">{req.property.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{req.property.location}</p>
+                      </div>
+                    ) : <span className="text-muted-foreground text-xs">—</span>}
+                  </TableCell>
+                  <TableCell className="font-semibold text-sm">₹{req.service?.fee || 0}</TableCell>
+                  <TableCell>
+                    <Badge variant={req.status === 'completed' ? 'default' : req.status === 'rejected' ? 'destructive' : req.status === 'processing' ? 'secondary' : 'outline'} className="capitalize">
+                      {req.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm">{new Date(req.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell className="text-right">
+                    <Select value={req.status} onValueChange={(v) => handleUpdateStatus(req.id, v)}>
+                      <SelectTrigger className="w-[110px] h-8 text-xs inline-flex mr-2">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize text-xs">{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(req.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
     </div>
   );
