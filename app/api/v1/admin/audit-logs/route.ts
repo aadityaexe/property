@@ -15,11 +15,22 @@ export async function GET(req: NextRequest) {
   const action = searchParams.get('action') || '';
   const entityType = searchParams.get('entityType') || '';
   const userId = searchParams.get('userId') || '';
+  const search = searchParams.get('search') || '';
 
   const where: any = {};
   if (action) where.action = action;
   if (entityType) where.entityType = entityType;
   if (userId) where.userId = userId;
+
+  if (search) {
+    where.OR = [
+      { action: { contains: search, mode: 'insensitive' } },
+      { userId: { contains: search, mode: 'insensitive' } },
+      { user: { email: { contains: search, mode: 'insensitive' } } },
+      { user: { firstName: { contains: search, mode: 'insensitive' } } },
+      { user: { lastName: { contains: search, mode: 'insensitive' } } },
+    ];
+  }
 
   const [logs, total] = await Promise.all([
     db.auditLog.findMany({

@@ -296,6 +296,58 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
     fetchNotifications();
   }, [user]);
 
+  const markAsRead = React.useCallback(async (id: string) => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+      const res = await fetch('/api/v1/notifications', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ id, read: true })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          const updated = notifications.map((n) => n.id === id ? { ...n, read: true } : n);
+          setNotifications(updated);
+          if (user) {
+            sessionStorage.setItem(`notifications_${user.id}`, JSON.stringify(updated));
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to mark notification as read', e);
+    }
+  }, [notifications, user]);
+
+  const markAllAsRead = React.useCallback(async () => {
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+      const res = await fetch('/api/v1/notifications', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ id: 'all', read: true })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          const updated = notifications.map((n) => ({ ...n, read: true }));
+          setNotifications(updated);
+          if (user) {
+            sessionStorage.setItem(`notifications_${user.id}`, JSON.stringify(updated));
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to mark all notifications as read', e);
+    }
+  }, [notifications, user]);
+
   const unreadCount = notifications.filter((n) => !n.read).length
 
   // Resolve the final grouped nav structure
@@ -386,17 +438,46 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 sm:w-80 p-1">
-                {notifications.length === 0 && (
-                  <DropdownMenuItem className="text-xs text-muted-foreground p-3">No notifications</DropdownMenuItem>
-                )}
-                {notifications.slice(0, 4).map((n) => (
-                  <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-1 p-2 rounded-md">
-                    <span className="text-sm font-semibold text-foreground">{n.title}</span>
-                    <span className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{n.message}</span>
-                    <span className="text-[10px] text-muted-foreground/60 mt-1">{new Date(n.createdAt).toLocaleDateString()}</span>
-                  </DropdownMenuItem>
-                ))}
+              <DropdownMenuContent align="end" className="w-64 sm:w-80 p-2 space-y-1">
+                <div className="flex items-center justify-between px-2 py-1.5 border-b border-border">
+                  <span className="text-xs font-semibold text-foreground">Notifications</span>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        markAllAsRead();
+                      }}
+                      className="text-[10px] text-primary hover:underline font-medium cursor-pointer"
+                    >
+                      Mark all as read
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-80 overflow-y-auto space-y-1 pt-1">
+                  {notifications.length === 0 ? (
+                    <div className="text-xs text-muted-foreground text-center py-6">No notifications</div>
+                  ) : (
+                    notifications.slice(0, 5).map((n) => (
+                      <DropdownMenuItem
+                        key={n.id}
+                        onClick={() => !n.read && markAsRead(n.id)}
+                        className={`flex flex-col items-start gap-1 p-2.5 rounded-lg cursor-pointer transition-colors relative ${
+                          !n.read ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-secondary/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 w-full">
+                          {!n.read && (
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                          )}
+                          <span className={`text-xs ${!n.read ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>{n.title}</span>
+                        </div>
+                        <span className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed pl-3">{n.message}</span>
+                        <span className="text-[9px] text-muted-foreground/50 mt-1 pl-3">{new Date(n.createdAt).toLocaleDateString()}</span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
             <div className="h-4 w-px bg-border mx-0.5 sm:mx-1" />

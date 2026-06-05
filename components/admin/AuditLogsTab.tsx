@@ -74,7 +74,7 @@ export function AuditLogsTab() {
             <TableHeader>
               <TableRow>
                 <TableHead>Time</TableHead>
-                <TableHead>User ID</TableHead>
+                <TableHead>User / Performer</TableHead>
                 <TableHead>Action</TableHead>
                 <TableHead>Target ID</TableHead>
                 <TableHead>IP Address</TableHead>
@@ -94,7 +94,16 @@ export function AuditLogsTab() {
                   <TableCell className="text-sm">
                     {new Date(log.createdAt).toLocaleString()}
                   </TableCell>
-                  <TableCell className="text-xs font-mono">{log.userId}</TableCell>
+                  <TableCell className="text-xs">
+                    {log.user ? (
+                      <div>
+                        <p className="font-semibold text-foreground">{`${log.user.firstName || ''} ${log.user.lastName || ''}`.trim() || 'No Name'}</p>
+                        <p className="text-[10px] text-muted-foreground">{log.user.email}</p>
+                      </div>
+                    ) : (
+                      <span className="font-mono text-muted-foreground">{log.userId}</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="bg-blue-50 text-blue-700">{log.action}</Badge>
                   </TableCell>

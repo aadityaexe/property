@@ -45,6 +45,24 @@ export function SurveysTab() {
   const [form, setForm] = useState(EMPTY_SURVEY);
   const [editId, setEditId] = useState<string | null>(null);
 
+  const [surveyors, setSurveyors] = useState<any[]>([]);
+  const [surveyorSearch, setSurveyorSearch] = useState('');
+  const [showSurveyorDropdown, setShowSurveyorDropdown] = useState(false);
+
+  const loadSurveyors = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/v1/admin/users?role=surveyor&pageSize=100');
+      if (res.ok) {
+        const json = await res.json();
+        setSurveyors(json.data || []);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  useEffect(() => { loadSurveyors(); }, [loadSurveyors]);
+
   const loadSurveys = useCallback(async () => {
     setLoading(true);
     try {
@@ -59,6 +77,19 @@ export function SurveysTab() {
   }, [search, statusFilter]);
 
   useEffect(() => { loadSurveys(); }, [loadSurveys]);
+
+  const filteredSurveyors = surveyors.filter((s) => {
+    if (!surveyorSearch) return true;
+    const q = surveyorSearch.toLowerCase();
+    const selectedText = `${s.firstName || ''} ${s.lastName || ''} (${s.email})`.trim().toLowerCase();
+    if (q === selectedText) return true;
+    const fullName = `${s.firstName || ''} ${s.lastName || ''}`.toLowerCase();
+    return (
+      s.id.toLowerCase().includes(q) ||
+      (s.email && s.email.toLowerCase().includes(q)) ||
+      fullName.includes(q)
+    );
+  });
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,6 +147,11 @@ export function SurveysTab() {
       notes: s.notes || '', 
       compensation: s.compensation ? String(s.compensation) : '' 
     });
+    if (s.surveyor) {
+      setSurveyorSearch(`${s.surveyor.firstName || ''} ${s.surveyor.lastName || ''} (${s.surveyor.email})`.trim());
+    } else {
+      setSurveyorSearch(s.surveyorId);
+    }
     setEditId(s.id);
     setShowEdit(true);
   };
@@ -135,7 +171,7 @@ export function SurveysTab() {
           </SelectContent>
         </Select>
         <Button variant="outline" size="icon" onClick={loadSurveys}><RefreshCw className="h-4 w-4" /></Button>
-        <Button size="sm" className="gap-1" onClick={() => { setForm(EMPTY_SURVEY); setShowAdd(true); }}>
+        <Button size="sm" className="gap-1" onClick={() => { setForm(EMPTY_SURVEY); setSurveyorSearch(''); setShowAdd(true); }}>
           <Plus className="h-4 w-4" /> Add Survey
         </Button>
       </div>
@@ -197,9 +233,46 @@ export function SurveysTab() {
             </div>
             
             <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <Label>Surveyor (User ID) *</Label>
-                <Input value={form.surveyorId} onChange={(e) => setForm({ ...form, surveyorId: e.target.value })} required placeholder="Enter User ID" />
+              <div className="flex flex-col gap-2 relative">
+                <Label>Surveyor *</Label>
+                <div className="relative">
+                  <Input 
+                    value={surveyorSearch} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSurveyorSearch(val);
+                      setForm({ ...form, surveyorId: val });
+                      setShowSurveyorDropdown(true);
+                    }}
+                    onFocus={() => setShowSurveyorDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowSurveyorDropdown(false), 200)}
+                    required 
+                    placeholder="Search name, email, or ID..." 
+                  />
+                  {showSurveyorDropdown && (
+                    <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground rounded-md border border-border shadow-lg max-h-60 overflow-y-auto">
+                      {filteredSurveyors.length === 0 ? (
+                        <div className="p-2 text-xs text-muted-foreground text-center">No surveyors found</div>
+                      ) : (
+                        filteredSurveyors.map((s) => (
+                          <div
+                            key={s.id}
+                            className="p-2 text-sm hover:bg-secondary/50 cursor-pointer transition-colors text-left"
+                            onClick={() => {
+                              setForm({ ...form, surveyorId: s.id });
+                              setSurveyorSearch(`${s.firstName || ''} ${s.lastName || ''} (${s.email})`.trim());
+                              setShowSurveyorDropdown(false);
+                            }}
+                          >
+                            <p className="font-medium">{s.firstName || ''} {s.lastName || ''}</p>
+                            <p className="text-xs text-muted-foreground">{s.email}</p>
+                            <p className="text-[10px] text-muted-foreground/70 font-mono">ID: {s.id}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="flex flex-col gap-2">
                 <Label>Property ID (Optional)</Label>

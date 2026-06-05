@@ -26,7 +26,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
 
   const loadAgents = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
       const res = await fetch('/api/v1/admin/users?role=agent&pageSize=100', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -41,7 +41,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
 
   const loadLeads = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
       // Fetch leads that are new/contacted and maybe not assigned, but for now we fetch all open leads
       const res = await fetch('/api/v1/admin/leads?pageSize=100', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -58,9 +58,8 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
   useEffect(() => {
     if (open) {
       loadAgents();
-      if (!defaultInquiryId) {
-        loadLeads();
-      } else {
+      loadLeads();
+      if (defaultInquiryId) {
         setInquiryId(defaultInquiryId);
       }
     }
@@ -74,7 +73,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
       const res = await fetch('/api/v1/admin/leads/assign', {
         method: 'POST',
         headers: {
@@ -113,9 +112,30 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
           <div className="space-y-2">
             <Label>Select Lead</Label>
             {defaultInquiryId ? (
-              <div className="p-2 border rounded-md bg-muted text-sm text-muted-foreground">
-                Assigning pre-selected lead...
-              </div>
+              (() => {
+                const selectedLead = leads.find((l) => l.id === inquiryId);
+                return (
+                  <div className="p-3 border rounded-lg bg-muted/50 text-sm space-y-1 text-left">
+                    {selectedLead ? (
+                      <>
+                        <p className="font-semibold text-foreground">
+                          {selectedLead.user ? `${selectedLead.user.firstName || ''} ${selectedLead.user.lastName || ''}`.trim() || selectedLead.user.email : 'Guest'}
+                        </p>
+                        {selectedLead.user?.phone && (
+                          <p className="text-xs text-muted-foreground">Phone: {selectedLead.user.phone}</p>
+                        )}
+                        {selectedLead.user?.email && (
+                          <p className="text-xs text-muted-foreground">Email: {selectedLead.user.email}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-1">Property: {selectedLead.property?.title || '—'}</p>
+                        <p className="text-xs text-muted-foreground">Location: {selectedLead.property?.location || '—'}</p>
+                      </>
+                    ) : (
+                      <p className="text-muted-foreground animate-pulse">Loading lead details...</p>
+                    )}
+                  </div>
+                );
+              })()
             ) : (
               <Select value={inquiryId} onValueChange={setInquiryId}>
                 <SelectTrigger>

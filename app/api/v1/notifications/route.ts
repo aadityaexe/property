@@ -26,6 +26,14 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const { id, read } = body;
 
+    if (id === 'all') {
+      await db.notification.updateMany({
+        where: { userId: auth.user.userId, read: false },
+        data: { read: Boolean(read) }
+      });
+      return NextResponse.json({ success: true });
+    }
+
     const notification = await db.notification.update({
       where: { id, userId: auth.user.userId },
       data: { read: Boolean(read) },
