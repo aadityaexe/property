@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole } from '@/lib/api-auth';
-import { logUserAction } from '@/lib/audit';
+import { logAction } from '@/lib/audit';
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['government', 'govt-partner', 'admin']);
@@ -60,7 +60,7 @@ export async function PUT(req: NextRequest) {
       });
     }
 
-    await logUserAction(auth.user.userId, 'govt_request.worked', id, { status, notes });
+    await logAction({ userId: auth.user.userId, action: 'govt_request.worked', entityType: 'govtRequest', entityId: id, details: { status, notes } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (err: any) {

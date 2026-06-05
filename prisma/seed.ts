@@ -243,7 +243,7 @@ async function main() {
         userId: allUserIds[1],
         title: notifs[i % notifs.length],
         message: `This is a notification regarding your recent activity on the portal.`,
-        read: i % 2 === 0,
+        isRead: i % 2 === 0,
       }
     })
 

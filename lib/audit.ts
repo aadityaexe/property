@@ -28,7 +28,10 @@ export type AuditAction =
   | 'user.deleted'
   | 'crm.contact_created'
   | 'crm.deal_created'
-  | 'crm.deal_stage_changed';
+  | 'crm.deal_stage_changed'
+  | 'govt_request.created'
+  | 'govt_request.updated'
+  | 'govt_request.worked';
 
 export type EntityType =
   | 'inquiry'
@@ -38,7 +41,8 @@ export type EntityType =
   | 'crmDeal'
   | 'crmNote'
   | 'leadAssignment'
-  | 'followUp';
+  | 'followUp'
+  | 'govtRequest';
 
 interface LogParams {
   userId?: string | null;

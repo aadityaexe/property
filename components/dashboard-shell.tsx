@@ -337,7 +337,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
       if (res.ok) {
         const json = await res.json();
         if (json.success) {
-          const updated = notifications.map((n) => ({ ...n, read: true }));
+          const updated = notifications.map((n) => ({ ...n, isRead: true }));
           setNotifications(updated);
           if (user) {
             sessionStorage.setItem(`notifications_${user.id}`, JSON.stringify(updated));
@@ -349,7 +349,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
     }
   }, [notifications, user]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const unreadCount = notifications.filter((n) => !n.isRead).length
 
   // Resolve the final grouped nav structure
   const finalNavGroups = React.useMemo((): NavGroup[] => {
@@ -464,17 +464,17 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                         key={n.id}
                         onSelect={(e) => {
                           e.preventDefault();
-                          if (!n.read) markAsRead(n.id);
+                          if (!n.isRead) markAsRead(n.id);
                         }}
                         className={`flex flex-col items-start gap-1 p-2.5 rounded-lg cursor-pointer transition-colors relative ${
-                          !n.read ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-secondary/40"
+                          !n.isRead ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-secondary/40"
                         }`}
                       >
                         <div className="flex items-center gap-1.5 w-full">
-                          {!n.read && (
+                          {!n.isRead && (
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                           )}
-                          <span className={`text-xs ${!n.read ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>{n.title}</span>
+                          <span className={`text-xs ${!n.isRead ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>{n.title}</span>
                         </div>
                         <span className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed pl-3">{n.message}</span>
                         <span className="text-[9px] text-muted-foreground/50 mt-1 pl-3">{new Date(n.createdAt).toLocaleDateString()}</span>

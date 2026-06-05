@@ -28,15 +28,15 @@ export async function PUT(req: NextRequest) {
 
     if (id === 'all') {
       await db.notification.updateMany({
-        where: { userId: auth.user.userId, read: false },
-        data: { read: Boolean(read) }
+        where: { userId: auth.user.userId, isRead: false },
+        data: { isRead: Boolean(read) }
       });
       return NextResponse.json({ success: true });
     }
 
     const notification = await db.notification.update({
       where: { id, userId: auth.user.userId },
-      data: { read: Boolean(read) },
+      data: { isRead: Boolean(read) },
     });
 
     return NextResponse.json({ success: true, data: notification });

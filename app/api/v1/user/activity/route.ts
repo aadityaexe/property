@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
         where: { userId },
         orderBy: { createdAt: 'desc' },
         take: limit,
-        select: { id: true, title: true, message: true, read: true, createdAt: true },
+        select: { id: true, title: true, message: true, isRead: true, createdAt: true },
       }),
 
       // Tour bookings made by this user
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
       type: 'notification',
       title: n.title,
       description: n.message,
-      read: n.read,
+      read: n.isRead,
       createdAt: n.createdAt,
     })
   }

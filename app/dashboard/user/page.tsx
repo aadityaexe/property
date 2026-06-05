@@ -441,7 +441,7 @@ function UserDashboardContent() {
     const msg = `Property Listing Request.\nTime: ${callbackForm.preferredTime}\nAddress/Notes: ${callbackForm.address}`;
     const res = await apiFetch("/api/v1/contact", { 
       method: "POST", 
-      body: JSON.stringify({ name: `${firstName} ${lastName}`, email: user?.email, phone: callbackForm.phone, type: "Callback", message: msg }) 
+      body: JSON.stringify({ name: user?.name ?? 'User', email: user?.email, phone: callbackForm.phone, type: "Callback", message: msg }) 
     })
     setSaving(false)
     if (res.success) { 

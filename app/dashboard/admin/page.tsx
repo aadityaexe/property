@@ -105,6 +105,8 @@ interface AdminProperty {
     lastName: string | null;
     email: string;
   };
+  surveyTasks?: { id: string; status: string; surveyorId: string }[];
+  documents?: { id: string; url: string; type: string }[];
 }
 
 /* ─── Constants ─── */

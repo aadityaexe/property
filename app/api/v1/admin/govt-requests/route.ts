@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole } from '@/lib/api-auth';
-import { logUserAction } from '@/lib/audit';
+import { logAction } from '@/lib/audit';
 import { createNotification } from '@/lib/notifications';
 
 export async function GET(req: NextRequest) {
@@ -70,7 +70,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    await logUserAction(auth.user.userId, 'govt_request.updated', id, { ...dataToUpdate });
+    await logAction({ userId: auth.user.userId, action: 'govt_request.updated', entityType: 'govtRequest', entityId: id, details: { ...dataToUpdate } });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (err: any) {

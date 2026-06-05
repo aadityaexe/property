@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth } from '@/lib/api-auth';
-import { logUserAction } from '@/lib/audit';
+import { logAction } from '@/lib/audit';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       data
     });
 
-    await logUserAction(auth.user.userId, 'govt_request.created', newReq.id, { serviceType });
+    await logAction({ userId: auth.user.userId, action: 'govt_request.created', entityType: 'govtRequest', entityId: newReq.id, details: { serviceType } });
 
     return NextResponse.json({ success: true, data: newReq });
   } catch (err: any) {
