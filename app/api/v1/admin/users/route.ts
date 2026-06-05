@@ -19,9 +19,9 @@ export async function GET(req: NextRequest) {
   if (status) where.status = status;
   if (search) {
     where.OR = [
-      { email: { contains: search } },
-      { firstName: { contains: search } },
-      { lastName: { contains: search } },
+      { email: { contains: search, mode: 'insensitive' } },
+      { firstName: { contains: search, mode: 'insensitive' } },
+      { lastName: { contains: search, mode: 'insensitive' } },
     ];
   }
 
@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
       select: {
         id: true, email: true, firstName: true, lastName: true,
         phone: true, role: true, status: true, createdAt: true,
+        profile: { select: { avatarUrl: true } }
       },
     }),
     db.user.count({ where }),

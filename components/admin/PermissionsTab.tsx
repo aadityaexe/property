@@ -21,7 +21,7 @@ export function PermissionsTab() {
       });
       if (res.ok) {
         const json = await res.json();
-        setPermissions(json.data);
+        setPermissions(Array.isArray(json.data) ? json.data : []);
       }
     } catch (err) {
       toast.error('Failed to load permissions');
@@ -54,9 +54,9 @@ export function PermissionsTab() {
           <div className="md:hidden flex flex-col divide-y">
             {loading ? (
               <div className="p-4 text-center text-muted-foreground">Loading...</div>
-            ) : permissions.length === 0 ? (
+            ) : (!Array.isArray(permissions) || permissions.length === 0) ? (
               <div className="p-4 text-center text-muted-foreground">No permissions found</div>
-            ) : permissions.map((perm) => (
+            ) : permissions.map((perm: any) => (
               <div key={perm.id} className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="capitalize">{perm.role}</Badge>
@@ -94,12 +94,12 @@ export function PermissionsTab() {
                 <TableRow>
                   <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">Loading...</TableCell>
                 </TableRow>
-              ) : permissions.length === 0 ? (
+              ) : (!Array.isArray(permissions) || permissions.length === 0) ? (
                 <TableRow>
                   <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">No permissions found</TableCell>
                 </TableRow>
-              ) : permissions.map((perm) => (
-                <TableRow key={perm.id}>
+              ) : permissions.map((perm: any) => (
+                  <TableRow key={perm.id}>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">{perm.role}</Badge>
                   </TableCell>

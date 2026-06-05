@@ -43,6 +43,7 @@ model User {
   adminAssignments    LeadAssignment[]   @relation("AdminAssignments")
   auditLogs           AuditLog[]         @relation("UserAuditLogs")
   followUps           FollowUp[]         @relation("UserFollowUps")
+  assignedGovtReqs    GovtServiceRequest[] @relation("AssignedGovtRequests")
 }
 
 model Profile {
@@ -72,8 +73,9 @@ model Property {
   description String?
   location    String
   price       Float
-  status      String  @default("active")
+  status      String  @default("pending_verification")
   isVerified  Boolean @default(false)
+  rejectionReason String?
 
   beds        Int
   baths       Int
@@ -174,6 +176,9 @@ model GovtServiceRequest {
   fee         Float?
   notes       String?
   metadata    String?
+
+  assignedToId String?   @db.ObjectId
+  assignedTo   User?     @relation("AssignedGovtRequests", fields: [assignedToId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -292,9 +297,10 @@ model Notification {
   user      User     @relation(fields: [userId], references: [id])
   title     String
   message   String
-  read      Boolean  @default(false)
+  type      String   @default("info")
+  isRead    Boolean  @default(false)
+  link      String?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 model TourBooking {
@@ -319,8 +325,9 @@ model UserActivityLog {
   user       User?    @relation(fields: [userId], references: [id])
   propertyId String?  @db.ObjectId
   property   Property? @relation(fields: [propertyId], references: [id])
-  action     String   // e.g., "viewed_property", "saved_property", "inquired", "searched"
-  details    String?  // JSON string with extra details
+  action     String   // e.g. "auth.login", "auth.logout", "user.created", "system.error"
+  details    String?  // JSON string
+  ipAddress  String?
   createdAt  DateTime @default(now())
 }
 
@@ -348,6 +355,18 @@ model AgentLead {
   contactEmail String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model ContactRequest {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  phone     String
+  email     String?
+  message   String?
+  type      String   @default("Contact") // "Contact", "Callback"
+  status    String   @default("New") // "New", "Contacted", "Resolved"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model RateLimit {

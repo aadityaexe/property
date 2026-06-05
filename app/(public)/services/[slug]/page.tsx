@@ -13,7 +13,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   const servicesList = await db.service.findMany()
   const govtServicesList = await db.govtService.findMany({ orderBy: { createdAt: 'desc' } })
   
-  const service = servicesList.find((s) => s.id === slug)
+  const service = servicesList.find((s) => s.slug === slug)
 
   if (!service) {
     return (
@@ -64,11 +64,16 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">{gs.description}</p>
-                  <div className="mt-auto border-t border-border pt-4">
+                  <div className="mt-auto border-t border-border pt-4 flex flex-col gap-4">
                     <div className="flex items-center justify-between">
                       <span className="text-lg font-bold text-foreground">{formatINR(gs.fee)}</span>
                       <span className="text-sm font-medium text-muted-foreground">{gs.estimatedDays} Days</span>
                     </div>
+                    <Link href={`/dashboard/user?tab=govt-requests&service=${encodeURIComponent(gs.name)}`}>
+                      <Button className="w-full gap-2 transition-transform hover:scale-[1.02]">
+                        Apply Now <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </Link>
                   </div>
                 </CardContent>
               </Card>

@@ -51,6 +51,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Block suspended or banned accounts
+    if (user.status === 'suspended' || user.status === 'banned') {
+      return NextResponse.json(
+        { success: false, message: 'Your account has been suspended. Please contact support.' },
+        { status: 403 }
+      );
+    }
+
     const token = generateToken({ userId: user.id, role: user.role });
 
     const userWithoutPassword = {

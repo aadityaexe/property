@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       features: features ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl ?? undefined,
       imageUrls: Array.isArray(imageUrls) ? imageUrls : [],
-      status: 'pending',
+      status: 'pending_verification',
     },
   });
 

@@ -12,7 +12,10 @@ export async function GET(req: NextRequest) {
   const type = searchParams.get('type') || '';
   const status = searchParams.get('status') || '';
 
-  const where: Record<string, unknown> = { userId: auth.user.userId };
+  const where: Record<string, unknown> = {};
+  if (auth.user.role !== 'admin') {
+    where.userId = auth.user.userId;
+  }
   if (type) where.type = type;
   if (status) where.status = status;
 
@@ -22,6 +25,7 @@ export async function GET(req: NextRequest) {
       skip: (page - 1) * pageSize,
       take: pageSize,
       orderBy: { createdAt: 'desc' },
+      include: { property: { select: { id: true, title: true, location: true, price: true, status: true } } }
     }),
     db.document.count({ where }),
   ]);

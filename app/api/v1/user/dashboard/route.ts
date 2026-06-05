@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where: { property: { ownerId: userId }, status: 'new' } }), // unread/pending
   ]);
 
-  const activeProperties = properties.filter((p) => p.status === 'active');
+  const activeProperties = properties.filter((p) => p.status === 'approved');
   const totalListingValue = activeProperties.reduce((sum, p) => sum + (p.price ?? 0), 0);
 
   return NextResponse.json({
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
       totalProperties: properties.length,
       activeProperties: activeProperties.length,
       soldProperties: properties.filter((p) => p.status === 'sold').length,
-      pendingProperties: properties.filter((p) => p.status === 'pending').length,
+      pendingProperties: properties.filter((p) => ['pending_verification', 'surveyor_assigned', 'verification_in_progress', 'verification_submitted', 'admin_review'].includes(p.status)).length,
       totalListingValue,
       incomingInquiries: incomingInquiriesCount,
       pendingInquiries: pendingIncomingCount,

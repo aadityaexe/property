@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { UserGovtRequestsTab } from "@/components/user-govt-requests"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -63,15 +64,21 @@ function formatINR(amount: number) {
 }
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
+  draft:                     { bg: "bg-gray-100",  text: "text-gray-500",   dot: "bg-gray-400" },
+  submitted:                 { bg: "bg-blue-50",   text: "text-blue-700",   dot: "bg-blue-400" },
+  pending_verification:      { bg: "bg-amber-50",  text: "text-amber-700",  dot: "bg-amber-400" },
+  surveyor_assigned:         { bg: "bg-indigo-50", text: "text-indigo-700", dot: "bg-indigo-400" },
+  verification_in_progress:  { bg: "bg-indigo-50", text: "text-indigo-700", dot: "bg-indigo-400" },
+  verification_submitted:    { bg: "bg-purple-50", text: "text-purple-700", dot: "bg-purple-400" },
+  admin_review:              { bg: "bg-fuchsia-50",text: "text-fuchsia-700",dot: "bg-fuchsia-400" },
+  approved:                  { bg: "bg-green-50",  text: "text-green-700",  dot: "bg-green-400" },
+  rejected:                  { bg: "bg-red-50",    text: "text-red-600",    dot: "bg-red-400" },
   new:       { bg: "bg-blue-50",   text: "text-blue-700",   dot: "bg-blue-400" },
   contacted: { bg: "bg-amber-50",  text: "text-amber-700",  dot: "bg-amber-400" },
   qualified: { bg: "bg-violet-50", text: "text-violet-700", dot: "bg-violet-400" },
   resolved:  { bg: "bg-green-50",  text: "text-green-700",  dot: "bg-green-400" },
   closed:    { bg: "bg-gray-100",  text: "text-gray-500",   dot: "bg-gray-400" },
-  active:    { bg: "bg-green-50",  text: "text-green-700",  dot: "bg-green-400" },
-  pending:   { bg: "bg-amber-50",  text: "text-amber-700",  dot: "bg-amber-400" },
   sold:      { bg: "bg-gray-100",  text: "text-gray-500",   dot: "bg-gray-400" },
-  inactive:  { bg: "bg-red-50",    text: "text-red-600",    dot: "bg-red-400" },
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -79,7 +86,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${s.bg} ${s.text}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
-      {status}
+      {status.replace(/_/g, ' ')}
     </span>
   )
 }
@@ -247,7 +254,7 @@ function UserDashboardContent() {
 
   // Add / Edit property
   const [showAddDialog, setShowAddDialog] = useState(false)
-  const [form, setForm]                   = useState({ ...EMPTY_FORM })
+  const [callbackForm, setCallbackForm]   = useState({ phone: '', preferredTime: '', address: '' })
   const [saving, setSaving]               = useState(false)
   const [editProp, setEditProp]           = useState<any | null>(null)
   const [editForm, setEditForm]           = useState({ ...EMPTY_FORM })
@@ -413,6 +420,13 @@ function UserDashboardContent() {
     loadTabData(activeTab)
   }, [activeTab])
 
+  // Sync activeTab with URL changes from the sidebar
+  useEffect(() => {
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
   // ── Actions ───────────────────────────────────────────────────────────────
   async function handleContactSupport() {
     setStartingChat(true)
@@ -422,12 +436,20 @@ function UserDashboardContent() {
     else toast.error("Failed to initiate chat. Please try again.")
   }
 
-  async function handleAddProperty(e: React.FormEvent) {
+  async function handleRequestListing(e: React.FormEvent) {
     e.preventDefault(); setSaving(true)
-    const res = await apiFetch("/api/v1/user/properties", { method: "POST", body: JSON.stringify(form) })
+    const msg = `Property Listing Request.\nTime: ${callbackForm.preferredTime}\nAddress/Notes: ${callbackForm.address}`;
+    const res = await apiFetch("/api/v1/contact", { 
+      method: "POST", 
+      body: JSON.stringify({ name: `${firstName} ${lastName}`, email: user?.email, phone: callbackForm.phone, type: "Callback", message: msg }) 
+    })
     setSaving(false)
-    if (res.success) { toast.success("Property listed!"); setShowAddDialog(false); setForm({ ...EMPTY_FORM }); loadTabData("properties", true); loadDashboardStats(); }
-    else toast.error(res.message ?? "Failed to add property.")
+    if (res.success) { 
+      toast.success("Callback requested! Our team will contact you to list your property."); 
+      setShowAddDialog(false); 
+      setCallbackForm({ phone: '', preferredTime: '', address: '' }); 
+    }
+    else toast.error(res.message ?? "Failed to request callback.")
   }
 
   function openEdit(p: any) {
@@ -506,21 +528,6 @@ function UserDashboardContent() {
               <Headphones className="h-3.5 w-3.5" />
               {startingChat ? "Connecting…" : "Support"}
             </Button>
-            <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="gap-1.5 h-8"><Plus className="h-3.5 w-3.5" /> Add Listing</Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-                <DialogHeader><DialogTitle>List a New Property</DialogTitle></DialogHeader>
-                <form onSubmit={handleAddProperty}>
-                  <PropertyFields f={form} setF={setForm} />
-                  <DialogFooter className="mt-4">
-                    <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
-                    <Button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit Listing"}</Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
           </div>
         </div>
       )}
@@ -792,7 +799,7 @@ function UserDashboardContent() {
                     </SelectContent>
                   </Select>
                   <Button size="sm" className="gap-1 h-8 text-xs shrink-0" onClick={() => setShowAddDialog(true)}>
-                    <Plus className="h-3.5 w-3.5" /> Add Listing
+                    <Plus className="h-3.5 w-3.5" /> List Property
                   </Button>
                 </div>
               </div>
@@ -803,8 +810,8 @@ function UserDashboardContent() {
             ) : filteredProperties.length === 0 ? (
               properties.length === 0 ? (
                 <EmptyState icon={Building2} title="No properties listed yet"
-                  description="Add your first listing to start receiving buyer inquiries."
-                  action={<Button size="sm" className="gap-1.5" onClick={() => setShowAddDialog(true)}><Plus className="h-4 w-4" /> Add First Listing</Button>} />
+                  description="Request a callback to list your first property."
+                  action={<Button size="sm" className="gap-1.5" onClick={() => setShowAddDialog(true)}><Plus className="h-4 w-4" /> List First Property</Button>} />
               ) : (
                 <EmptyState icon={Search} title="No results"
                   description={`Nothing matches your current filters.`}
@@ -848,6 +855,12 @@ function UserDashboardContent() {
                           <StatusBadge status={p.status} />
                           <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase">{p.listingType}</span>
                         </div>
+                        
+                        {p.status === 'rejected' && p.rejectionReason && (
+                          <div className="mt-2 text-[11px] bg-red-50 text-red-600 p-2 rounded-md border border-red-100 w-full col-span-2">
+                            <strong>Rejection Reason:</strong> {p.rejectionReason}
+                          </div>
+                        )}
                         <div className="flex items-center gap-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary" onClick={() => openEdit(p)} title="Edit">
                             <Edit className="h-3.5 w-3.5" />
@@ -1063,6 +1076,11 @@ function UserDashboardContent() {
           </Card>
         </TabsContent>
 
+        {/* ── Govt Services Tab ────────────────────────────────────────── */}
+        <TabsContent value="govt-requests">
+          <UserGovtRequestsTab />
+        </TabsContent>
+
         {/* ── Notifications Tab ────────────────────────────────────── */}
         <TabsContent value="notifications">
           <Card className="border-0 shadow-sm">
@@ -1230,13 +1248,37 @@ function UserDashboardContent() {
 
       {/* Add dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Add New Property</DialogTitle></DialogHeader>
-          <form onSubmit={handleAddProperty}>
-            <PropertyFields f={form} setF={setForm} />
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>List Your Property</DialogTitle>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground mb-2">
+            You don't need to manually list your property! Just schedule a callback, and our expert team will reach out to schedule a visit and handle the entire listing process for you.
+          </div>
+          <form onSubmit={handleRequestListing} className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label>Your Phone Number *</Label>
+              <Input placeholder="Enter your phone number" required value={callbackForm.phone} onChange={(e) => setCallbackForm({ ...callbackForm, phone: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Preferred Time to Call</Label>
+              <Select value={callbackForm.preferredTime} onValueChange={(v) => setCallbackForm({ ...callbackForm, preferredTime: v })}>
+                <SelectTrigger><SelectValue placeholder="Select a time" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</SelectItem>
+                  <SelectItem value="Afternoon (12 PM - 4 PM)">Afternoon (12 PM - 4 PM)</SelectItem>
+                  <SelectItem value="Evening (4 PM - 7 PM)">Evening (4 PM - 7 PM)</SelectItem>
+                  <SelectItem value="Anytime">Anytime</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Property Address / Notes (Optional)</Label>
+              <Textarea placeholder="Where is your property located?" rows={3} value={callbackForm.address} onChange={(e) => setCallbackForm({ ...callbackForm, address: e.target.value })} />
+            </div>
             <DialogFooter className="mt-4">
               <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving}>{saving ? "Saving…" : "List Property"}</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Requesting…" : "Request Callback"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

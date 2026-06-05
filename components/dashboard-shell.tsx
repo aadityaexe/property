@@ -7,7 +7,7 @@ import Image from "next/image"
 import logo from "@/images/logo.jpeg"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
-import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee, TrendingUp, CreditCard, Wallet, FileCheck, Award } from "lucide-react"
+import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee, TrendingUp, CreditCard, Wallet, FileCheck, Award, Phone } from "lucide-react"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -94,6 +94,7 @@ function getNavGroups(role: string): NavGroup[] {
         {
           label: "Communication",
           items: [
+            { label: "Callback & Contacts", href: "/dashboard/admin?tab=contacts", icon: Phone },
             { label: "Send Notification", href: "/dashboard/admin?tab=notifications", icon: Bell },
             { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
           ],
@@ -165,11 +166,9 @@ function getNavGroups(role: string): NavGroup[] {
           ],
         },
         {
-          label: "Services",
+          label: "Work Requests",
           items: [
-            { label: "Available Services", href: "/dashboard/government?tab=services", icon: Landmark },
-            { label: "My Applications", href: "/dashboard/government?tab=applications", icon: ClipboardList },
-            { label: "Documents", href: "/dashboard/government?tab=documents", icon: BookOpen },
+            { label: "Assigned Requests", href: "/dashboard/government?tab=assigned-requests", icon: ClipboardList },
           ],
         },
         {
@@ -228,6 +227,12 @@ function getNavGroups(role: string): NavGroup[] {
           label: "Bookings",
           items: [
             { label: "Tour Bookings", href: "/dashboard/user?tab=tours", icon: Calendar },
+          ],
+        },
+        {
+          label: "Services",
+          items: [
+            { label: "Govt Services", href: "/dashboard/user?tab=govt-requests", icon: FileCheck },
           ],
         },
         {
@@ -454,7 +459,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                   {notifications.length === 0 ? (
                     <div className="text-xs text-muted-foreground text-center py-6">No notifications</div>
                   ) : (
-                    notifications.slice(0, 5).map((n) => (
+                    notifications.slice(0, 6).map((n) => (
                       <DropdownMenuItem
                         key={n.id}
                         onSelect={(e) => {
@@ -477,6 +482,18 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
                     ))
                   )}
                 </div>
+                {notifications.length > 0 && (
+                  <div className="border-t border-border pt-1 mt-1">
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={user?.role === 'admin' ? '/dashboard/admin?tab=notifications' : '/dashboard/user?tab=notifications'}
+                        className="text-[11px] text-primary font-medium text-center w-full flex justify-center py-1.5 hover:underline"
+                      >
+                        View all notifications →
+                      </Link>
+                    </DropdownMenuItem>
+                  </div>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
             <div className="h-4 w-px bg-border mx-0.5 sm:mx-1" />

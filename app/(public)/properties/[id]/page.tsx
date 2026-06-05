@@ -22,7 +22,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
     
     if (isValidObjectId) {
       const dbProp = await db.property.findFirst({
-        where: { id, status: 'active' },
+        where: { id, status: 'approved' },
         include: { owner: true }
       });
       
@@ -48,9 +48,16 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
 
   if (!property) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-center lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-24 text-center lg:px-8">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary">
+          <Home className="h-8 w-8 text-muted-foreground" />
+        </div>
         <h1 className="text-2xl font-bold text-foreground">Property Not Found</h1>
-        <Link href="/properties"><Button className="mt-4">Back to Listings</Button></Link>
+        <p className="mt-2 text-sm text-muted-foreground">This property may have been removed, sold, or the link is invalid.</p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/properties"><Button>Browse All Properties</Button></Link>
+          <Link href="/"><Button variant="outline">Go to Homepage</Button></Link>
+        </div>
       </div>
     )
   }

@@ -38,8 +38,11 @@ import {
   ArrowRight,
   TrendingUp,
   Zap,
+  User,
+  Eye,
+  Phone,
 } from 'lucide-react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Legend, PieChart, Pie, Cell } from 'recharts';
+
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { GovtServicesTab } from '@/components/admin/GovtServicesTab';
 import { BlogTab } from '@/components/admin/BlogTab';
@@ -52,6 +55,8 @@ import { LeadsTab } from '@/components/admin/LeadsTab';
 import { AssignmentsTab } from '@/components/admin/AssignmentsTab';
 import { AuditLogsTab } from '@/components/admin/AuditLogsTab';
 import { PermissionsTab } from '@/components/admin/PermissionsTab';
+import { ContactsTab } from '@/components/admin/ContactsTab';
+import { AdminGovtRequestsTab } from '@/components/admin/AdminGovtRequestsTab';
 import { AnimatedSection, StaggerChildren } from '@/components/animated';
 
 /* ─── Types ─── */
@@ -77,6 +82,7 @@ interface AdminUser {
   role: string;
   status: string;
   createdAt: string;
+  profile?: { avatarUrl: string | null };
 }
 
 interface AdminProperty {
@@ -209,7 +215,7 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works'];
+      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works', 'contacts'];
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam);
       }
@@ -238,6 +244,7 @@ function AdminDashboardContent() {
     'blog': { label: 'Blog' },
     'testimonials': { label: 'Testimonials' },
     'how-it-works': { label: 'How It Works' },
+    'contacts': { label: 'Callback Requests' },
   }
   const currentSection = sectionTitles[activeTab]
 
@@ -284,6 +291,7 @@ function AdminDashboardContent() {
 
   /* Edit User Dialog */
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
+  const [viewUserDetails, setViewUserDetails] = useState<AdminUser | null>(null);
   const [editRole, setEditRole] = useState('');
   const [editStatus, setEditStatus] = useState('');
   const [editLoading, setEditLoading] = useState(false);
@@ -373,10 +381,21 @@ function AdminDashboardContent() {
     }
   }, [tourPage, tourStatus]);
 
-  useEffect(() => { loadStats(); }, [loadStats]);
-  useEffect(() => { loadUsers(); }, [loadUsers]);
-  useEffect(() => { loadProperties(); }, [loadProperties]);
-  useEffect(() => { loadTours(); }, [loadTours]);
+  useEffect(() => {
+    if (activeTab === 'overview') loadStats();
+  }, [activeTab, loadStats]);
+
+  useEffect(() => {
+    if (activeTab === 'users') loadUsers();
+  }, [activeTab, loadUsers]);
+
+  useEffect(() => {
+    if (activeTab === 'properties') loadProperties();
+  }, [activeTab, loadProperties]);
+
+  useEffect(() => {
+    if (activeTab === 'tours') loadTours();
+  }, [activeTab, loadTours]);
 
   const handleUpdateTourStatus = async (id: string, status: string) => {
     setUpdatingTourId(id);
@@ -501,18 +520,22 @@ function AdminDashboardContent() {
   };
 
   /* ─── Property Actions ─── */
+  const [rejectReasonDialog, setRejectReasonDialog] = useState<string | null>(null);
+  const [rejectReasonText, setRejectReasonText] = useState('');
 
-  const handlePropertyStatus = async (id: string, status: string, isVerified?: boolean) => {
+  const handlePropertyStatus = async (id: string, status: string, isVerified?: boolean, rejectionReason?: string) => {
     try {
       const body: any = {};
       if (status) body.status = status;
       if (isVerified !== undefined) body.isVerified = isVerified;
+      if (rejectionReason !== undefined) body.rejectionReason = rejectionReason;
 
       const res = await apiFetch(`/api/v1/properties/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(body)
       });
       if (res.ok) {
+        if (status === 'rejected') setRejectReasonDialog(null);
         loadProperties();
         loadStats();
       }
@@ -575,6 +598,53 @@ function AdminDashboardContent() {
     }
   };
 
+  const [assignPropId, setAssignPropId] = useState<string | null>(null);
+  const [assigningLoading, setAssigningLoading] = useState(false);
+  const [surveyors, setSurveyors] = useState<any[]>([]);
+  const [selectedSurveyor, setSelectedSurveyor] = useState('');
+
+  const handleOpenAssign = async (propertyId: string) => {
+    setAssignPropId(propertyId);
+    setSelectedSurveyor('');
+    try {
+      const res = await apiFetch('/api/v1/admin/users?role=surveyor&pageSize=100');
+      if (res.ok) {
+        const json = await res.json();
+        setSurveyors(json.data || []);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleAssignSurveyor = async () => {
+    if (!assignPropId || !selectedSurveyor) return;
+    setAssigningLoading(true);
+    try {
+      const res = await apiFetch('/api/v1/admin/surveys', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: assignPropId,
+          surveyorId: selectedSurveyor,
+          title: 'Initial Property Verification',
+          taskType: 'Verification',
+        })
+      });
+      if (res.ok) {
+        toast.success('Surveyor assigned successfully');
+        setAssignPropId(null);
+        loadProperties();
+      } else {
+        toast.error('Failed to assign surveyor');
+      }
+    } catch (err) {
+      toast.error('Network error - could not assign surveyor');
+    } finally {
+      setAssigningLoading(false);
+    }
+  };
+
+
   const handleDeleteProperty = async () => {
     if (!deletePropId) return;
     setDeletePropLoading(true);
@@ -601,7 +671,6 @@ function AdminDashboardContent() {
     { label: 'Pending Approval', value: stats?.pendingProperties ?? 0, icon: Clock, color: 'bg-amber-500/10 text-amber-600', trend: '-2%', gradient: 'from-amber-500/10 to-amber-500/5' },
     { label: 'Total Documents', value: stats?.totalDocuments ?? 0, icon: FileText, color: 'bg-violet-500/10 text-violet-600', trend: '+24%', gradient: 'from-violet-500/10 to-violet-500/5' },
     { label: 'Pending Docs', value: stats?.pendingDocuments ?? 0, icon: AlertCircle, color: 'bg-orange-500/10 text-orange-600', trend: '+5%', gradient: 'from-orange-500/10 to-orange-500/5' },
-    { label: 'Pending Commission', value: formatINR(stats?.pendingCommissions ?? 0), icon: Shield, color: 'bg-red-500/10 text-red-600', trend: '+15%', gradient: 'from-red-500/10 to-red-500/5' },
   ];
 
   /* ─── Property Form JSX (shared between Add/Edit) ─── */
@@ -734,10 +803,10 @@ function AdminDashboardContent() {
               <Card key={s.label} className={`group relative overflow-hidden border border-white/10 bg-gradient-to-br ${s.gradient} backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1`}>
                 <div className="absolute inset-0 bg-white/40 dark:bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                 <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/20 dark:bg-white/5 blur-xl group-hover:scale-150 transition-transform duration-500" />
-                <CardContent className="p-4 relative z-10">
-                  <div className="flex justify-between items-start mb-3">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-sm border border-white/20 transition-transform duration-300 group-hover:rotate-6 ${s.color} bg-white dark:bg-zinc-900`}>
-                      <Icon className="h-5 w-5" />
+                <CardContent className="p-3 relative z-10">
+                  <div className="flex justify-between items-start mb-1.5">
+                    <div className={`flex h-8 w-8 items-center justify-center rounded-lg shadow-sm border border-white/20 transition-transform duration-300 group-hover:rotate-6 ${s.color} bg-white dark:bg-zinc-900`}>
+                      <Icon className="h-4 w-4" />
                     </div>
                     {s.trend && (
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isPositive ? 'bg-green-500/20 text-green-700 dark:text-green-400' : 'bg-red-500/20 text-red-700 dark:text-red-400'}`}>
@@ -745,14 +814,14 @@ function AdminDashboardContent() {
                       </span>
                     )}
                   </div>
-                  <p className="text-2xl font-black text-foreground tracking-tight drop-shadow-sm">
+                  <p className="text-xl font-black text-foreground tracking-tight drop-shadow-sm">
                     {statsLoading ? (
-                      <span className="inline-block h-7 w-16 animate-pulse rounded-md bg-foreground/10" />
+                      <span className="inline-block h-6 w-12 animate-pulse rounded-md bg-foreground/10" />
                     ) : (
                       s.value
                     )}
                   </p>
-                  <p className="text-xs font-medium text-muted-foreground mt-1">{s.label}</p>
+                  <p className="text-[11px] font-medium text-muted-foreground mt-0.5">{s.label}</p>
                 </CardContent>
               </Card>
             );
@@ -787,112 +856,10 @@ function AdminDashboardContent() {
 
         {/* ═══════════ Overview Tab ═══════════ */}
         <TabsContent value="overview" className="space-y-4 sm:space-y-6 animate-fade-in">
-          {/* Charts Grid */}
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-            {/* Platform Growth (2/3 width) */}
-            <Card className="md:col-span-2 border-0 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
-                  <TrendingUp className="h-4 w-4 text-primary" /> Platform Growth Trend
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">User registrations & property listings growth (last 6 months)</p>
-              </CardHeader>
-              <CardContent className="h-72">
-                {mounted && (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={stats?.growthData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0.2} />
-                          <stop offset="95%" stopColor="var(--color-primary, #1a7a4f)" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="colorListings" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                      <XAxis dataKey="month" tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
-                      <YAxis tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
-                      <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #eee', fontSize: 12 }} />
-                      <Legend verticalAlign="top" height={36} iconType="circle" style={{ fontSize: 11 }} />
-                      <Area name="Total Users" type="monotone" dataKey="users" stroke="var(--color-primary, #1a7a4f)" fillOpacity={1} fill="url(#colorUsers)" strokeWidth={2} />
-                      <Area name="Listed Properties" type="monotone" dataKey="listings" stroke="#3b82f6" fillOpacity={1} fill="url(#colorListings)" strokeWidth={2} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </CardContent>
-            </Card>
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
 
-            {/* User Distribution (1/3 width) */}
+            {/* Pending Approvals Quick List */}
             <Card className="border-0 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
-                  <Users className="h-4 w-4 text-primary" /> User Roles
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">Distribution of active roles in the portal</p>
-              </CardHeader>
-              <CardContent className="h-72 flex flex-col justify-center">
-                <div className="h-48 w-full">
-                  {mounted && (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={stats?.userRoleData || []}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={50}
-                          outerRadius={70}
-                          paddingAngle={3}
-                          dataKey="value"
-                        >
-                          {(stats?.userRoleData || []).map((entry: any, index: number) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => `${value} users`} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2 mt-2 text-[10px] text-muted-foreground">
-                  {(stats?.userRoleData || []).map((r) => (
-                    <div key={r.name} className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: r.color }} />
-                      <span className="truncate">{r.name} ({r.value})</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-            {/* Properties by Listing Type (1/3 width) */}
-            <Card className="border-0 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
-                  <Building className="h-4 w-4 text-primary" /> Property Listings
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">Listings count by building category</p>
-              </CardHeader>
-              <CardContent className="h-64">
-                {mounted && (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={stats?.propertyTypeData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                      <XAxis dataKey="type" tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
-                      <YAxis tickLine={false} axisLine={false} style={{ fontSize: 10, fill: '#888' }} />
-                      <Tooltip cursor={{ fill: 'rgba(0,0,0,0.02)' }} />
-                      <Bar name="Listings" dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} barSize={28} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Pending Approvals Quick List (2/3 width) */}
-            <Card className="md:col-span-2 border-0 shadow-sm">
               <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
                 <div>
                   <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
@@ -919,15 +886,34 @@ function AdminDashboardContent() {
                           <p className="font-semibold text-xs text-foreground truncate">{p.title}</p>
                           <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{p.location} · {formatINR(p.price)}</p>
                           <p className="text-[10px] text-muted-foreground">Owner: {userName(p.owner)} ({p.owner.email})</p>
+                          {p.surveyTasks && p.surveyTasks.length > 0 ? (
+                            <p className="text-[10px] font-medium text-blue-600 mt-1">Survey: {p.surveyTasks[0].status}</p>
+                          ) : (
+                            <p className="text-[10px] text-orange-600 mt-1">No Surveyor Assigned</p>
+                          )}
+                          {p.documents && p.documents.length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {p.documents.map((doc: any) => (
+                                <a key={doc.id} href={doc.url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline flex items-center gap-0.5">
+                                  <FileText className="h-3 w-3" /> View {doc.type.replace('_', ' ')}
+                                </a>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handlePropertyStatus(p.id, 'active')}>
+                        <div className="flex flex-wrap items-center gap-2 max-w-[200px] justify-end">
+                          {(!p.surveyTasks || p.surveyTasks.length === 0) && (
+                            <Button size="sm" variant="outline" className="h-7 text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50" onClick={() => handleOpenAssign(p.id)}>
+                              Assign Surveyor
+                            </Button>
+                          )}
+                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handlePropertyStatus(p.id, 'approved', true)}>
                             Approve
                           </Button>
-                          <Button size="sm" variant="outline" className={`h-7 text-xs ${p.isVerified ? 'border-orange-200 text-orange-600' : 'border-blue-200 text-blue-600'}`} onClick={() => handlePropertyStatus(p.id, p.status, !p.isVerified)}>
-                            {p.isVerified ? 'Unverify' : 'Verify'}
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50" onClick={() => handlePropertyStatus(p.id, 'admin_review')}>
+                            Reviewing
                           </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handlePropertyStatus(p.id, 'rejected')}>
+                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => { setRejectReasonText(''); setRejectReasonDialog(p.id); }}>
                             Reject
                           </Button>
                         </div>
@@ -937,8 +923,6 @@ function AdminDashboardContent() {
                 )}
               </CardContent>
             </Card>
-          </div>
-
           {/* Quick Actions */}
           <Card className="border-0 shadow-sm">
             <CardHeader className="pb-2">
@@ -948,7 +932,7 @@ function AdminDashboardContent() {
               <p className="text-xs text-muted-foreground">Common admin tasks at a glance</p>
             </CardHeader>
             <CardContent>
-              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" variant="fade-up" staggerMs={50}>
+              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 gap-3" variant="fade-up" staggerMs={50}>
                 {[
                   { label: 'Add Property', icon: Plus, tab: 'properties', action: () => { setShowAddProp(true); setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); } },
                   { label: 'Manage Users', icon: Users, tab: 'users', action: () => { setActiveTab('users'); router.push('/dashboard/admin?tab=users'); } },
@@ -974,6 +958,7 @@ function AdminDashboardContent() {
               </StaggerChildren>
             </CardContent>
           </Card>
+          </div>
         </TabsContent>
 
         {/* ═══════════ Users Tab ═══════════ */}
@@ -1120,6 +1105,7 @@ function AdminDashboardContent() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9 border border-border bg-background shadow-sm">
+                            {u.profile?.avatarUrl && <AvatarImage src={u.profile.avatarUrl} alt={userName(u)} className="object-cover" />}
                             <AvatarFallback className="bg-primary/5 text-primary text-xs font-semibold">
                               {userName(u).substring(0, 2).toUpperCase()}
                             </AvatarFallback>
@@ -1152,6 +1138,9 @@ function AdminDashboardContent() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setViewUserDetails(u)}>
+                              <Eye className="mr-2 h-3.5 w-3.5" /> View Full Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleMessageUser(u.id)}>
                               <MessageSquare className="mr-2 h-3.5 w-3.5" /> Message
                             </DropdownMenuItem>
@@ -1444,6 +1433,10 @@ function AdminDashboardContent() {
           <LeadsTab />
         </TabsContent>
 
+        <TabsContent value="govt-requests">
+          <AdminGovtRequestsTab />
+        </TabsContent>
+
         <TabsContent value="assignments">
           <AssignmentsTab />
         </TabsContent>
@@ -1555,6 +1548,11 @@ function AdminDashboardContent() {
               </div>
             </div>
           )}
+        </TabsContent>
+
+        {/* ═══════════ Contacts Tab ═══════════ */}
+        <TabsContent value="contacts">
+          <ContactsTab />
         </TabsContent>
 
         {/* ═══════════ Surveys Tab ═══════════ */}
@@ -1703,6 +1701,56 @@ function AdminDashboardContent() {
         </DialogContent>
       </Dialog>
 
+      {/* ═══════════ View User Details Dialog ═══════════ */}
+      <Dialog open={!!viewUserDetails} onOpenChange={(open) => !open && setViewUserDetails(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>User Details</DialogTitle>
+          </DialogHeader>
+          {viewUserDetails && (
+            <div className="space-y-4 py-2">
+              <div className="flex items-center gap-4 border-b border-border pb-4">
+                <Avatar className="h-16 w-16 border bg-muted">
+                  {viewUserDetails.profile?.avatarUrl && <AvatarImage src={viewUserDetails.profile.avatarUrl} alt={userName(viewUserDetails)} className="object-cover" />}
+                  <AvatarFallback className="text-xl font-bold bg-primary/10 text-primary">
+                    {userName(viewUserDetails).substring(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground leading-tight">{userName(viewUserDetails)}</h3>
+                  <p className="text-sm text-muted-foreground">{viewUserDetails.email}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Role</span>
+                  <Badge variant="outline" className={`w-fit ${roleCls(viewUserDetails.role)}`}>{viewUserDetails.role}</Badge>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</span>
+                  <Badge variant="outline" className={`w-fit ${statusCls(viewUserDetails.status)}`}>{viewUserDetails.status}</Badge>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Phone</span>
+                  <span className="font-medium">{viewUserDetails.phone || 'N/A'}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Joined Date</span>
+                  <span className="font-medium">{new Date(viewUserDetails.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                </div>
+                <div className="col-span-2 flex flex-col gap-1 mt-2">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">User ID</span>
+                  <code className="bg-muted p-2 rounded text-xs font-mono select-all">{viewUserDetails.id}</code>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="sm:justify-end">
+            <Button variant="outline" onClick={() => setViewUserDetails(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* ═══════════ Edit User Dialog ═══════════ */}
       <Dialog open={!!editUser} onOpenChange={(open) => !open && setEditUser(null)}>
         <DialogContent className="sm:max-w-md">
@@ -1791,7 +1839,7 @@ function AdminDashboardContent() {
               <div className="mb-4 rounded-lg border bg-muted/40 p-3">
                 <p className="text-xs text-muted-foreground">Owner: {userName(editProp.owner)} ({editProp.owner.email})</p>
               </div>
-              <PropertyFormFields form={editPropForm} setForm={setEditPropForm} />
+              <PropertyFormFields form={editPropForm} setForm={setEditPropForm} showOwner />
               <DialogFooter className="mt-4">
                 <Button type="button" variant="outline" onClick={() => setEditProp(null)}>Cancel</Button>
                 <Button type="submit" disabled={editPropLoading}>
@@ -1816,6 +1864,73 @@ function AdminDashboardContent() {
             <Button variant="outline" onClick={() => setDeletePropId(null)}>Cancel</Button>
             <Button variant="destructive" onClick={handleDeleteProperty} disabled={deletePropLoading}>
               {deletePropLoading ? 'Deleting...' : 'Delete Property'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════ Assign Surveyor Dialog ═══════════ */}
+      <Dialog open={!!assignPropId} onOpenChange={(open) => !open && setAssignPropId(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign Surveyor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Select Surveyor</Label>
+              <Select value={selectedSurveyor} onValueChange={setSelectedSurveyor}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a surveyor..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {surveyors.length === 0 ? (
+                    <SelectItem value="none" disabled>No surveyors available</SelectItem>
+                  ) : (
+                    surveyors.map(s => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.firstName || s.lastName ? `${s.firstName} ${s.lastName}` : s.email}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAssignPropId(null)}>Cancel</Button>
+            <Button onClick={handleAssignSurveyor} disabled={!selectedSurveyor || assigningLoading}>
+              {assigningLoading ? 'Assigning...' : 'Assign'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════ Reject Reason Dialog ═══════════ */}
+      <Dialog open={!!rejectReasonDialog} onOpenChange={(open) => !open && setRejectReasonDialog(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject Property</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Rejection Reason *</Label>
+              <Textarea 
+                placeholder="Explain why this property is being rejected..." 
+                value={rejectReasonText} 
+                onChange={(e) => setRejectReasonText(e.target.value)} 
+                className="resize-none"
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectReasonDialog(null)}>Cancel</Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => rejectReasonDialog && handlePropertyStatus(rejectReasonDialog, 'rejected', false, rejectReasonText)} 
+              disabled={!rejectReasonText.trim()}
+            >
+              Confirm Rejection
             </Button>
           </DialogFooter>
         </DialogContent>

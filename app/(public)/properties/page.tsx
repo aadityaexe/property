@@ -167,7 +167,7 @@ export default function PropertiesPage() {
                     <Home className="h-12 w-12 text-muted-foreground/30" />
                   )}
                 </div>
-                {p.verified && (
+                {p.isVerified && (
                   <Badge className="absolute left-3 top-3 gap-1 bg-primary text-primary-foreground">
                     <CheckCircle className="h-3 w-3" /> Verified
                   </Badge>

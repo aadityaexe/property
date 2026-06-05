@@ -20,6 +20,11 @@ export async function GET(
         owner: {
           select: { id: true, firstName: true, lastName: true, phone: true, email: true, profile: true },
         },
+        surveyTasks: {
+          orderBy: { createdAt: 'desc' },
+          include: { surveyor: { select: { firstName: true, lastName: true } } }
+        },
+        documents: true,
       },
     });
 

@@ -17,7 +17,7 @@ export function BlogTab() {
   const [showModal, setShowModal] = useState(false)
   const [editingPost, setEditingPost] = useState<any>(null)
 
-  const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', category: '', author: '', imageUrl: '', date: '' })
+  const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', category: '', imageUrl: '', date: '' })
 
   const loadPosts = useCallback(async () => {
     setLoading(true)
@@ -64,13 +64,13 @@ export function BlogTab() {
 
   const openNew = () => {
     setEditingPost(null)
-    setForm({ title: '', slug: '', excerpt: '', content: '', category: '', author: '', imageUrl: '', date: new Date().toISOString().slice(0,10) })
+    setForm({ title: '', slug: '', excerpt: '', content: '', category: '', imageUrl: '', date: new Date().toISOString().slice(0,10) })
     setShowModal(true)
   }
 
   const openEdit = (p: any) => {
     setEditingPost(p)
-    setForm({ title: p.title, slug: p.slug, excerpt: p.excerpt, content: p.content || '', category: p.category, author: p.author, imageUrl: p.imageUrl || '', date: new Date(p.date).toISOString().slice(0,10) })
+    setForm({ title: p.title, slug: p.slug, excerpt: p.excerpt, content: p.content || '', category: p.category, imageUrl: p.imageUrl || '', date: new Date(p.date).toISOString().slice(0,10) })
     setShowModal(true)
   }
 
@@ -109,7 +109,7 @@ export function BlogTab() {
                   </DropdownMenu>
                 </div>
                 <div className="flex justify-between items-center text-sm text-muted-foreground">
-                  <span>{p.author}</span>
+                  <span>{p.author ? `${p.author.firstName || ''} ${p.author.lastName || ''}`.trim() : '—'}</span>
                   <span>{new Date(p.date).toLocaleDateString()}</span>
                 </div>
               </div>
@@ -134,7 +134,7 @@ export function BlogTab() {
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.title}</TableCell>
                   <TableCell>{p.category}</TableCell>
-                  <TableCell>{p.author}</TableCell>
+                  <TableCell>{p.author ? `${p.author.firstName || ''} ${p.author.lastName || ''}`.trim() : '—'}</TableCell>
                   <TableCell>{new Date(p.date).toLocaleDateString()}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -174,13 +174,9 @@ export function BlogTab() {
                 <Input value={form.category} onChange={e => setForm({...form, category: e.target.value})} required />
               </div>
               <div className="space-y-2">
-                <Label>Author</Label>
-                <Input value={form.author} onChange={e => setForm({...form, author: e.target.value})} required />
+                <Label>Publish Date</Label>
+                <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} required />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Date</Label>
-              <Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} required />
             </div>
             <div className="space-y-2">
               <Label>Excerpt</Label>

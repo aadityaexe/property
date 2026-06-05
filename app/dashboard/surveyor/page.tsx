@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { MapPin, Clock, CheckCircle, AlertCircle, BadgeIndianRupee, Star, Calendar, Upload, ArrowRight, UserCircle } from "lucide-react"
 import { toast } from "sonner"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
@@ -55,6 +56,7 @@ function SurveyorDashboardContent() {
   const [uploadTask, setUploadTask] = useState<any>(null)
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploadTitle, setUploadTitle] = useState("")
+  const [uploadType, setUploadType] = useState("survey_report")
   const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
@@ -114,9 +116,9 @@ function SurveyorDashboardContent() {
       const docRes = await apiFetch("/api/v1/documents", {
         method: "POST",
         body: JSON.stringify({
-          title: uploadTitle || `Survey Report - ${uploadTask.property?.title || "Property"}`,
+          title: uploadTitle || `${uploadType.replace('_', ' ')} - ${uploadTask.property?.title || "Property"}`,
           url: uploadJson.data.url,
-          type: "survey_report",
+          type: uploadType,
           propertyId: uploadTask.propertyId,
         }),
       })
@@ -126,6 +128,7 @@ function SurveyorDashboardContent() {
         setUploadTask(null)
         setUploadFile(null)
         setUploadTitle("")
+        setUploadType("survey_report")
       } else {
         throw new Error(docRes.message || "Failed to save document record")
       }
@@ -372,6 +375,22 @@ function SurveyorDashboardContent() {
             <strong>Note:</strong> Uploading the verification document will automatically attach it to the property for Admin verification. After uploading, remember to mark the task as Complete.
           </div>
           <form className="space-y-4" onSubmit={handleUpload}>
+            <div className="flex flex-col gap-2">
+              <Label>Document Type *</Label>
+              <Select value={uploadType} onValueChange={setUploadType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="property_photo">Property Photo</SelectItem>
+                  <SelectItem value="verification_document">Verification Document</SelectItem>
+                  <SelectItem value="ownership_proof">Ownership Proof</SelectItem>
+                  <SelectItem value="verification_remark">Verification Remarks</SelectItem>
+                  <SelectItem value="survey_report">Survey Report</SelectItem>
+                  <SelectItem value="supporting_file">Supporting File</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex flex-col gap-2">
               <Label>Document Title</Label>
               <Input

@@ -121,10 +121,10 @@ export function DocumentsTab() {
               <div key={doc.id} className="p-4 space-y-4">
                 <div className="flex justify-between items-start gap-2">
                   <div className="flex flex-col">
-                    <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm text-blue-600 hover:underline flex items-center gap-1">
+                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-sm text-blue-600 hover:underline flex items-center gap-1">
                       {doc.title} <ExternalLink className="h-3 w-3" />
                     </a>
-                    <span className="text-[10px] text-muted-foreground capitalize">{doc.documentType.replace('_', ' ')}</span>
+                    <span className="text-[10px] text-muted-foreground capitalize">{doc.type.replace('_', ' ')}</span>
                   </div>
                   <Badge variant={doc.status === 'verified' ? 'default' : doc.status === 'rejected' ? 'destructive' : 'secondary'} className="capitalize text-[10px]">
                     {doc.status}
@@ -184,10 +184,10 @@ export function DocumentsTab() {
               ) : documents.map((doc) => (
                 <TableRow key={doc.id}>
                   <TableCell>
-                    <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline flex items-center gap-1">
+                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline flex items-center gap-1">
                       {doc.title} <ExternalLink className="h-3 w-3" />
                     </a>
-                    <p className="text-xs text-muted-foreground capitalize">{doc.documentType.replace('_', ' ')}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{doc.type.replace('_', ' ')}</p>
                   </TableCell>
                   <TableCell>
                     <p className="text-sm font-medium">{doc.user ? `${doc.user.firstName || ''} ${doc.user.lastName || ''}`.trim() || doc.user.email : 'Unknown'}</p>

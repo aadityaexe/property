@@ -8,7 +8,7 @@ export async function GET(
   const { id } = await params;
 
   const property = await db.property.findFirst({
-    where: { id, status: 'active' },
+    where: { id, status: 'approved' },
     include: {
       owner: {
         select: { id: true, firstName: true, lastName: true, phone: true, email: true, profile: true },
@@ -41,11 +41,36 @@ export async function PATCH(
       where: { id },
       data: {
         ...(body.isVerified !== undefined && { isVerified: body.isVerified }),
-        ...(body.status !== undefined && { status: body.status })
+        ...(body.status !== undefined && { status: body.status }),
+        ...(body.rejectionReason !== undefined && { rejectionReason: body.rejectionReason })
       }
     });
+
+    if (body.status === 'approved') {
+      await db.notification.create({
+        data: {
+          userId: updated.ownerId,
+          title: 'Property Approved',
+          message: `Your property "${updated.title}" has been approved and is now live!`,
+          type: 'success',
+          link: `/properties/${updated.id}`
+        }
+      });
+    } else if (body.status === 'rejected') {
+      await db.notification.create({
+        data: {
+          userId: updated.ownerId,
+          title: 'Property Rejected',
+          message: `Your property "${updated.title}" was rejected. Reason: ${body.rejectionReason}`,
+          type: 'error',
+          link: '/dashboard/user?tab=properties'
+        }
+      });
+    }
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
+    console.error("Error approving property:", error);
     return NextResponse.json({ success: false, message: 'Failed to update property' }, { status: 500 });
   }
 }

@@ -57,5 +57,33 @@ export async function PUT(
     },
   });
 
+  if (updated.propertyId) {
+    let propStatus = '';
+    if (status === 'in_progress') propStatus = 'verification_in_progress';
+    if (status === 'completed') propStatus = 'verification_submitted';
+
+    if (propStatus) {
+      await db.property.update({
+        where: { id: updated.propertyId },
+        data: { status: propStatus }
+      });
+      
+      if (status === 'completed') {
+        const property = await db.property.findUnique({ where: { id: updated.propertyId } });
+        if (property) {
+          await db.notification.create({
+            data: {
+              userId: property.ownerId,
+              title: 'Verification Submitted',
+              message: `The surveyor has completed the physical verification for your property "${property.title}". Admin review will happen shortly.`,
+              type: 'info',
+              link: '/dashboard/user?tab=properties'
+            }
+          });
+        }
+      }
+    }
+  }
+
   return NextResponse.json({ success: true, data: updated });
 }

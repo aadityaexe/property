@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import { logPropertyAction } from '@/lib/audit';
+import { notifyPropertyApproval } from '@/lib/notifications';
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['admin']);
@@ -17,8 +18,8 @@ export async function GET(req: NextRequest) {
   if (status) where.status = status;
   if (search) {
     where.OR = [
-      { title: { contains: search } },
-      { location: { contains: search } },
+      { title: { contains: search, mode: 'insensitive' } },
+      { location: { contains: search, mode: 'insensitive' } },
     ];
   }
 
@@ -30,6 +31,8 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' },
       include: {
         owner: { select: { id: true, firstName: true, lastName: true, email: true } },
+        surveyTasks: { select: { id: true, status: true, surveyorId: true } },
+        documents: { select: { id: true, url: true, type: true } },
       },
     }),
     db.property.count({ where }),
@@ -85,7 +88,7 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, status, title, location, price, beds, baths, area, listingType, description, imageUrl } = body;
+  const { id, status, title, location, price, beds, baths, area, listingType, description, imageUrl, ownerId } = body;
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
@@ -102,6 +105,7 @@ export async function PUT(
   if (listingType !== undefined) data.listingType = listingType;
   if (description !== undefined) data.description = description;
   if (imageUrl !== undefined) data.imageUrl = imageUrl;
+  if (ownerId !== undefined) data.ownerId = ownerId;
 
   const updated = await db.property.update({
     where: { id },
@@ -113,7 +117,17 @@ export async function PUT(
 
   if (status === 'active') {
     await logPropertyAction(auth.user.userId, 'property.approved', id);
-  } else if (status === 'rejected' || status === 'draft') {
+    // Notify the property owner
+    if (updated.owner?.id && updated.title) {
+      await notifyPropertyApproval(updated.owner.id, updated.title, true);
+    }
+  } else if (status === 'rejected') {
+    await logPropertyAction(auth.user.userId, 'property.rejected', id, { newStatus: status });
+    // Notify the property owner
+    if (updated.owner?.id && updated.title) {
+      await notifyPropertyApproval(updated.owner.id, updated.title, false);
+    }
+  } else if (status === 'draft') {
     await logPropertyAction(auth.user.userId, 'property.rejected', id, { newStatus: status });
   }
 

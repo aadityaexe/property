@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const baths = parseInt(searchParams.get('baths') || '0');
   const location = searchParams.get('location') || '';
 
-  const where: Record<string, unknown> = { status: 'active' };
+  const where: Record<string, unknown> = { status: 'approved' };
 
   if (search) {
     where.OR = [
@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
         listingType: true,
         imageUrl: true,
         imageUrls: true,
+        isVerified: true,
         createdAt: true,
       },
     }),

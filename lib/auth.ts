@@ -1,7 +1,14 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL: JWT_SECRET environment variable is not set. Set it before deploying to production!');
+  }
+  console.warn('[WARNING] JWT_SECRET is not set. Using an insecure default — DO NOT use in production!');
+}
+const JWT_SECRET_RESOLVED = JWT_SECRET || 'super-secret-key-change-in-production';
 const JWT_EXPIRES_IN = '7d';
 
 export interface TokenPayload {
@@ -19,12 +26,12 @@ export const comparePassword = async (password: string, hash: string): Promise<b
 };
 
 export const generateToken = (payload: TokenPayload): string => {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, JWT_SECRET_RESOLVED, { expiresIn: JWT_EXPIRES_IN });
 };
 
 export const verifyToken = (token: string): TokenPayload | null => {
   try {
-    return jwt.verify(token, JWT_SECRET) as TokenPayload;
+    return jwt.verify(token, JWT_SECRET_RESOLVED) as TokenPayload;
   } catch (error) {
     return null;
   }

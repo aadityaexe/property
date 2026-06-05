@@ -3,6 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { ShieldCheck, Landmark, Home, Search, MapPin, ArrowRight, Star, CheckCircle, FileCheck, Users, Phone } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -17,28 +18,40 @@ const defaultServiceCards = [
 ]
 
 export default function HomePage() {
+  const router = useRouter();
+  const [searchLocation, setSearchLocation] = useState("");
+  const [searchType, setSearchType] = useState("");
   const [dynamicProperties, setDynamicProperties] = useState<any[]>([]);
   const [dynamicServices, setDynamicServices] = useState<any[]>(defaultServiceCards);
   const [dynamicTestimonials, setDynamicTestimonials] = useState<any[]>([]);
   const [dynamicHowItWorks, setDynamicHowItWorks] = useState<any[]>([]);
+  const [siteStats, setSiteStats] = useState({ totalUsers: 12000, totalVerified: 3200, cities: 15, agents: 85 });
+
+  function handleSearch() {
+    const params = new URLSearchParams();
+    if (searchLocation.trim()) params.set('search', searchLocation.trim());
+    if (searchType) params.set('type', searchType);
+    router.push(`/properties${params.toString() ? '?' + params.toString() : ''}`);
+  }
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [propRes, srvRes, testRes, howItWorksRes] = await Promise.all([
+        const [propRes, srvRes, testRes, howItWorksRes, statsRes] = await Promise.all([
           fetch('/api/v1/properties?pageSize=3'),
           fetch('/api/v1/services'),
           fetch('/api/v1/testimonials'),
-          fetch('/api/v1/how-it-works')
+          fetch('/api/v1/how-it-works'),
+          fetch('/api/v1/admin/dashboard'),
         ]);
-        
+
         if (propRes.ok) {
           const propData = await propRes.json();
           if (propData.success && propData.data.length > 0) {
             setDynamicProperties(propData.data);
           }
         }
-        
+
         if (srvRes.ok) {
           const srvData = await srvRes.json();
           if (srvData.success && srvData.data.length > 0) {
@@ -51,18 +64,30 @@ export default function HomePage() {
             setDynamicServices(mappedServices);
           }
         }
-        
+
         if (testRes.ok) {
           const testData = await testRes.json();
           if (testData.success && testData.data.length > 0) {
             setDynamicTestimonials(testData.data);
           }
         }
-        
+
         if (howItWorksRes.ok) {
           const hiwData = await howItWorksRes.json();
           if (hiwData.success && hiwData.data.length > 0) {
             setDynamicHowItWorks(hiwData.data);
+          }
+        }
+
+        if (statsRes.ok) {
+          const statsData = await statsRes.json();
+          if (statsData.success && statsData.data) {
+            const d = statsData.data;
+            setSiteStats(prev => ({
+              ...prev,
+              totalUsers: d.totalUsers ?? prev.totalUsers,
+              totalVerified: d.activeListings ?? prev.totalVerified,
+            }));
           }
         }
       } catch (error) {
@@ -106,25 +131,35 @@ export default function HomePage() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors focus-within:border-primary">
                     <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <input type="text" placeholder="Location (e.g. Ranchi)" className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Location (e.g. Ranchi)"
+                      value={searchLocation}
+                      onChange={(e) => setSearchLocation(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                      className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                    />
                   </div>
                   <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors focus-within:border-primary">
                     <Home className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <select className="w-full bg-transparent text-sm text-foreground outline-none">
+                    <select
+                      value={searchType}
+                      onChange={(e) => setSearchType(e.target.value)}
+                      className="w-full bg-transparent text-sm text-foreground outline-none"
+                    >
                       <option value="">Property Type</option>
                       <option value="villa">Villa</option>
                       <option value="apartment">Apartment</option>
                       <option value="land">Land</option>
                       <option value="commercial">Commercial</option>
+                      <option value="duplex">Duplex</option>
                     </select>
                   </div>
                 </div>
-                <Link href="/properties">
-                  <Button className="w-full gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]">
-                    <Search className="h-4 w-4" />
-                    Search Properties
-                  </Button>
-                </Link>
+                <Button onClick={handleSearch} className="w-full gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]">
+                  <Search className="h-4 w-4" />
+                  Search Properties
+                </Button>
               </div>
             </AnimatedSection>
           </div>
@@ -241,10 +276,10 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="grid gap-6 grid-cols-2 sm:gap-8 lg:grid-cols-4">
             {[
-              { end: 3200, suffix: "+", label: "Properties Verified" },
-              { end: 12000, suffix: "+", label: "Happy Customers" },
-              { end: 15, suffix: "+", label: "Cities Covered" },
-              { end: 85, suffix: "+", label: "Expert Agents" },
+              { end: siteStats.totalVerified, suffix: "+", label: "Properties Verified" },
+              { end: siteStats.totalUsers, suffix: "+", label: "Happy Customers" },
+              { end: siteStats.cities, suffix: "+", label: "Cities Covered" },
+              { end: siteStats.agents, suffix: "+", label: "Expert Agents" },
             ].map((stat) => (
               <AnimatedSection key={stat.label} variant="scale-up" className="text-center">
                 <CountUp
@@ -290,7 +325,7 @@ export default function HomePage() {
                         <Home className="h-12 w-12 text-muted-foreground/30" />
                       )}
                     </div>
-                    {(p.verified || p.status === 'active') && (
+                    {p.isVerified && (
                       <Badge className="absolute left-3 top-3 gap-1 bg-primary text-primary-foreground">
                         <CheckCircle className="h-3 w-3" /> Verified
                       </Badge>
@@ -318,33 +353,46 @@ export default function HomePage() {
             <h2 className="text-balance text-2xl sm:text-3xl font-bold text-foreground">What Our Customers Say</h2>
           </AnimatedSection>
 
-          <StaggerChildren
-            className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
-            variant="fade-up"
-            staggerMs={150}
-          >
-            {(dynamicTestimonials.length > 0 ? dynamicTestimonials : []).map((t) => (
-              <Card key={t.id} className="card-hover h-full">
-                <CardContent className="p-6">
-                  <div className="mb-3 flex gap-1">
-                    {Array.from({ length: t.rating || 5 }).map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-accent text-accent" />
-                    ))}
-                  </div>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{`"${t.text}"`}</p>
-                  <div className="mt-4 flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                      <Users className="h-4 w-4 text-primary" />
+          {dynamicTestimonials.length === 0 ? (
+            <div className="py-4 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <Star className="h-6 w-6 text-primary" />
+              </div>
+              <p className="text-sm font-medium text-foreground">No reviews yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">Be the first to share your experience!</p>
+              <Link href="/contact" className="mt-3 inline-block">
+                <Button variant="outline" size="sm">Leave a Review</Button>
+              </Link>
+            </div>
+          ) : (
+            <StaggerChildren
+              className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              variant="fade-up"
+              staggerMs={150}
+            >
+              {dynamicTestimonials.map((t) => (
+                <Card key={t.id} className="card-hover h-full">
+                  <CardContent className="p-6">
+                    <div className="mb-3 flex gap-1">
+                      {Array.from({ length: t.rating || 5 }).map((_, i) => (
+                        <Star key={i} className="h-4 w-4 fill-accent text-accent" />
+                      ))}
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{t.name}</p>
-                      <p className="text-xs text-muted-foreground">{t.location}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{`"${t.text}"`}</p>
+                    <div className="mt-4 flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                        <Users className="h-4 w-4 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{t.name}</p>
+                        <p className="text-xs text-muted-foreground">{t.location}</p>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </StaggerChildren>
+                  </CardContent>
+                </Card>
+              ))}
+            </StaggerChildren>
+          )}
         </div>
       </section>
 

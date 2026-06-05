@@ -11,6 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatINR } from "@/lib/utils";
 
 export default function AdminPropertyDetailsPage() {
@@ -56,16 +60,29 @@ export default function AdminPropertyDetailsPage() {
     }
   }
 
-  async function handleStatusUpdate(newStatus: string) {
-    if (!confirm(`Are you sure you want to mark this property as ${newStatus}?`)) return;
+  const [rejectReasonDialog, setRejectReasonDialog] = useState<boolean>(false);
+  const [rejectReasonText, setRejectReasonText] = useState("");
+
+  const [assignPropId, setAssignPropId] = useState<string | null>(null);
+  const [assigningLoading, setAssigningLoading] = useState(false);
+  const [surveyors, setSurveyors] = useState<any[]>([]);
+  const [selectedSurveyor, setSelectedSurveyor] = useState('');
+
+  async function handleStatusUpdate(newStatus: string, isVerified?: boolean, rejectionReason?: string) {
+    if (newStatus !== 'rejected' && newStatus !== 'admin_review' && !confirm(`Are you sure you want to mark this property as ${newStatus}?`)) return;
     setActionLoading(true);
     try {
       const res = await apiFetch(`/api/v1/properties/${propertyId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: newStatus, isVerified: newStatus === 'active' }),
+        body: JSON.stringify({ 
+          status: newStatus, 
+          ...(isVerified !== undefined && { isVerified }),
+          ...(rejectionReason !== undefined && { rejectionReason })
+        }),
       });
       if (res.success) {
-        toast.success(`Property marked as ${newStatus}`);
+        toast.success(`Property marked as ${newStatus.replace('_', ' ')}`);
+        if (newStatus === 'rejected') setRejectReasonDialog(false);
         loadProperty();
       } else {
         toast.error(res.message || "Failed to update status");
@@ -77,6 +94,72 @@ export default function AdminPropertyDetailsPage() {
       setActionLoading(false);
     }
   }
+
+  async function handleVerifyDocument(documentId: string) {
+    if (!confirm("Are you sure you want to verify this document?")) return;
+    
+    try {
+      const res = await apiFetch(`/api/v1/documents/${documentId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'verified' })
+      });
+      
+      if (res.success || res.ok) {
+        toast.success("Document verified successfully!");
+        if (property) {
+          setProperty({
+            ...property,
+            documents: property.documents.map((d: any) => d.id === documentId ? { ...d, status: 'verified' } : d)
+          });
+        }
+      } else {
+        toast.error(res.message || "Failed to verify document.");
+      }
+    } catch (err) {
+      toast.error("An error occurred");
+    }
+  }
+
+  const handleOpenAssign = async () => {
+    setAssignPropId(propertyId);
+    setSelectedSurveyor('');
+    try {
+      const res = await apiFetch('/api/v1/admin/users?role=surveyor&pageSize=100');
+      if (res.ok || res.success) {
+        const data = res.data || (await res.json()).data;
+        setSurveyors(data || []);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleAssignSurveyor = async () => {
+    if (!assignPropId || !selectedSurveyor) return;
+    setAssigningLoading(true);
+    try {
+      const res = await apiFetch('/api/v1/admin/surveys', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: assignPropId,
+          surveyorId: selectedSurveyor,
+          title: 'Initial Property Verification',
+          taskType: 'Verification',
+        })
+      });
+      if (res.success || res.ok) {
+        toast.success('Surveyor assigned successfully');
+        setAssignPropId(null);
+        loadProperty();
+      } else {
+        toast.error('Failed to assign surveyor');
+      }
+    } catch (err) {
+      toast.error('Network error - could not assign surveyor');
+    } finally {
+      setAssigningLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -92,11 +175,15 @@ export default function AdminPropertyDetailsPage() {
   if (!property) return null;
 
   const statusColors: Record<string, string> = {
-    active: "bg-green-100 text-green-700 hover:bg-green-100",
-    pending: "bg-yellow-100 text-yellow-700 hover:bg-yellow-100",
-    suspended: "bg-red-100 text-red-700 hover:bg-red-100",
-    sold: "bg-blue-100 text-blue-700 hover:bg-blue-100",
-    inactive: "bg-gray-100 text-gray-700 hover:bg-gray-100",
+    draft: "bg-gray-100 text-gray-700",
+    submitted: "bg-blue-100 text-blue-700",
+    pending_verification: "bg-amber-100 text-amber-700",
+    surveyor_assigned: "bg-indigo-100 text-indigo-700",
+    verification_in_progress: "bg-indigo-100 text-indigo-700",
+    verification_submitted: "bg-purple-100 text-purple-700",
+    admin_review: "bg-fuchsia-100 text-fuchsia-700",
+    approved: "bg-green-100 text-green-700",
+    rejected: "bg-red-100 text-red-700",
   };
 
   const features = property.features ? JSON.parse(property.features) : [];
@@ -119,31 +206,46 @@ export default function AdminPropertyDetailsPage() {
         </div>
         
         <div className="flex items-center gap-3">
-          <Badge className={`px-3 py-1 text-sm font-medium ${statusColors[property.status] || statusColors.inactive}`}>
-            {property.status.toUpperCase()}
+          <Badge className={`px-3 py-1 text-sm font-medium ${statusColors[property.status] || "bg-secondary text-secondary-foreground"}`}>
+            {property.status.replace(/_/g, ' ').toUpperCase()}
           </Badge>
           
-          {property.status === 'pending' && (
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            {(!property.surveyTasks || property.surveyTasks.length === 0) && (
               <Button 
                 variant="outline" 
-                className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hover:text-red-700"
-                onClick={() => handleStatusUpdate('suspended')}
-                disabled={actionLoading}
+                className="border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                onClick={handleOpenAssign}
               >
-                <XCircle className="mr-2 h-4 w-4" />
-                Reject
+                Assign Surveyor
               </Button>
+            )}
+            <div title={property.documents?.some((d: any) => d.status !== 'verified') ? "Verify all documents first" : ""}>
               <Button 
-                className="bg-green-600 hover:bg-green-700 text-white"
-                onClick={() => handleStatusUpdate('active')}
-                disabled={actionLoading}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                onClick={() => handleStatusUpdate('approved', true)}
+                disabled={actionLoading || property.status === 'approved' || property.documents?.some((d: any) => d.status !== 'verified')}
               >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
                 Approve
               </Button>
             </div>
-          )}
+            <Button 
+              variant="outline" 
+              className="border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50"
+              onClick={() => handleStatusUpdate('admin_review')}
+              disabled={actionLoading || property.status === 'admin_review'}
+            >
+              Reviewing
+            </Button>
+            <Button 
+              variant="outline" 
+              className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hover:text-red-700"
+              onClick={() => { setRejectReasonText(''); setRejectReasonDialog(true); }}
+              disabled={actionLoading || property.status === 'rejected'}
+            >
+              Reject
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -276,6 +378,16 @@ export default function AdminPropertyDetailsPage() {
             </CardContent>
           </Card>
 
+          {/* Rejection Details */}
+          {property.status === 'rejected' && property.rejectionReason && (
+            <Card className="border-0 shadow-sm ring-1 ring-red-200 bg-red-50">
+              <CardContent className="p-4 space-y-2 text-sm text-red-800">
+                <span className="font-semibold text-red-900">Rejection Reason:</span>
+                <p>{property.rejectionReason}</p>
+              </CardContent>
+            </Card>
+          )}
+
           {/* System Info */}
           <Card className="border-0 shadow-sm ring-1 ring-border/50">
             <CardContent className="p-4 space-y-2 text-xs text-muted-foreground">
@@ -284,8 +396,117 @@ export default function AdminPropertyDetailsPage() {
               <div className="flex justify-between"><span className="font-medium">Verified Status:</span> <span>{property.isVerified ? "Yes" : "No"}</span></div>
             </CardContent>
           </Card>
+          
+          {/* Surveyor Verification Data */}
+          <Card className="border-0 shadow-sm ring-1 ring-border/50">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold">Verification Data</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {property.surveyTasks && property.surveyTasks.length > 0 ? (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Survey Status</p>
+                  <p className="text-sm font-medium capitalize">{property.surveyTasks[0].status.replace('_', ' ')}</p>
+                  <p className="text-xs text-muted-foreground mt-2">Surveyor</p>
+                  <p className="text-sm">{property.surveyTasks[0].surveyor?.firstName} {property.surveyTasks[0].surveyor?.lastName}</p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No surveyor assigned</p>
+              )}
+              
+              {property.documents && property.documents.length > 0 && (
+                <div className="mt-4 border-t pt-4 space-y-2">
+                  <p className="text-xs text-muted-foreground font-medium mb-2">Uploaded Documents</p>
+                  <div className="space-y-2">
+                    {property.documents.map((doc: any) => (
+                      <div key={doc.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/30 text-sm border border-border">
+                        <FileText className="h-4 w-4 text-primary shrink-0" />
+                        <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex-1 truncate text-primary hover:underline">{doc.title}</a>
+                        <Badge variant="outline" className={doc.status === 'verified' ? "text-emerald-600 bg-emerald-50 border-emerald-200 capitalize" : doc.status === 'rejected' ? "text-red-600 bg-red-50 border-red-200 capitalize" : "text-amber-600 bg-amber-50 border-amber-200 capitalize"}>
+                          {doc.status?.replace('_', ' ') || 'pending'}
+                        </Badge>
+                        <span className="text-[10px] uppercase bg-secondary px-1.5 py-0.5 rounded text-muted-foreground shrink-0 hidden sm:block">{doc.type.replace('_', ' ')}</span>
+                        {doc.status !== 'verified' && (
+                          <Button size="sm" variant="outline" className="h-6 text-xs px-2" onClick={() => handleVerifyDocument(doc.id)}>
+                            Verify
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
+
+      {/* ═══════════ Assign Surveyor Dialog ═══════════ */}
+      <Dialog open={!!assignPropId} onOpenChange={(open) => !open && setAssignPropId(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign Surveyor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Select Surveyor</Label>
+              <Select value={selectedSurveyor} onValueChange={setSelectedSurveyor}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a surveyor..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {surveyors.length === 0 ? (
+                    <SelectItem value="none" disabled>No surveyors available</SelectItem>
+                  ) : (
+                    surveyors.map(s => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.firstName || s.lastName ? `${s.firstName} ${s.lastName}` : s.email}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAssignPropId(null)}>Cancel</Button>
+            <Button onClick={handleAssignSurveyor} disabled={!selectedSurveyor || assigningLoading}>
+              {assigningLoading ? 'Assigning...' : 'Assign'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════ Reject Reason Dialog ═══════════ */}
+      <Dialog open={rejectReasonDialog} onOpenChange={setRejectReasonDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject Property</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Rejection Reason *</Label>
+              <Textarea 
+                placeholder="Explain why this property is being rejected..." 
+                value={rejectReasonText} 
+                onChange={(e) => setRejectReasonText(e.target.value)} 
+                className="resize-none"
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectReasonDialog(false)}>Cancel</Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => handleStatusUpdate('rejected', false, rejectReasonText)} 
+              disabled={!rejectReasonText.trim()}
+            >
+              Confirm Rejection
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

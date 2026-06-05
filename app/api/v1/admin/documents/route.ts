@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       where.status = status;
     }
     if (type !== 'all') {
-      where.documentType = type;
+      where.type = type;
     }
     if (search) {
       where.OR = [
@@ -38,7 +38,14 @@ export async function GET(req: NextRequest) {
       take: 50
     });
 
-    return NextResponse.json({ success: true, data: documents });
+    // Normalize field names for frontend (url → fileUrl, type → documentType)
+    const normalized = documents.map((d: any) => ({
+      ...d,
+      fileUrl: d.url,
+      documentType: d.type,
+    }));
+
+    return NextResponse.json({ success: true, data: normalized });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

@@ -8,6 +8,10 @@ import { Menu, X, ChevronDown, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { toast } from "sonner"
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -30,7 +34,39 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [callbackOpen, setCallbackOpen] = useState(false)
+  const [callbackLoading, setCallbackLoading] = useState(false)
   const { user, isAuthenticated, logout } = useAuth()
+
+  const handleCallbackSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setCallbackLoading(true)
+    const formData = new FormData(e.currentTarget)
+    try {
+      const res = await fetch('/api/v1/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.get('name'),
+          phone: formData.get('phone'),
+          email: formData.get('email'),
+          message: formData.get('message'),
+          type: 'Callback'
+        })
+      })
+      const json = await res.json()
+      if (res.ok && json.success) {
+        toast.success("Request sent successfully! We will call you back soon.")
+        setCallbackOpen(false)
+      } else {
+        toast.error(json.message || "Failed to submit request")
+      }
+    } catch (err) {
+      toast.error("An error occurred")
+    } finally {
+      setCallbackLoading(false)
+    }
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
@@ -100,6 +136,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* Request Call Back Button */}
+          <Button variant="outline" size="sm" onClick={() => setCallbackOpen(true)} className="hidden md:flex border-primary text-primary hover:bg-primary/5 transition-transform duration-200 hover:scale-[1.03]">
+            Request Call Back
+          </Button>
+
           {/* Add Property Button - visible on desktop */}
           <Link href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"} className="hidden lg:block">
             <Button variant="default" size="sm" className="transition-transform duration-200 hover:scale-[1.03] gap-1">
@@ -144,6 +185,10 @@ export function SiteHeader() {
         )}
       >
         <nav className="flex flex-col gap-1 bg-card px-4 pt-4">
+          <Button size="sm" variant="outline" className="w-full mb-2 border-primary text-primary" onClick={() => { setCallbackOpen(true); setMobileOpen(false); }}>
+            Request Call Back
+          </Button>
+          
           <Link
             href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"}
             className="mb-2"
@@ -219,6 +264,43 @@ export function SiteHeader() {
           </div>
         </nav>
       </div>
+
+      <Dialog open={callbackOpen} onOpenChange={setCallbackOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Request a Call Back</DialogTitle>
+            <DialogDescription>
+              Leave your details and our team will get back to you shortly.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCallbackSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name *</Label>
+              <Input id="name" name="name" required placeholder="John Doe" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number *</Label>
+              <Input id="phone" name="phone" required placeholder="+91 9876543210" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address (Optional)</Label>
+              <Input id="email" name="email" type="email" placeholder="john@example.com" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="message">Message / Interest (Optional)</Label>
+              <textarea 
+                id="message" 
+                name="message" 
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" 
+                placeholder="I am looking to buy a property..."
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={callbackLoading}>
+              {callbackLoading ? "Submitting..." : "Submit Request"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

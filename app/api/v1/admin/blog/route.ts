@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
   try {
     const posts = await db.blogPost.findMany({
       orderBy: { date: 'desc' },
+      include: { author: { select: { id: true, firstName: true, lastName: true, email: true } } },
     });
     return NextResponse.json({ success: true, data: posts });
   } catch (error: any) {
@@ -22,15 +23,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { title, slug, excerpt, content, category, author, imageUrl, date } = body;
+    const { title, slug, excerpt, content, category, imageUrl, date } = body;
+    if (!title || !slug || !excerpt || !category) {
+      return NextResponse.json({ success: false, error: 'Title, slug, excerpt and category are required' }, { status: 400 });
+    }
     const post = await db.blogPost.create({
       data: { 
-        title, slug, excerpt, content, category, author, imageUrl, 
-        date: date ? new Date(date) : new Date() 
+        title, slug, excerpt, content: content || '', category, imageUrl: imageUrl || null,
+        authorId: auth.user.userId,
+        date: date ? new Date(date) : new Date(),
       },
+      include: { author: { select: { id: true, firstName: true, lastName: true, email: true } } },
     });
     return NextResponse.json({ success: true, data: post });
   } catch (error: any) {
+    if (error.code === 'P2002') {
+      return NextResponse.json({ success: false, error: 'A post with this slug already exists' }, { status: 409 });
+    }
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }

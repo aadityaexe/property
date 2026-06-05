@@ -64,6 +64,13 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    if (body.propertyId && body.propertyId.trim() !== '') {
+      await db.property.update({
+        where: { id: body.propertyId },
+        data: { status: 'surveyor_assigned' }
+      });
+    }
+
     return NextResponse.json({ success: true, data: survey });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
