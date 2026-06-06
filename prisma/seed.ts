@@ -186,7 +186,6 @@ async function main() {
           category: blog.category,
           authorId: adminUser.id,
           date: new Date(Date.now() - i * 86400000 * 5),
-          published: true,
         }
       })
     } catch(e) {}

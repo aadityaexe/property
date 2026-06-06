@@ -71,6 +71,7 @@ interface DashboardStats {
   userRoleData?: any[];
   propertyTypeData?: any[];
   growthData?: any[];
+  pendingPropertiesList?: any[];
 }
 
 interface AdminUser {
@@ -93,6 +94,7 @@ interface AdminProperty {
   price: number;
   status: string;
   listingType: string;
+  purpose: string;
   beds: number;
   baths: number;
   area: number;

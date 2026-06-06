@@ -301,7 +301,6 @@ export default function EditListingPage() {
                 </SelectContent>
               </Select>
             </div>
-            </div>
 
             <ImageUpload
               value={imageUrl}
