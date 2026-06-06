@@ -19,9 +19,10 @@ export async function GET(req: NextRequest) {
     pendingTours,
     allUsers,
     allProperties,
+    pendingPropertiesList,
   ] = await Promise.all([
     db.user.count(),
-    db.property.count({ where: { status: 'active' } }),
+    db.property.count({ where: { status: 'approved' } }),
     db.property.count({ where: { status: 'pending' } }),
     db.document.count(),
     db.document.count({ where: { status: 'pending' } }),
@@ -32,6 +33,12 @@ export async function GET(req: NextRequest) {
     db.tourBooking.count({ where: { status: 'pending' } }),
     db.user.findMany({ select: { role: true, createdAt: true } }),
     db.property.findMany({ select: { listingType: true, createdAt: true } }),
+    db.property.findMany({ 
+      where: { status: 'pending' }, 
+      take: 5, 
+      orderBy: { createdAt: 'desc' },
+      include: { owner: true, surveyTasks: true, documents: true }
+    }),
   ]);
 
   const pendingCommissions = commissions
@@ -111,6 +118,7 @@ export async function GET(req: NextRequest) {
       userRoleData,
       propertyTypeData,
       growthData,
+      pendingPropertiesList,
     },
   });
 }

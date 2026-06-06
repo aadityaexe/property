@@ -48,6 +48,7 @@ export default function EditListingPage() {
   const [baths, setBaths] = useState('');
   const [area, setArea] = useState('');
   const [listingType, setListingType] = useState('apartment');
+  const [purpose, setPurpose] = useState('sale');
   const [status, setStatus] = useState('active');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -69,7 +70,8 @@ export default function EditListingPage() {
           setBeds(listing.beds ? listing.beds.toString() : '');
           setBaths(listing.baths ? listing.baths.toString() : '');
           setArea(listing.area ? listing.area.toString() : '');
-          setListingType(listing.listingType || 'residential');
+          setListingType(listing.listingType || 'apartment');
+          setPurpose(listing.purpose || 'sale');
           setStatus(listing.status || 'active');
           setDescription(listing.description || '');
           setImageUrl(listing.imageUrl || '');
@@ -135,6 +137,7 @@ export default function EditListingPage() {
           baths: parseInt(baths, 10) || 0,
           area: parseFloat(area) || 0,
           listingType,
+          purpose,
           status,
           description,
           features,
@@ -270,19 +273,34 @@ export default function EditListingPage() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="status">Status *</Label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger id="status">
+                <Label htmlFor="purpose">Purpose *</Label>
+                <Select value={purpose} onValueChange={setPurpose}>
+                  <SelectTrigger id="purpose">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="sold">Sold</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="sale">Sale</SelectItem>
+                    <SelectItem value="rent">Rent</SelectItem>
+                    <SelectItem value="lease">Lease</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="status">Status *</Label>
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger id="status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="sold">Sold</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             </div>
 
             <ImageUpload

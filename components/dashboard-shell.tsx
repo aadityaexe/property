@@ -141,10 +141,9 @@ function getNavGroups(role: string): NavGroup[] {
           ],
         },
         {
-          label: "Tasks & Earnings",
+          label: "Tasks",
           items: [
             { label: "My Tasks", href: "/dashboard/surveyor?tab=tasks", icon: ClipboardList },
-            { label: "Earnings", href: "/dashboard/surveyor?tab=earnings", icon: BadgeIndianRupee },
             { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
@@ -368,10 +367,10 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
         <SidebarHeader className="border-b border-sidebar-border p-4">
           <Link href="/" className="flex items-center gap-2.5 group/logo">
             <div className="flex h-9 w-9 overflow-hidden items-center justify-center rounded-lg border border-primary/20 bg-background shadow-[0_0_10px_rgba(26,122,79,0.1)] group-hover/logo:border-primary/40 transition-all duration-300">
-              <Image src={logo} alt="Raj Real Estate Logo" width={36} height={36} className="object-cover" />
+              <Image src={logo} alt="Bharat Bhoomi Logo" width={36} height={36} className="object-cover" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[11px] font-black uppercase tracking-wider text-sidebar-foreground leading-none">Raj Real Estate</span>
+              <span className="text-[11px] font-black uppercase tracking-wider text-sidebar-foreground leading-none">Bharat Bhoomi</span>
               <span className="text-[8px] text-primary font-semibold tracking-widest uppercase mt-1 flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> Verified Portal
               </span>

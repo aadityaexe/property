@@ -41,7 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 overflow-hidden items-center justify-center rounded-xl bg-primary/10">
-            <Image src={logo} alt="Raj Real Estate Logo" width={56} height={56} className="object-cover" />
+            <Image src={logo} alt="Bharat Bhoomi Logo" width={56} height={56} className="object-cover" />
           </div>
           <h1 className="text-xl font-bold text-foreground">Authentication Required</h1>
           <p className="mt-2 text-sm text-muted-foreground">Please sign in to access your dashboard</p>

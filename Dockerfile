@@ -19,7 +19,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # IMPORTANT: Build-time env vars only — NO secrets here.
 # NEXT_PUBLIC_ variables are safe to include (they are public by design).
-# Example: ENV NEXT_PUBLIC_APP_NAME="Raj Real Estate Solutions"
+# Example: ENV NEXT_PUBLIC_APP_NAME="Bharat Bhoomi Solutions"
 # Build the Next.js production bundle
 RUN npm run build
 # ─── Stage 3: Minimal production runner

@@ -35,27 +35,34 @@ export async function PUT(
   }
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, description, status, features, imageUrl } =
+  const { title, location, price, beds, baths, area, listingType, purpose, description, status, features, imageUrl, imageUrls } =
     body;
 
-  const updated = await db.property.update({
-    where: { id },
-    data: {
-      title,
-      location,
-      price: price !== undefined ? parseFloat(price) : undefined,
-      beds: beds !== undefined ? parseInt(beds) : undefined,
-      baths: baths !== undefined ? parseInt(baths) : undefined,
-      area: area !== undefined ? parseFloat(area) : undefined,
-      listingType,
-      description,
-      status,
-      features: features ? JSON.stringify(features) : undefined,
-      imageUrl: imageUrl !== undefined ? imageUrl : undefined,
-    },
-  });
+  try {
+    const data: any = {};
+    if (title) data.title = title;
+    if (location) data.location = location;
+    if (price !== undefined) data.price = parseFloat(price);
+    if (beds !== undefined) data.beds = parseInt(beds);
+    if (baths !== undefined) data.baths = parseInt(baths);
+    if (area !== undefined) data.area = parseFloat(area);
+    if (listingType) data.listingType = listingType;
+    if (purpose) data.purpose = purpose;
+    if (description !== undefined) data.description = description;
+    if (status) data.status = status;
+    if (features !== undefined) data.features = features ? JSON.stringify(features) : null;
+    if (imageUrl !== undefined) data.imageUrl = imageUrl;
+    if (imageUrls !== undefined) data.imageUrls = imageUrls;
 
-  return NextResponse.json({ success: true, data: updated });
+    const updated = await db.property.update({
+      where: { id },
+      data,
+    });
+
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error) {
+    return NextResponse.json({ success: false, message: 'Failed to update listing' }, { status: 500 });
+  }
 }
 
 export async function DELETE(

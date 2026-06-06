@@ -205,7 +205,7 @@ export default function HomePage() {
       <section className="border-y border-border bg-card py-12 sm:py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <AnimatedSection className="mb-8 sm:mb-12 text-center">
-            <h2 className="text-balance text-2xl sm:text-3xl font-bold text-foreground">Why Trust Raj Real Estate?</h2>
+            <h2 className="text-balance text-2xl sm:text-3xl font-bold text-foreground">Why Trust Bharat Bhoomi?</h2>
           </AnimatedSection>
 
           <StaggerChildren className="grid gap-4 sm:gap-8 sm:grid-cols-2" variant="fade-up" staggerMs={200}>
@@ -360,7 +360,7 @@ export default function HomePage() {
               </div>
               <p className="text-sm font-medium text-foreground">No reviews yet</p>
               <p className="mt-1 text-xs text-muted-foreground">Be the first to share your experience!</p>
-              <Link href="/contact" className="mt-3 inline-block">
+              <Link href="/review" className="mt-3 inline-block">
                 <Button variant="outline" size="sm">Leave a Review</Button>
               </Link>
             </div>
@@ -406,7 +406,7 @@ export default function HomePage() {
           <AnimatedSection variant="blur-in">
             <h2 className="text-balance text-2xl sm:text-3xl font-bold text-primary-foreground">Ready to Get Started?</h2>
             <p className="mx-auto mt-4 max-w-xl text-pretty text-sm sm:text-base text-primary-foreground/80">
-              Join thousands of satisfied customers who trust Raj Real Estate for their property needs.
+              Join thousands of satisfied customers who trust Bharat Bhoomi for their property needs.
             </p>
           </AnimatedSection>
 

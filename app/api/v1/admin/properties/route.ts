@@ -46,11 +46,11 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, description, features, imageUrl, ownerId } = body;
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, ownerId } = body;
 
-  if (!title || !location || !price || !listingType) {
+  if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(
-      { success: false, message: 'title, location, price and listingType are required' },
+      { success: false, message: 'title, location, price, listingType, and purpose are required' },
       { status: 400 }
     );
   }
@@ -65,10 +65,11 @@ export async function POST(req: NextRequest) {
       baths: parseInt(baths) || 0,
       area: parseFloat(area) || 0,
       listingType,
+      purpose,
       description: description || '',
       features: features ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl || undefined,
-      status: 'active', // Admin-created properties are instantly active
+      status: 'approved', // Admin-created properties are instantly approved
     },
     include: {
       owner: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -88,10 +89,10 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, status, title, location, price, beds, baths, area, listingType, description, imageUrl, ownerId } = body;
+  const { id, status, title, location, price, beds, baths, area, listingType, purpose, description, imageUrl, ownerId } = body;
 
   if (!id) {
-    return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
+    return NextResponse.json({ success: false, message: 'Property ID is required' }, { status: 400 });
   }
 
   const data: Record<string, unknown> = {};
@@ -103,6 +104,7 @@ export async function PUT(
   if (baths !== undefined) data.baths = parseInt(baths);
   if (area !== undefined) data.area = parseFloat(area);
   if (listingType !== undefined) data.listingType = listingType;
+  if (purpose !== undefined) data.purpose = purpose;
   if (description !== undefined) data.description = description;
   if (imageUrl !== undefined) data.imageUrl = imageUrl;
   if (ownerId !== undefined) data.ownerId = ownerId;

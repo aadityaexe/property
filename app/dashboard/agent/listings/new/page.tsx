@@ -44,6 +44,7 @@ export default function NewListingPage() {
   const [baths, setBaths] = useState('');
   const [area, setArea] = useState('');
   const [listingType, setListingType] = useState('apartment');
+  const [purpose, setPurpose] = useState('sale');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   
@@ -80,6 +81,7 @@ export default function NewListingPage() {
           baths: parseInt(baths, 10) || 0,
           area: parseFloat(area) || 0,
           listingType,
+          purpose,
           description,
           features,
           imageUrl,
@@ -198,6 +200,20 @@ export default function NewListingPage() {
                   <SelectItem value="land">Land</SelectItem>
                   <SelectItem value="commercial">Commercial</SelectItem>
                   <SelectItem value="duplex">Duplex</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="purpose">Purpose *</Label>
+              <Select value={purpose} onValueChange={setPurpose}>
+                <SelectTrigger id="purpose">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sale">Sale</SelectItem>
+                  <SelectItem value="rent">Rent</SelectItem>
+                  <SelectItem value="lease">Lease</SelectItem>
                 </SelectContent>
               </Select>
             </div>

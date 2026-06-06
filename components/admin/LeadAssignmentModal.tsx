@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -136,7 +136,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
       <DialogContent className="w-[95vw] sm:w-full sm:max-w-[425px] max-h-[90vh] overflow-y-auto" aria-describedby="dialog-description">
         <DialogHeader>
           <DialogTitle>Assign Lead to Agent</DialogTitle>
-          <div className="sr-only" id="dialog-description">Assign a lead to a specific agent</div>
+          <DialogDescription className="sr-only">Assign a lead to a specific agent</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           
@@ -264,7 +264,7 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={loading || !inquiryId || !agentId}>
+          <Button onClick={handleSubmit} disabled={loading || !inquiryId.match(/^[0-9a-fA-F]{24}$/) || !agentId.match(/^[0-9a-fA-F]{24}$/)}>
             {loading ? 'Assigning...' : 'Assign Lead'}
           </Button>
         </DialogFooter>

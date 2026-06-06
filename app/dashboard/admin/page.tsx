@@ -113,21 +113,14 @@ interface AdminProperty {
 
 const ROLES = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
 const STATUSES = ['active', 'suspended', 'banned'];
-const PROP_STATUSES = ['active', 'pending', 'sold', 'draft'];
+const PROP_STATUSES = ['pending', 'surveyor_assigned', 'admin_review', 'approved', 'rejected', 'sold', 'draft'];
 const LISTING_TYPES = ['villa', 'apartment', 'land', 'commercial', 'duplex'];
+const PURPOSE_TYPES = ['sale', 'rent', 'lease'];
 const PAGE_SIZE = 15;
 
 const EMPTY_PROP_FORM = {
-  title: '',
-  location: '',
-  price: '',
-  beds: '',
-  baths: '',
-  area: '',
-  listingType: 'apartment',
-  description: '',
-  imageUrl: '',
-  ownerId: '',
+  title: '', location: '', price: '', listingType: 'apartment', purpose: 'sale',
+  area: '', beds: '', baths: '', description: '', imageUrl: '', ownerId: '',
 };
 
 /* ─── Helpers ─── */
@@ -171,9 +164,14 @@ function roleCls(role: string): string {
 function statusCls(status: string): string {
   const m: Record<string, string> = {
     active: 'bg-green-100 text-green-700',
+    approved: 'bg-green-100 text-green-700',
     pending: 'bg-yellow-100 text-yellow-700',
+    pending_verification: 'bg-yellow-100 text-yellow-700',
+    surveyor_assigned: 'bg-blue-100 text-blue-700',
+    admin_review: 'bg-fuchsia-100 text-fuchsia-700',
     suspended: 'bg-red-100 text-red-700',
     banned: 'bg-red-200 text-red-800',
+    rejected: 'bg-red-100 text-red-700',
     flagged: 'bg-orange-100 text-orange-700',
     sold: 'bg-blue-100 text-blue-700',
     draft: 'bg-gray-100 text-gray-600',
@@ -392,7 +390,7 @@ function AdminDashboardContent() {
   }, [activeTab, loadUsers]);
 
   useEffect(() => {
-    if (activeTab === 'properties') loadProperties();
+    if (activeTab === 'properties' || activeTab === 'overview') loadProperties();
   }, [activeTab, loadProperties]);
 
   useEffect(() => {
@@ -575,6 +573,7 @@ function AdminDashboardContent() {
       baths: String(p.baths),
       area: String(p.area),
       listingType: p.listingType,
+      purpose: p.purpose,
       description: p.description || '',
       imageUrl: p.imageUrl || '',
       ownerId: p.owner.id,
@@ -759,6 +758,17 @@ function AdminDashboardContent() {
               </SelectContent>
             </Select>
           </div>
+          <div className="flex flex-col gap-2">
+            <Label>Purpose *</Label>
+            <Select value={form.purpose} onValueChange={(v) => setForm({ ...form, purpose: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PURPOSE_TYPES.map((t) => (
+                  <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           {showOwner && (
             <div className="flex flex-col gap-2">
               <Label>Owner ID (optional)</Label>
@@ -874,7 +884,7 @@ function AdminDashboardContent() {
                 </Button>
               </CardHeader>
               <CardContent className="max-h-64 min-h-[160px] overflow-y-auto">
-                {properties.filter(p => p.status === 'pending').length === 0 ? (
+                {!stats?.pendingPropertiesList || stats.pendingPropertiesList.length === 0 ? (
                   <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-muted-foreground py-6">
                     <CheckCircle className="h-8 w-8 text-emerald-500 mb-2" />
                     <p className="text-sm font-medium">All clear!</p>
@@ -882,7 +892,7 @@ function AdminDashboardContent() {
                   </div>
                 ) : (
                   <div className="space-y-3.5 pr-1">
-                    {properties.filter(p => p.status === 'pending').slice(0, 3).map((p) => (
+                    {stats.pendingPropertiesList.map((p: any) => (
                       <div key={p.id} className="flex items-center justify-between border border-border bg-secondary/15 rounded-xl p-3 hover:bg-secondary/35 transition-colors duration-200">
                         <div className="min-w-0">
                           <p className="font-semibold text-xs text-foreground truncate">{p.title}</p>
@@ -1258,13 +1268,13 @@ function AdminDashboardContent() {
                         <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>
                           <FileText className="mr-2 h-3.5 w-3.5" /> View Details
                         </DropdownMenuItem>
-                        {p.status === 'active' && (
+                        {p.status === 'approved' && (
                           <DropdownMenuItem className="text-orange-600" onClick={() => handlePropertyStatus(p.id, 'draft')}>
                             <XCircle className="mr-2 h-3.5 w-3.5" /> Deactivate
                           </DropdownMenuItem>
                         )}
                         {p.status === 'draft' && (
-                          <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'active')}>
+                          <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'approved')}>
                             <CheckCircle className="mr-2 h-3.5 w-3.5" /> Activate
                           </DropdownMenuItem>
                         )}
@@ -1366,9 +1376,9 @@ function AdminDashboardContent() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5">
-                          {p.listingType}
-                        </Badge>
+                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs capitalize">
+                          {p.listingType} - {p.purpose || 'sale'}
+                        </span>
                       </TableCell>
                       <TableCell className="font-bold text-sm text-foreground">{formatINR(p.price)}</TableCell>
                       <TableCell>
@@ -1396,13 +1406,13 @@ function AdminDashboardContent() {
                             <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>
                               <FileText className="mr-2 h-3.5 w-3.5" /> View Details
                             </DropdownMenuItem>
-                            {p.status === 'active' && (
+                            {p.status === 'approved' && (
                               <DropdownMenuItem className="text-orange-600" onClick={() => handlePropertyStatus(p.id, 'draft')}>
                                 <XCircle className="mr-2 h-3.5 w-3.5" /> Deactivate
                               </DropdownMenuItem>
                             )}
                             {p.status === 'draft' && (
-                              <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'active')}>
+                              <DropdownMenuItem className="text-green-600" onClick={() => handlePropertyStatus(p.id, 'approved')}>
                                 <CheckCircle className="mr-2 h-3.5 w-3.5" /> Activate
                               </DropdownMenuItem>
                             )}

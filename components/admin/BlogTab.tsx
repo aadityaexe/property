@@ -10,6 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { MoreHorizontal, Edit, Trash2, Plus, RefreshCw } from "lucide-react"
+import dynamic from 'next/dynamic'
+import 'react-quill/dist/quill.snow.css'
+
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
 export function BlogTab() {
   const [posts, setPosts] = useState<any[]>([])
@@ -184,7 +188,14 @@ export function BlogTab() {
             </div>
             <div className="space-y-2">
               <Label>Content</Label>
-              <Textarea value={form.content} onChange={e => setForm({...form, content: e.target.value})} rows={5} />
+              <div className="bg-background rounded-md border">
+                <ReactQuill 
+                  theme="snow" 
+                  value={form.content} 
+                  onChange={content => setForm({...form, content})} 
+                  className="h-64 mb-12"
+                />
+              </div>
             </div>
             <Button type="submit" className="w-full">Save Post</Button>
           </form>

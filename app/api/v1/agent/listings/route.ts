@@ -59,9 +59,11 @@ export async function POST(req: NextRequest) {
   let baths = 0;
   let area = 0;
   let listingType = '';
+  let purpose = 'sale';
   let description = '';
   let features: string[] = [];
   let imageUrl = '';
+  let imageUrls: string[] = [];
 
   const contentType = req.headers.get('content-type') || '';
   try {
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest) {
       baths = parseInt((formData.get('baths') as string) || '0', 10);
       area = parseFloat((formData.get('area') as string) || '0');
       listingType = (formData.get('listingType') as string) || '';
+      purpose = (formData.get('purpose') as string) || 'sale';
       description = (formData.get('description') as string) || '';
       
       const rawFeatures = formData.get('features') as string;
@@ -90,17 +93,19 @@ export async function POST(req: NextRequest) {
       baths = parseInt(body.baths || '0', 10);
       area = parseFloat(body.area || '0');
       listingType = body.listingType || '';
+      purpose = body.purpose || 'sale';
       description = body.description || '';
       features = body.features || [];
       imageUrl = body.imageUrl || '';
+      imageUrls = body.imageUrls || [];
     }
   } catch (error) {
     return NextResponse.json({ success: false, message: 'Invalid request data' }, { status: 400 });
   }
 
-  if (!title || !location || !price || !listingType) {
+  if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(
-      { success: false, message: 'title, location, price and listingType are required' },
+      { success: false, message: 'title, location, price, listingType, and purpose are required' },
       { status: 400 }
     );
   }
@@ -115,6 +120,7 @@ export async function POST(req: NextRequest) {
       baths,
       area,
       listingType,
+      purpose,
       description,
       features: features.length > 0 ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl || undefined,

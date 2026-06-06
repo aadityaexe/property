@@ -32,11 +32,11 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, description, features, imageUrl, imageUrls } = body;
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, imageUrls } = body;
 
-  if (!title || !location || !price || !listingType) {
+  if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(
-      { success: false, message: 'title, location, price and listingType are required' },
+      { success: false, message: 'title, location, price, listingType, and purpose are required' },
       { status: 400 }
     );
   }
@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
       baths: parseInt(baths) || 0,
       area: parseFloat(area) || 0,
       listingType,
+      purpose,
       description,
       features: features ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl ?? undefined,

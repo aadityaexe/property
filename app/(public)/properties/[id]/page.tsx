@@ -36,7 +36,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
         type: dbProp.listingType,
         bedrooms: dbProp.beds,
         bathrooms: dbProp.baths,
-        seller: dbProp.owner ? `${dbProp.owner.firstName || ''} ${dbProp.owner.lastName || ''}`.trim() || 'Raj Real Estate' : 'Raj Real Estate',
+        seller: dbProp.owner ? `${dbProp.owner.firstName || ''} ${dbProp.owner.lastName || ''}`.trim() || 'Bharat Bhoomi' : 'Bharat Bhoomi',
         listedDate: dbProp.createdAt.toLocaleDateString(),
         area: `${dbProp.area} sq ft`,
       }

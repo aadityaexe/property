@@ -8,14 +8,17 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatINR } from "@/lib/utils"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 const propertyTypes = ["All", "Villa", "Apartment", "Land", "Commercial", "Duplex"]
+const purposes = ["All", "Sell", "Rent", "Lease"]
 
 export default function PropertiesPage() {
   const [search, setSearch] = useState("")
-  const [typeFilter, setTypeFilter] = useState("All")
+  const [type, setType] = useState("All")
+  const [purpose, setPurpose] = useState("All")
   const [minPrice, setMinPrice] = useState("")
   const [maxPrice, setMaxPrice] = useState("")
   const [beds, setBeds] = useState("")
@@ -29,14 +32,16 @@ export default function PropertiesPage() {
     async function fetchProperties() {
       setLoading(true)
       try {
-        const typeQuery = typeFilter !== "All" ? `&type=${typeFilter.toLowerCase()}` : ""
-        const searchQuery = search ? `&search=${search}` : ""
-        const minPriceQuery = minPrice ? `&minPrice=${minPrice}` : ""
-        const maxPriceQuery = maxPrice ? `&maxPrice=${maxPrice}` : ""
-        const bedsQuery = beds ? `&beds=${beds}` : ""
-        const bathsQuery = baths ? `&baths=${baths}` : ""
-        // Fetch up to 50 items for the frontend filtering
-        const res = await fetch(`/api/v1/properties?pageSize=50${typeQuery}${searchQuery}${minPriceQuery}${maxPriceQuery}${bedsQuery}${bathsQuery}`)
+        let url = `/api/v1/properties?pageSize=50`
+        if (type !== "All") url += `&type=${type.toLowerCase()}`
+        if (purpose !== "All") url += `&purpose=${purpose.toLowerCase()}`
+        if (search) url += `&search=${encodeURIComponent(search)}`
+        if (minPrice) url += `&minPrice=${minPrice}`
+        if (maxPrice) url += `&maxPrice=${maxPrice}`
+        if (beds) url += `&beds=${beds}`
+        if (baths) url += `&baths=${baths}`
+
+        const res = await fetch(url)
         if (res.ok) {
           const json = await res.json()
           setFiltered(json.data || [])
@@ -50,11 +55,11 @@ export default function PropertiesPage() {
     
     const timeoutId = setTimeout(fetchProperties, 300)
     return () => clearTimeout(timeoutId)
-  }, [search, typeFilter, minPrice, maxPrice, beds, baths])
+  }, [search, type, purpose, minPrice, maxPrice, beds, baths])
 
   // Track Searches for CRM Lead Intelligence
   useEffect(() => {
-    if (!search && typeFilter === "All" && !minPrice && !maxPrice && !beds && !baths) return
+    if (!search && type === "All" && purpose === "All" && !minPrice && !maxPrice && !beds && !baths) return
     
     const trackSearch = async () => {
       try {
@@ -69,7 +74,7 @@ export default function PropertiesPage() {
           },
           body: JSON.stringify({
             action: "searched",
-            details: { search, typeFilter, minPrice, maxPrice, beds, baths }
+            details: { search, type, purpose, minPrice, maxPrice, beds, baths }
           })
         })
       } catch (e) {
@@ -79,7 +84,7 @@ export default function PropertiesPage() {
 
     const trackerTimeout = setTimeout(trackSearch, 1500) // 1.5s debounce for tracking to avoid spam
     return () => clearTimeout(trackerTimeout)
-  }, [search, typeFilter, minPrice, maxPrice, beds, baths])
+  }, [search, type, purpose, minPrice, maxPrice, beds, baths])
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
@@ -93,37 +98,42 @@ export default function PropertiesPage() {
       {/* Filters */}
       <AnimatedSection variant="fade-up" delay={100} duration={400}>
         <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 transition-colors focus-within:border-primary">
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-            <input
-              type="text"
-              placeholder="Search by name or location..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mb-1">
-            <SlidersHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
-            {propertyTypes.map((t) => (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 transition-colors focus-within:border-primary">
+              <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+              <input
+                type="text"
+                placeholder="Search by name or location..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Select value={type} onValueChange={setType}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {propertyTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={purpose} onValueChange={setPurpose}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Purpose" />
+                </SelectTrigger>
+                <SelectContent>
+                  {purposes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                </SelectContent>
+              </Select>
               <Button
-                key={t}
-                variant={typeFilter === t ? "default" : "outline"}
-                size="sm"
-                onClick={() => setTypeFilter(t)}
-                className="transition-all duration-200 shrink-0 text-xs hover:scale-[1.03] active:scale-[0.97]"
+                variant="outline"
+                size="icon"
+                onClick={() => setShowAdvanced(!showAdvanced)}
               >
-                {t}
+                <SlidersHorizontal className="h-4 w-4" />
               </Button>
-            ))}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="ml-auto shrink-0 gap-1 text-xs text-muted-foreground whitespace-nowrap"
-            >
-              Filters {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-            </Button>
+            </div>
           </div>
         </div>
 
@@ -151,7 +161,7 @@ export default function PropertiesPage() {
 
       {/* Results */}
       <StaggerChildren
-        key={`${search}-${typeFilter}`}
+        key={`${search}-${type}-${purpose}`}
         className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
         variant="fade-up"
         staggerMs={80}
@@ -172,7 +182,10 @@ export default function PropertiesPage() {
                     <CheckCircle className="h-3 w-3" /> Verified
                   </Badge>
                 )}
-                <Badge variant="secondary" className="absolute right-3 top-3">{p.listingType}</Badge>
+                <div className="absolute right-3 top-3 flex flex-col gap-1 items-end">
+                  <Badge variant="secondary" className="bg-primary/10 text-primary font-semibold capitalize px-2">{p.listingType}</Badge>
+                  {p.purpose && <Badge variant="outline" className="bg-background/80 backdrop-blur-sm capitalize px-2">For {p.purpose}</Badge>}
+                </div>
               </div>
               <CardContent className="p-4">
                 <div className="flex items-center gap-1 text-xs text-muted-foreground">

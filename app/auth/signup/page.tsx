@@ -65,7 +65,7 @@ export default function SignupPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-foreground">Create your account</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Get started with Raj Real Estate solutions</p>
+      <p className="mt-1 text-sm text-muted-foreground">Get started with Bharat Bhoomi solutions</p>
 
       <form className="mt-6 flex flex-col gap-4" onSubmit={handleSignup}>
         {error && <div className="text-sm font-medium text-destructive">{error}</div>}

@@ -15,7 +15,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
       <AnimatedSection variant="blur-in" className="mx-auto max-w-3xl text-center">
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground lg:text-4xl">About Raj Real Estate Solutions</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground lg:text-4xl">About Bharat Bhoomi Solutions</h1>
         <p className="mt-4 text-base sm:text-lg leading-relaxed text-muted-foreground">
           {"We are India's 1st Verified Property Ecosystem, building trust in real estate through technology, on-ground verification, and legal expertise."}
         </p>

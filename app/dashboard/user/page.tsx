@@ -32,9 +32,10 @@ import { AnimatedSection, StaggerChildren } from "@/components/animated"
 // navItems removed — DashboardShell auto-generates role-based nav
 
 const LISTING_TYPES = ["villa", "apartment", "land", "commercial", "duplex"]
+const PURPOSE_TYPES = ["sale", "rent", "lease"]
 
 const EMPTY_FORM = {
-  title: "", location: "", price: "", listingType: "apartment",
+  title: "", location: "", price: "", listingType: "apartment", purpose: "sale",
   area: "", beds: "", baths: "", imageUrl: "", imageUrls: [] as string[], description: "",
 }
 
@@ -66,6 +67,7 @@ function formatINR(amount: number) {
 const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
   draft:                     { bg: "bg-gray-100",  text: "text-gray-500",   dot: "bg-gray-400" },
   submitted:                 { bg: "bg-blue-50",   text: "text-blue-700",   dot: "bg-blue-400" },
+  pending:                   { bg: "bg-amber-50",  text: "text-amber-700",  dot: "bg-amber-400" },
   pending_verification:      { bg: "bg-amber-50",  text: "text-amber-700",  dot: "bg-amber-400" },
   surveyor_assigned:         { bg: "bg-indigo-50", text: "text-indigo-700", dot: "bg-indigo-400" },
   verification_in_progress:  { bg: "bg-indigo-50", text: "text-indigo-700", dot: "bg-indigo-400" },
@@ -172,14 +174,25 @@ function PropertyFields({ f, setF }: { f: typeof EMPTY_FORM; setF: (v: typeof EM
             onChange={(e) => setF({ ...f, area: e.target.value })} />
         </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label>Listing Type *</Label>
-        <Select value={f.listingType} onValueChange={(v) => setF({ ...f, listingType: v })}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {LISTING_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label>Listing Type *</Label>
+          <Select value={f.listingType} onValueChange={(v) => setF({ ...f, listingType: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {LISTING_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label>Purpose *</Label>
+          <Select value={f.purpose} onValueChange={(v) => setF({ ...f, purpose: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PURPOSE_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <ImageUpload value={f.imageUrl} onChange={(url) => setF({ ...f, imageUrl: url })}
         folder="properties" label="Main Property Image" />
@@ -187,7 +200,7 @@ function PropertyFields({ f, setF }: { f: typeof EMPTY_FORM; setF: (v: typeof EM
         <Label>Additional Images (Max 5)</Label>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {f.imageUrls.map((url, idx) => (
-            <ImageUpload key={idx} value={url} folder="properties" label={`Image ${idx + 1}`}
+            <ImageUpload key={idx} value={url} folder="properties" compact
               onChange={(newUrl) => {
                 const arr = [...f.imageUrls]
                 if (newUrl) arr[idx] = newUrl; else arr.splice(idx, 1)
@@ -195,7 +208,7 @@ function PropertyFields({ f, setF }: { f: typeof EMPTY_FORM; setF: (v: typeof EM
               }} />
           ))}
           {f.imageUrls.length < 5 && (
-            <ImageUpload value="" folder="properties" label="Add Image"
+            <ImageUpload value="" folder="properties" compact
               onChange={(url) => { if (url) setF({ ...f, imageUrls: [...f.imageUrls, url] }) }} />
           )}
         </div>
@@ -254,6 +267,7 @@ function UserDashboardContent() {
 
   // Add / Edit property
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [addForm, setAddForm] = useState({ ...EMPTY_FORM })
   const [callbackForm, setCallbackForm]   = useState({ phone: '', preferredTime: '', address: '' })
   const [saving, setSaving]               = useState(false)
   const [editProp, setEditProp]           = useState<any | null>(null)
@@ -436,6 +450,20 @@ function UserDashboardContent() {
     else toast.error("Failed to initiate chat. Please try again.")
   }
 
+  async function handleAddProperty(e: React.FormEvent) {
+    e.preventDefault(); setSaving(true)
+    const res = await apiFetch("/api/v1/user/properties", { method: "POST", body: JSON.stringify(addForm) })
+    setSaving(false)
+    if (res.success) { 
+      toast.success("Property listed successfully!"); 
+      setShowAddDialog(false); 
+      setAddForm({ ...EMPTY_FORM }); 
+      loadTabData("properties", true); 
+      loadDashboardStats(); 
+    }
+    else toast.error(res.message ?? "Failed to list property.")
+  }
+
   async function handleRequestListing(e: React.FormEvent) {
     e.preventDefault(); setSaving(true)
     const msg = `Property Listing Request.\nTime: ${callbackForm.preferredTime}\nAddress/Notes: ${callbackForm.address}`;
@@ -456,7 +484,7 @@ function UserDashboardContent() {
     setEditProp(p)
     setEditForm({
       title: p.title || "", location: p.location || "", price: String(p.price || ""),
-      listingType: p.listingType || "sale", area: String(p.area || ""),
+      listingType: p.listingType || "apartment", purpose: p.purpose || "sale", area: String(p.area || ""),
       beds: String(p.beds || ""), baths: String(p.baths || ""),
       imageUrl: p.imageUrl || "", imageUrls: p.imageUrls || [], description: p.description || "",
     })
@@ -853,7 +881,7 @@ function UserDashboardContent() {
                       <div className="flex items-center justify-between pt-1">
                         <div className="flex items-center gap-2">
                           <StatusBadge status={p.status} />
-                          <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase">{p.listingType}</span>
+                          <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase">{p.listingType} - {p.purpose}</span>
                         </div>
                         
                         {p.status === 'rejected' && p.rejectionReason && (
@@ -909,7 +937,7 @@ function UserDashboardContent() {
                           {[p.beds && `${p.beds} Beds`, p.baths && `${p.baths} Baths`, p.area && `${p.area} sqft`].filter(Boolean).join(" · ") || "—"}
                         </TableCell>
                         <TableCell>
-                          <span className="rounded-md bg-secondary px-2 py-0.5 text-xs capitalize">{p.listingType}</span>
+                          <span className="rounded-md bg-secondary px-2 py-0.5 text-xs capitalize">{p.listingType} - {p.purpose}</span>
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
@@ -1247,38 +1275,16 @@ function UserDashboardContent() {
       </Tabs>
 
       {/* Add dialog */}
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-w-md">
+      <Dialog open={showAddDialog} onOpenChange={(open) => { setShowAddDialog(open); if (!open) setAddForm({ ...EMPTY_FORM }) }}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>List Your Property</DialogTitle>
           </DialogHeader>
-          <div className="text-sm text-muted-foreground mb-2">
-            You don't need to manually list your property! Just schedule a callback, and our expert team will reach out to schedule a visit and handle the entire listing process for you.
-          </div>
-          <form onSubmit={handleRequestListing} className="space-y-4 pt-2">
-            <div className="space-y-2">
-              <Label>Your Phone Number *</Label>
-              <Input placeholder="Enter your phone number" required value={callbackForm.phone} onChange={(e) => setCallbackForm({ ...callbackForm, phone: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Preferred Time to Call</Label>
-              <Select value={callbackForm.preferredTime} onValueChange={(v) => setCallbackForm({ ...callbackForm, preferredTime: v })}>
-                <SelectTrigger><SelectValue placeholder="Select a time" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</SelectItem>
-                  <SelectItem value="Afternoon (12 PM - 4 PM)">Afternoon (12 PM - 4 PM)</SelectItem>
-                  <SelectItem value="Evening (4 PM - 7 PM)">Evening (4 PM - 7 PM)</SelectItem>
-                  <SelectItem value="Anytime">Anytime</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Property Address / Notes (Optional)</Label>
-              <Textarea placeholder="Where is your property located?" rows={3} value={callbackForm.address} onChange={(e) => setCallbackForm({ ...callbackForm, address: e.target.value })} />
-            </div>
+          <form onSubmit={handleAddProperty}>
+            <PropertyFields f={addForm} setF={setAddForm} />
             <DialogFooter className="mt-4">
               <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving}>{saving ? "Requesting…" : "Request Callback"}</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Submitting…" : "List Property"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

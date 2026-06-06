@@ -15,7 +15,7 @@ export default function CareersPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
-        <h1 className="text-3xl font-bold text-foreground">Careers at Raj Real Estate</h1>
+        <h1 className="text-3xl font-bold text-foreground">Careers at Bharat Bhoomi</h1>
         <p className="mt-3 text-lg text-muted-foreground">
           {"Join India's most innovative real estate platform and make property transactions trustworthy."}
         </p>

@@ -61,7 +61,7 @@ function SurveyorDashboardContent() {
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ["tasks", "earnings"]
+      const validTabs = ["tasks"]
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam)
       }
@@ -143,14 +143,12 @@ function SurveyorDashboardContent() {
 
   const sectionTitles: Record<string, { label: string }> = {
     'tasks':    { label: 'My Tasks' },
-    'earnings': { label: 'Earnings' },
   }
   const currentSection = sectionTitles[activeTab]
 
   const stats = [
     { label: "Active Tasks", value: dashData?.activeTasks ?? 0, icon: AlertCircle, color: "bg-blue-500/10 text-blue-600" },
     { label: "Completed", value: dashData?.completedTasks ?? 0, icon: CheckCircle, color: "bg-green-500/10 text-green-600" },
-    { label: "Total Earned", value: `₹${(dashData?.totalEarned ?? 0).toLocaleString('en-IN')}`, icon: BadgeIndianRupee, color: "bg-violet-500/10 text-violet-600" },
     { label: "Avg Rating", value: dashData?.avgRating ? `${dashData.avgRating}/5` : "N/A", icon: Star, color: "bg-amber-500/10 text-amber-600" },
   ]
 
@@ -158,7 +156,7 @@ function SurveyorDashboardContent() {
     <DashboardShell title="Surveyor Dashboard" description="Manage survey tasks and track earnings">
       {/* Stats — overview only */}
       {isOverview && (
-        <StaggerChildren className="mb-6 grid gap-4 md:grid-cols-4" variant="fade-up" staggerMs={50}>
+        <StaggerChildren className="mb-6 grid gap-4 md:grid-cols-3" variant="fade-up" staggerMs={50}>
           {stats.map((s) => {
             const Icon = s.icon
             return (
@@ -272,96 +270,6 @@ function SurveyorDashboardContent() {
               ))}
             </StaggerChildren>
           )}
-        </TabsContent>
-
-        <TabsContent value="earnings" className="animate-fade-in">
-          <div className="space-y-6">
-            {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-3">
-              {[
-                { label: "Total Earned", value: `₹${(dashData?.totalEarned ?? 0).toLocaleString('en-IN')}`, color: "bg-green-50 border-green-200 text-green-700" },
-                { label: "Pending Payout", value: `₹${(dashData?.pendingEarnings ?? 0).toLocaleString('en-IN')}`, color: "bg-yellow-50 border-yellow-200 text-yellow-700" },
-                { label: "Total Tasks", value: dashData?.totalTasks ?? 0, color: "bg-blue-50 border-blue-200 text-blue-700" },
-              ].map((e) => (
-                <Card key={e.label} className={`border ${e.color}`}>
-                  <CardContent className="p-4">
-                    {loading ? <Skeleton className="h-8 w-24" /> : <p className="text-2xl font-bold">{e.value}</p>}
-                    <p className="text-sm mt-1">{e.label}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {/* Earnings History — completed tasks */}
-            <Card className="border-0 shadow-sm">
-              <CardContent className="p-0">
-                <div className="flex items-center justify-between border-b px-4 py-3">
-                  <p className="text-sm font-semibold">Completed Task Earnings</p>
-                  <Badge variant="secondary" className="text-xs">{tasks.filter(t => t.status === 'completed').length} tasks</Badge>
-                </div>
-                {loading ? (
-                  <div className="space-y-3 p-4">{[1,2,3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
-                ) : tasks.filter(t => t.status === 'completed').length === 0 ? (
-                  <div className="py-10 text-center text-sm text-muted-foreground">No completed tasks yet.</div>
-                ) : (
-                  <div className="divide-y">
-                    {tasks.filter(t => t.status === 'completed').map((task) => (
-                      <div key={task.id} className="flex items-center justify-between px-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{task.property?.title ?? "Property Survey"}</p>
-                          <p className="text-xs text-muted-foreground">{task.property?.location ?? "—"} · {task.taskType ?? "Survey"}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-green-600">₹{(task.compensation ?? 0).toLocaleString('en-IN')}</p>
-                          {task.scheduledAt && <p className="text-xs text-muted-foreground">{new Date(task.scheduledAt).toLocaleDateString('en-IN')}</p>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Payout Request Form */}
-            {(dashData?.pendingEarnings ?? 0) > 0 && (
-              <Card className="border-0 shadow-sm">
-                <CardContent className="p-5">
-                  <p className="text-sm font-semibold mb-3">Request Payout</p>
-                  <form className="flex flex-col sm:flex-row gap-3" onSubmit={async (e) => {
-                    e.preventDefault()
-                    const form = e.target as HTMLFormElement
-                    const amountEl = form.elements.namedItem('payoutAmount') as HTMLInputElement
-                    const notesEl = form.elements.namedItem('payoutNotes') as HTMLInputElement
-                    if (!amountEl.value || Number(amountEl.value) <= 0) return
-                    try {
-                      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
-                      const res = await fetch('/api/v1/surveyor/payout', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                        body: JSON.stringify({ amount: Number(amountEl.value), notes: notesEl.value }),
-                      })
-                      const json = await res.json()
-                      if (json.success) {
-                        toast.success('Payout request submitted successfully!')
-                        form.reset()
-                        load()
-                      } else {
-                        toast.error(json.message || 'Failed to submit payout request')
-                      }
-                    } catch {
-                      toast.error('Failed to submit payout request')
-                    }
-                  }}>
-                    <input name="payoutAmount" type="number" min="1" max={dashData?.pendingEarnings ?? 0}
-                      placeholder="Amount (₹)" className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" required />
-                    <input name="payoutNotes" type="text" placeholder="Notes (optional)" className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                    <Button type="submit" size="sm">Request Payout</Button>
-                  </form>
-                  <p className="mt-2 text-xs text-muted-foreground">Available balance: ₹{(dashData?.pendingEarnings ?? 0).toLocaleString('en-IN')}</p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
         </TabsContent>
       </Tabs>
 

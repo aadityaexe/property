@@ -14,8 +14,9 @@ export async function GET(req: NextRequest) {
   const beds = parseInt(searchParams.get('beds') || '0');
   const baths = parseInt(searchParams.get('baths') || '0');
   const location = searchParams.get('location') || '';
+  const purpose = searchParams.get('purpose') || '';
 
-  const where: Record<string, unknown> = { status: 'approved' };
+  const where: any = { status: 'approved' };
 
   if (search) {
     where.OR = [
@@ -25,6 +26,7 @@ export async function GET(req: NextRequest) {
     ];
   }
   if (type) where.listingType = type;
+  if (purpose) where.purpose = purpose;
   if (location) where.location = { contains: location, mode: 'insensitive' };
   
   if (minPrice > 0 || maxPrice > 0) {

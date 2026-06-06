@@ -4,7 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import logo from "@/images/logo.jpeg"
 import { useState, useEffect } from "react"
-import { Menu, X, ChevronDown, Plus } from "lucide-react"
+import { Menu, X, ChevronDown, Plus, Phone } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
@@ -25,6 +25,7 @@ const navLinks = [
     ],
   },
   { label: "Properties", href: "/properties" },
+  { label: "Rent", href: "/rent" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
@@ -82,13 +83,18 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
-        <Link href="/" className="group flex items-center gap-2">
-          <div className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-105">
-            <Image src={logo} alt="Raj Real Estate Logo" width={40} height={40} className="object-cover" />
+        <Link href="/" className="group flex items-center gap-2.5">
+          <div className="flex h-10 items-center justify-center transition-transform duration-300 group-hover:scale-105">
+            <Image
+              src={logo}
+              alt="Bharat Bhoomi Logo"
+              className="h-full w-auto object-contain max-w-[140px]"
+              priority
+            />
           </div>
-          <div className="hidden sm:block">
-            <span className="text-base font-bold text-foreground">Raj Real Estate</span>
-            <span className="ml-1 text-xs text-muted-foreground">Solutions</span>
+          <div className="hidden sm:flex flex-col justify-center leading-none">
+            <span className="text-base font-bold text-foreground whitespace-nowrap leading-tight">Bharat Bhoomi</span>
+
           </div>
         </Link>
 
@@ -137,7 +143,13 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           {/* Request Call Back Button */}
-          <Button variant="outline" size="sm" onClick={() => setCallbackOpen(true)} className="hidden md:flex border-primary text-primary hover:bg-primary/5 transition-transform duration-200 hover:scale-[1.03]">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCallbackOpen(true)}
+            className="hidden md:flex bg-primary/5 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-300 hover:scale-[1.02] shadow-sm font-semibold tracking-wide"
+          >
+            <Phone className="h-3.5 w-3.5 mr-1.5" />
             Request Call Back
           </Button>
 
@@ -147,7 +159,7 @@ export function SiteHeader() {
               <Plus className="h-4 w-4" /> Add Property
             </Button>
           </Link>
-          
+
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-2">
               <Link href={`/dashboard/${user?.role}`}>
@@ -165,7 +177,7 @@ export function SiteHeader() {
               </Link>
             </div>
           )}
-          
+
           <button
             className="relative h-9 w-9 lg:hidden ml-2"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -185,10 +197,16 @@ export function SiteHeader() {
         )}
       >
         <nav className="flex flex-col gap-1 bg-card px-4 pt-4">
-          <Button size="sm" variant="outline" className="w-full mb-2 border-primary text-primary" onClick={() => { setCallbackOpen(true); setMobileOpen(false); }}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full mb-2 bg-primary/5 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-300 font-semibold tracking-wide shadow-sm"
+            onClick={() => { setCallbackOpen(true); setMobileOpen(false); }}
+          >
+            <Phone className="h-3.5 w-3.5 mr-1.5" />
             Request Call Back
           </Button>
-          
+
           <Link
             href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"}
             className="mb-2"
@@ -240,10 +258,10 @@ export function SiteHeader() {
           )}
 
           <div className="mt-4 flex flex-col gap-2 border-t pt-4"
-               style={{
-                 transitionDelay: mobileOpen ? `${navLinks.length * 50}ms` : "0ms",
-                 opacity: mobileOpen ? 1 : 0,
-               }}>
+            style={{
+              transitionDelay: mobileOpen ? `${navLinks.length * 50}ms` : "0ms",
+              opacity: mobileOpen ? 1 : 0,
+            }}>
             {isAuthenticated ? (
               <>
                 <Link href={`/dashboard/${user?.role}`} onClick={() => setMobileOpen(false)}>
@@ -288,10 +306,10 @@ export function SiteHeader() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="message">Message / Interest (Optional)</Label>
-              <textarea 
-                id="message" 
-                name="message" 
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" 
+              <textarea
+                id="message"
+                name="message"
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 placeholder="I am looking to buy a property..."
               />
             </div>

@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-foreground/20 transition-transform duration-300 hover:scale-105">
             <span className="text-sm font-bold text-primary-foreground">R</span>
           </div>
-          <span className="text-lg font-bold text-primary-foreground">Raj Real Estate Solutions</span>
+          <span className="text-lg font-bold text-primary-foreground">Bharat Bhoomi Solutions</span>
         </Link>
         <div className="relative z-10">
           <h2 className="text-balance text-3xl font-bold text-primary-foreground">
@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Trusted land verification, seamless government services, and transparent property transactions.
           </p>
         </div>
-        <p className="relative z-10 text-sm text-primary-foreground/50">{"© 2026 Raj Real Estate Solutions"}</p>
+        <p className="relative z-10 text-sm text-primary-foreground/50">{"© 2026 Bharat Bhoomi Solutions"}</p>
       </div>
 
       {/* Right panel - form with entrance animation */}
@@ -36,7 +36,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
                 <span className="text-sm font-bold text-primary-foreground">R</span>
               </div>
-              <span className="text-base font-bold text-foreground">Raj Real Estate</span>
+              <span className="text-base font-bold text-foreground">Bharat Bhoomi</span>
             </Link>
           </div>
           {children}

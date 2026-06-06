@@ -73,7 +73,7 @@ model Property {
   description String?
   location    String
   price       Float
-  status      String  @default("pending_verification")
+  status      String  @default("pending")
   isVerified  Boolean @default(false)
   rejectionReason String?
 
@@ -81,6 +81,7 @@ model Property {
   baths       Int
   area        Float
   listingType String
+  purpose     String  @default("sale")
   imageUrl    String?
   imageUrls   String[]
   features    String?

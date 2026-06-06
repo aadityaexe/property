@@ -11,6 +11,7 @@ interface ImageUploadProps {
   folder?: string
   label?: string
   isAvatar?: boolean
+  compact?: boolean
 }
 
 function getToken() {
@@ -18,7 +19,7 @@ function getToken() {
   return localStorage.getItem("token")
 }
 
-export function ImageUpload({ value, onChange, folder = "properties", label = "Property Image", isAvatar }: ImageUploadProps) {
+export function ImageUpload({ value, onChange, folder = "properties", label = "Property Image", isAvatar, compact }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState("")
   const [dragOver, setDragOver] = useState(false)
@@ -74,7 +75,7 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
 
   return (
     <div className="flex flex-col gap-2">
-      <Label>{label}</Label>
+      {label && <Label>{label}</Label>}
 
       {value ? (
         /* ── Preview ── */
@@ -82,26 +83,26 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
           <img
             src={value}
             alt="Uploaded property"
-            className={`${isAvatar ? "h-32 w-32" : "h-40 w-full"} object-cover transition-opacity group-hover:opacity-80`}
+            className={`${isAvatar ? "h-32 w-32" : compact ? "h-32 w-full" : "h-40 w-full"} object-cover transition-opacity group-hover:opacity-80`}
           />
           <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              className="gap-1 shadow-md"
+              className={`gap-1 shadow-md ${compact ? "px-2 h-7 text-xs" : ""}`}
               onClick={() => inputRef.current?.click()}
             >
-              <Upload className="h-3 w-3" /> Replace
+              <Upload className={compact ? "h-3 w-3" : "h-4 w-4"} /> {compact ? "" : "Replace"}
             </Button>
             <Button
               type="button"
               size="sm"
               variant="destructive"
-              className="gap-1 shadow-md"
+              className={`gap-1 shadow-md ${compact ? "px-2 h-7 text-xs" : ""}`}
               onClick={handleRemove}
             >
-              <X className="h-3 w-3" /> Remove
+              <X className={compact ? "h-3 w-3" : "h-4 w-4"} /> {compact ? "" : "Remove"}
             </Button>
           </div>
         </div>
@@ -109,8 +110,9 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
         /* ── Drop Zone ── */
         <div
           className={`
-            flex flex-col items-center justify-center gap-2 border-2 border-dashed transition-colors cursor-pointer
-            ${isAvatar ? "h-32 w-32 rounded-full p-2 text-center" : "rounded-lg p-6 w-full"}
+            flex flex-col items-center justify-center gap-2 border-2 border-dashed transition-colors cursor-pointer text-center
+            ${isAvatar ? "h-32 w-32 rounded-full p-2" : "rounded-lg w-full"}
+            ${compact && !isAvatar ? "h-32 p-3" : !isAvatar ? "h-40 p-6" : ""}
             ${dragOver ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50"}
             ${uploading ? "pointer-events-none opacity-60" : ""}
           `}
@@ -121,16 +123,16 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
         >
           {uploading ? (
             <>
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Uploading to Cloudinary...</p>
+              <Loader2 className={`${compact ? "h-5 w-5" : "h-8 w-8"} animate-spin text-primary`} />
+              {!compact && <p className="text-sm text-muted-foreground">Uploading...</p>}
             </>
           ) : (
             <>
-              <ImageIcon className={`${isAvatar ? "h-6 w-6" : "h-8 w-8"} text-muted-foreground/50`} />
-              <p className={`text-sm text-muted-foreground ${isAvatar ? "text-xs" : ""}`}>
-                <span className="font-medium text-primary">{isAvatar ? "Upload" : "Click to upload"}</span> {isAvatar ? "" : "or drag and drop"}
+              <ImageIcon className={`${isAvatar || compact ? "h-6 w-6" : "h-8 w-8"} text-muted-foreground/50`} />
+              <p className={`text-muted-foreground ${isAvatar || compact ? "text-xs" : "text-sm"}`}>
+                <span className="font-medium text-primary">{isAvatar || compact ? "Upload" : "Click to upload"}</span> {isAvatar || compact ? "" : "or drag and drop"}
               </p>
-              {!isAvatar && <p className="text-xs text-muted-foreground/70">JPEG, PNG, WebP up to 10MB</p>}
+              {!(isAvatar || compact) && <p className="text-xs text-muted-foreground/70">JPEG, PNG, WebP up to 10MB</p>}
             </>
           )}
         </div>

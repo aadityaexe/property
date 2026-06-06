@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireRole(req, ['admin']);
+  const auth = await requireRole(req, ['admin', 'team']);
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();

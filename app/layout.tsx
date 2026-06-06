@@ -10,24 +10,24 @@ const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" })
 
 export const metadata: Metadata = {
   title: {
-    default: "Raj Real Estate Solutions - India's 1st Verified Property Ecosystem",
-    template: "%s | Raj Real Estate"
+    default: "Bharat Bhoomi Solutions - India's 1st Verified Property Ecosystem",
+    template: "%s | Bharat Bhoomi"
   },
   description: "Trusted land verification, government services, and seamless property transactions in India. Get your property verified by certified experts.",
   keywords: ["real estate", "land verification", "property", "India", "Jharkhand", "government services", "mutation", "registry"],
-  authors: [{ name: "Raj Real Estate" }],
-  creator: "Raj Real Estate",
+  authors: [{ name: "Bharat Bhoomi" }],
+  creator: "Bharat Bhoomi",
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "https://rajrealestate.in",
-    title: "Raj Real Estate Solutions",
+    title: "Bharat Bhoomi Solutions",
     description: "India's 1st Verified Property Ecosystem",
-    siteName: "Raj Real Estate",
+    siteName: "Bharat Bhoomi",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Raj Real Estate Solutions",
+    title: "Bharat Bhoomi Solutions",
     description: "India's 1st Verified Property Ecosystem",
   },
 }

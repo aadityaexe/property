@@ -29,10 +29,10 @@ export function SiteFooter() {
           <div>
             <div className="flex items-center gap-2">
               <div className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-lg">
-                <Image src={logo} alt="Raj Real Estate Logo" width={40} height={40} className="object-cover" />
+                <Image src={logo} alt="Bharat Bhoomi Logo" width={40} height={40} className="object-cover" />
               </div>
               <div>
-                <span className="text-base font-bold text-foreground">Raj Real Estate</span>
+                <span className="text-base font-bold text-foreground">Bharat Bhoomi</span>
               </div>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
@@ -56,7 +56,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-8 border-t border-border pt-8 text-center">
           <p className="text-xs text-muted-foreground">
-            {"© 2026 Raj Real Estate Solutions. All rights reserved."}
+            {"© 2026 Bharat Bhoomi Solutions. All rights reserved."}
           </p>
         </div>
       </div>

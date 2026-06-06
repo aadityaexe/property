@@ -6,7 +6,7 @@ export default function TermsPage() {
       <div className="mt-8 flex flex-col gap-6 text-sm leading-relaxed text-muted-foreground">
         <section>
           <h2 className="mb-2 text-lg font-semibold text-foreground">1. Acceptance of Terms</h2>
-          <p>By accessing and using Raj Real Estate Solutions, you agree to be bound by these terms and conditions. If you do not agree, please do not use our services.</p>
+          <p>By accessing and using Bharat Bhoomi Solutions, you agree to be bound by these terms and conditions. If you do not agree, please do not use our services.</p>
         </section>
         <section>
           <h2 className="mb-2 text-lg font-semibold text-foreground">2. Services</h2>
@@ -18,7 +18,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 className="mb-2 text-lg font-semibold text-foreground">4. Limitation of Liability</h2>
-          <p>Raj Real Estate Solutions acts as a facilitator. We are not liable for disputes between buyers and sellers, or for government service delays outside our control.</p>
+          <p>Bharat Bhoomi Solutions acts as a facilitator. We are not liable for disputes between buyers and sellers, or for government service delays outside our control.</p>
         </section>
         <section>
           <h2 className="mb-2 text-lg font-semibold text-foreground">5. Governing Law</h2>

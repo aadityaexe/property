@@ -8,17 +8,7 @@ async function getHashedPassword(password: string) {
   return bcrypt.hash(password, salt)
 }
 
-const IDS = {
-  admin1: '65bf1a3456789012345678a1',
-  user1: '65bf1a3456789012345678a2',
-  user2: '65bf1a3456789012345678b2',
-  agent1: '65bf1a3456789012345678a4',
-  surveyor1: '65bf1a3456789012345678a6',
-  team1: '65bf1a3456789012345678a7',
-  govt1: '65bf1a3456789012345678a5',
-}
-
-// Realistic Dummy Data Arrays
+// Meaningful Dummy Data Arrays
 const PROPERTIES = [
   { title: "3 BHK Premium Apartment in Morabadi", location: "Morabadi, Ranchi, Jharkhand", price: 8500000, beds: 3, baths: 3, area: 1850, type: "sale", img: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=800", desc: "A beautifully designed 3 BHK apartment located in the prime area of Morabadi, featuring modular kitchen, spacious balconies, and 24/7 security." },
   { title: "2 BHK Flat with City View", location: "Kanke Road, Ranchi, Jharkhand", price: 5500000, beds: 2, baths: 2, area: 1200, type: "sale", img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800", desc: "Ready to move 2 BHK flat on Kanke Road with excellent connectivity, vitrified tiles, and designated covered parking." },
@@ -30,14 +20,6 @@ const PROPERTIES = [
   { title: "Retail Shop on Ground Floor", location: "Hinoo, Ranchi, Jharkhand", price: 35000, beds: 0, baths: 1, area: 800, type: "rent", img: "https://images.unsplash.com/photo-1555636222-cae831e670b3?auto=format&fit=crop&q=80&w=800", desc: "High footfall retail space available for rent on the main Hinoo road. Ideal for a boutique or a small cafe." },
   { title: "Premium 3 BHK near Airport", location: "Birsa Chowk, Ranchi, Jharkhand", price: 7800000, beds: 3, baths: 3, area: 1650, type: "sale", img: "https://images.unsplash.com/photo-1600566753086-00f18efc2291?auto=format&fit=crop&q=80&w=800", desc: "Newly constructed 3 BHK apartment just 10 minutes from Birsa Munda Airport. Premium society with club house and pool." },
   { title: "Warehouse Facility", location: "Namkum Industrial Area, Ranchi", price: 150000, beds: 0, baths: 2, area: 10000, type: "rent", img: "https://images.unsplash.com/photo-1586528116311-ad8ed7fc51f7?auto=format&fit=crop&q=80&w=800", desc: "Large warehouse space with high ceilings and heavy vehicle access. Perfect for logistics or storage businesses." },
-]
-
-const SERVICES = [
-  { slug: "property-valuation", title: "Property Valuation", desc: "Get an accurate market value for your residential or commercial property from certified experts.", icon: "BadgeIndianRupee" },
-  { slug: "legal-verification", title: "Legal Verification", desc: "Comprehensive background checks and title searches to ensure your property is dispute-free.", icon: "Shield" },
-  { slug: "home-loan", title: "Home Loan Assistance", desc: "Partnered with top banks to offer you the best interest rates and quick loan approvals.", icon: "Building" },
-  { slug: "interior-design", title: "Interior Design", desc: "Transform your empty house into a beautiful home with our expert interior designers.", icon: "Home" },
-  { slug: "property-management", title: "Property Management", desc: "We take care of your rental properties, from finding tenants to regular maintenance.", icon: "Users" },
 ]
 
 const GOVT_SERVICES = [
@@ -64,86 +46,84 @@ const BLOGS = [
   { slug: "interior-trends", title: "Minimalist Interior Trends for Small Flats", excerpt: "How to make your 2 BHK apartment look spacious and elegant using minimalist design principles.", category: "Lifestyle" },
 ]
 
+const ROLES_TO_SEED = ['user', 'agent', 'surveyor', 'government', 'govt-partner', 'team']
+const NAMES = ['Ankit', 'Kavita', 'Rajat', 'Pooja', 'Vikram', 'Anjali', 'Manish', 'Suman', 'Rohan', 'Snehal']
+
 async function main() {
-  console.log('🗑️  Clearing existing data from database...')
-  const models = [
-    'Notification', 'TourBooking', 'ChatMessage', 'SurveyTask',
-    'CommissionRecord', 'GovtServiceRequest', 'Inquiry', 'Document',
-    'ChatConversation', 'Profile', 'Transaction', 'AgentLead', 'Property',
-    'User', 'Service', 'GovtService', 'Testimonial', 'BlogPost', 'HowItWorksStep'
-  ];
-  for (const model of models) {
-    try {
-      await (db as any)[model.charAt(0).toLowerCase() + model.slice(1)].deleteMany()
-    } catch (e) {}
-  }
+  console.log('🌱 Starting database seed (without deleting old data)...')
 
-  console.log('✅ Database cleared.')
-
-  console.log('👤 Seeding users and profiles...')
   const passwordHash = await getHashedPassword('Password@123')
+  const seededUsers = []
 
-  // Create explicit Demo Users to support frontend quick-login
-  const demoUsers = [
-    { id: IDS.admin1, email: 'admin@rajrealestate.com', firstName: 'Raj', lastName: 'Kumar', role: 'admin' },
-    { id: IDS.user1, email: 'user@property.com', firstName: 'Vikash', lastName: 'Singh', role: 'user' },
-    { id: IDS.agent1, email: 'agent@property.com', firstName: 'Amit', lastName: 'Sharma', role: 'agent' },
-    { id: IDS.surveyor1, email: 'surveyor@property.com', firstName: 'Rahul', lastName: 'Verma', role: 'surveyor' },
-    { id: IDS.team1, email: 'team@property.com', firstName: 'Priya', lastName: 'Das', role: 'team' },
-    { id: IDS.govt1, email: 'govt@property.com', firstName: 'Sunita', lastName: 'Devi', role: 'government' },
-  ]
-  for (const du of demoUsers) {
-    const user = await db.user.create({
-      data: {
-        ...du,
-        password: passwordHash,
-        phone: `+91 9${Math.floor(Math.random() * 900000000) + 100000000}`
-      }
-    })
-    await db.profile.create({
-      data: { userId: user.id, city: 'Ranchi', state: 'Jharkhand', country: 'India' }
-    })
+  console.log('👤 Seeding 3 users per role (except admin)...')
+  for (const role of ROLES_TO_SEED) {
+    for (let i = 1; i <= 3; i++) {
+      const randomName = NAMES[Math.floor(Math.random() * NAMES.length)]
+      const email = `demo_${role}${i}@bharatbhoomi.com`
+      
+      const user = await db.user.upsert({
+        where: { email },
+        update: {},
+        create: {
+          email,
+          password: passwordHash,
+          firstName: randomName,
+          lastName: 'Dummy',
+          role: role,
+          phone: `+91 9${Math.floor(Math.random() * 900000000) + 100000000}`,
+          status: 'active'
+        }
+      })
+      
+      // Upsert profile
+      await db.profile.upsert({
+        where: { userId: user.id },
+        update: {},
+        create: {
+          userId: user.id,
+          bio: `Professional ${role} using Bharat Bhoomi.`,
+          city: 'Ranchi',
+          state: 'Jharkhand',
+          country: 'India',
+        }
+      })
+
+      seededUsers.push(user)
+    }
   }
-
-  // Generate 4 more Users to meet the 10 count requirement
-  const extraRoles = ['admin', 'user', 'agent', 'government'];
-  const extraNames = ['Neha', 'Arjun', 'Suresh', 'Deepa'];
-  const userIds = Array.from({ length: 4 }).map((_, i) => `65bf1a3456789012345678d${i}`)
   
-  for (let i = 0; i < 4; i++) {
-    const user = await db.user.create({
-      data: {
-        id: userIds[i],
-        email: `${extraNames[i].toLowerCase()}@example.com`,
-        password: passwordHash,
-        firstName: extraNames[i],
-        lastName: `Kumar`,
-        role: extraRoles[i],
-        phone: `+91 98765432${i.toString().padStart(2, '0')}`,
-      }
-    })
-    await db.profile.create({
-      data: {
-        userId: user.id,
-        bio: `Professional ${extraRoles[i]} based in Ranchi.`,
-        city: 'Ranchi',
-        state: 'Jharkhand',
-        country: 'India',
-      }
-    })
-  }
+  // Need an admin for certain relations (like Blog author). Let's get or create one admin.
+  const adminUser = await db.user.upsert({
+    where: { email: 'admin@rajrealestate.com' },
+    update: {},
+    create: {
+      email: 'admin@rajrealestate.com',
+      password: passwordHash,
+      firstName: 'Raj',
+      lastName: 'Kumar',
+      role: 'admin',
+      status: 'active'
+    }
+  })
 
-  // Combine all user IDs for relations: 6 demo + 4 extra
-  const allUserIds = [...demoUsers.map(u => u.id), ...userIds]
+  // Get a few specific users for relations
+  const sellerUsers = seededUsers.filter(u => u.role === 'seller' || u.role === 'user')
+  const agentUsers = seededUsers.filter(u => u.role === 'agent')
+  const surveyorUsers = seededUsers.filter(u => u.role === 'surveyor')
+  const buyerUsers = seededUsers.filter(u => u.role === 'buyer' || u.role === 'user')
 
   console.log('🏠 Seeding properties...')
-  const propertyIds = Array.from({ length: 10 }).map((_, i) => `65bf2a3456789012345678c${i}`)
-  for (let i = 0; i < 10; i++) {
-    const p = PROPERTIES[i];
-    await db.property.create({
+  const createdProperties = []
+  for (let i = 0; i < PROPERTIES.length; i++) {
+    const p = PROPERTIES[i]
+    // Random owner from sellers/users
+    const owner = sellerUsers[Math.floor(Math.random() * sellerUsers.length)]
+    
+    // We don't use upsert for property because there is no unique constraint we can match on easily.
+    // Instead we just create them (they might duplicate if seed runs multiple times, but user didn't want deletion).
+    const prop = await db.property.create({
       data: {
-        id: propertyIds[i],
-        ownerId: allUserIds[1], // User Vikash owns these for demo
+        ownerId: owner.id,
         title: p.title,
         location: p.location,
         price: p.price,
@@ -151,46 +131,37 @@ async function main() {
         baths: p.baths,
         area: p.area,
         listingType: p.type,
-        status: i === 0 ? 'pending' : 'active', // First one pending for admin verification demo
+        status: i % 4 === 0 ? 'pending' : 'approved',
         imageUrl: p.img,
         imageUrls: [p.img],
         description: p.desc,
       }
     })
+    createdProperties.push(prop)
   }
 
-  console.log('💬 Seeding other features (10 items each)...')
+  console.log('💬 Seeding meaningful features...')
   
-  for (let i = 0; i < 10; i++) {
-    // 1. Service (Only 5 real ones, repeat if needed)
-    const srv = SERVICES[i % SERVICES.length];
-    await db.service.create({
-      data: {
-        slug: `${srv.slug}-${i}`,
-        title: i < 5 ? srv.title : `${srv.title} Plus`,
-        description: srv.desc,
-        icon: srv.icon,
-        features: ['Professional Consultation', 'Quick Processing', '100% Transparent'],
-        href: `/services/${srv.slug}-${i}`,
-        color: 'bg-primary/10 text-primary',
-      }
-    })
+  for (let i = 0; i < 5; i++) {
+    // 1. GovtService
+    const govtSrv = GOVT_SERVICES[i]
+    try {
+      await db.govtService.upsert({
+        where: { slug: `govt-service-${i}` },
+        update: {},
+        create: {
+          slug: `govt-service-${i}`,
+          name: govtSrv.name,
+          description: govtSrv.desc,
+          fee: govtSrv.fee,
+          estimatedDays: govtSrv.days,
+          category: govtSrv.category,
+        }
+      })
+    } catch(e) {}
 
-    // 2. GovtService (Only 5 real ones)
-    const govtSrv = GOVT_SERVICES[i % GOVT_SERVICES.length];
-    await db.govtService.create({
-      data: {
-        slug: `govt-service-${i}`,
-        name: i < 5 ? govtSrv.name : `${govtSrv.name} (Tatkal)`,
-        description: govtSrv.desc,
-        fee: i < 5 ? govtSrv.fee : govtSrv.fee * 2,
-        estimatedDays: i < 5 ? govtSrv.days : Math.ceil(govtSrv.days / 2),
-        category: govtSrv.category,
-      }
-    })
-
-    // 3. Testimonial (Only 5 real ones)
-    const testm = TESTIMONIALS[i % TESTIMONIALS.length];
+    // 2. Testimonial
+    const testm = TESTIMONIALS[i]
     await db.testimonial.create({
       data: {
         name: testm.name,
@@ -201,158 +172,117 @@ async function main() {
       }
     })
 
-    // 4. BlogPost (Only 5 real ones)
-    const blog = BLOGS[i % BLOGS.length];
-    await db.blogPost.create({
-      data: {
-        slug: `${blog.slug}-${i}`,
-        title: blog.title,
-        excerpt: blog.excerpt,
-        content: `Detailed content for ${blog.title}...`,
-        category: blog.category,
-        authorId: IDS.admin1,
-        date: new Date(Date.now() - i * 86400000 * 5), // spread over last 50 days
-      }
-    })
+    // 3. BlogPost
+    const blog = BLOGS[i]
+    try {
+      await db.blogPost.upsert({
+        where: { slug: blog.slug },
+        update: {},
+        create: {
+          slug: blog.slug,
+          title: blog.title,
+          excerpt: blog.excerpt,
+          content: `Detailed content for ${blog.title}. This covers all aspects of the topic extensively for our readers.`,
+          category: blog.category,
+          authorId: adminUser.id,
+          date: new Date(Date.now() - i * 86400000 * 5),
+          published: true,
+        }
+      })
+    } catch(e) {}
 
-    // 5. HowItWorksStep
-    const steps = ["Search Properties", "Contact Agent", "Site Visit", "Legal Check", "Sign Agreement", "Pay Token", "Get Loan", "Registry", "Mutation", "Move In"];
-    await db.howItWorksStep.create({
-      data: {
-        stepNumber: i + 1,
-        title: steps[i],
-        description: `This is step ${i+1} of our seamless property buying journey.`,
-      }
-    })
+    // Relational dummy data
+    const randomBuyer = buyerUsers[Math.floor(Math.random() * buyerUsers.length)]
+    const randomAgent = agentUsers[Math.floor(Math.random() * agentUsers.length)]
+    const randomSurveyor = surveyorUsers[Math.floor(Math.random() * surveyorUsers.length)]
+    const randomProp = createdProperties[Math.floor(Math.random() * createdProperties.length)]
 
-    // 6. Inquiry
+    // 4. Inquiry
     await db.inquiry.create({
       data: {
-        propertyId: propertyIds[i],
-        userId: allUserIds[2], // Agent Amit inquiring for a client
-        status: i % 3 === 0 ? 'resolved' : 'new',
-        priority: i % 2 === 0 ? 'high' : 'medium',
-        notes: `Client is interested in visiting this property on the weekend.`,
+        propertyId: randomProp.id,
+        userId: randomBuyer.id,
+        status: i % 2 === 0 ? 'resolved' : 'new',
+        priority: 'medium',
+        notes: `Interested in a site visit this weekend.`,
       }
     })
 
-    // 7. Notification
-    const notifs = ["New inquiry received", "Property approved", "Document verified", "Payout successful"];
-    await db.notification.create({
-      data: {
-        userId: allUserIds[1],
-        title: notifs[i % notifs.length],
-        message: `This is a notification regarding your recent activity on the portal.`,
-        isRead: i % 2 === 0,
-      }
-    })
-
-    // 8. SurveyTask
+    // 5. SurveyTask
     await db.surveyTask.create({
       data: {
-        surveyorId: IDS.surveyor1,
-        propertyId: propertyIds[i],
-        title: `Verify ${PROPERTIES[i].title}`,
+        surveyorId: randomSurveyor.id,
+        propertyId: randomProp.id,
+        title: `Verify details for ${randomProp.title}`,
         taskType: 'Verification',
-        status: i === 0 ? 'assigned' : (i === 1 ? 'in_progress' : 'completed'),
+        status: 'assigned',
         compensation: 1500,
       }
     })
 
-
-    // 12. CommissionRecord
+    // 6. CommissionRecord
     await db.commissionRecord.create({
       data: {
-        agentId: IDS.agent1,
-        propertyId: propertyIds[i],
-        amount: Math.floor(PROPERTIES[i].price * 0.02), // 2% commission
+        agentId: randomAgent.id,
+        propertyId: randomProp.id,
+        amount: Math.floor(randomProp.price * 0.02),
         rate: 2.0,
-        status: i % 3 === 0 ? 'paid' : 'pending',
+        status: 'pending',
       }
     })
 
-    // 13. Document
-    await db.document.create({
-      data: {
-        title: `Aadhar Card / KYC - ${i+1}`,
-        url: 'https://example.com/aadhar.pdf',
-        type: 'id_proof',
-        userId: allUserIds[1],
-        propertyId: propertyIds[i],
-        status: i % 2 === 0 ? 'verified' : 'pending',
-      }
-    })
-
-    // 14. GovtServiceRequest
+    // 7. GovtServiceRequest
     await db.govtServiceRequest.create({
       data: {
-        userId: allUserIds[1],
-        propertyId: propertyIds[i],
-        serviceType: `govt-service-${i % 5}`,
-        status: i % 3 === 0 ? 'completed' : 'processing',
-        fee: GOVT_SERVICES[i % 5].fee,
+        userId: randomBuyer.id,
+        propertyId: randomProp.id,
+        serviceType: `govt-service-${i}`,
+        status: 'processing',
+        fee: GOVT_SERVICES[i].fee,
       }
     })
 
-    // 15. TourBooking
+    // 8. TourBooking
     await db.tourBooking.create({
       data: {
-        propertyId: propertyIds[i],
-        userId: allUserIds[1],
+        propertyId: randomProp.id,
+        userId: randomBuyer.id,
         date: new Date(Date.now() + i * 86400000 * 2).toISOString(),
         time: "10:30 AM",
-        status: i % 4 === 0 ? 'completed' : 'pending',
-      }
-    })
-
-    // 16. ChatConversation & 17. ChatMessage
-    const convo = await db.chatConversation.create({
-      data: {
-        type: 'direct',
-        participants: `${allUserIds[1]},${IDS.agent1}`,
-      }
-    })
-    await db.chatMessage.create({
-      data: {
-        conversationId: convo.id,
-        senderId: allUserIds[1],
-        content: `Hi Amit, I wanted to know more about the property at ${PROPERTIES[i].location}.`,
-      }
-    })
-
-    // 18. Transaction
-    await db.transaction.create({
-      data: {
-        userId: allUserIds[1],
-        amount: i % 2 === 0 ? 5000 : PROPERTIES[i].price * 0.1, // Token or DP
-        type: 'purchase',
-        method: i % 2 === 0 ? 'UPI' : 'Bank Transfer',
-        status: 'completed',
-      }
-    })
-
-    // 19. AgentLead
-    await db.agentLead.create({
-      data: {
-        agentId: IDS.agent1,
-        name: `Walk-in Lead ${i+1}`,
-        interest: i % 2 === 0 ? 'Buying' : 'Renting',
-        budget: i % 2 === 0 ? '50L - 1Cr' : '10K - 20K',
-        status: i % 3 === 0 ? 'Contacted' : 'New',
-      }
-    })
-
-    // 20. UserActivityLog
-    await db.userActivityLog.create({
-      data: {
-        userId: allUserIds[1],
-        propertyId: propertyIds[i],
-        action: 'viewed_property',
+        status: 'pending',
       }
     })
   }
 
-  console.log('🎉 Seeding successfully completed!')
+  console.log('📝 Seeding How It Works & Services (Upserts)...')
+  const howItWorksData = [
+    { stepNumber: 1, title: 'Submit Request', description: 'Tell us what you need' },
+    { stepNumber: 2, title: 'Document Upload', description: 'Upload securely' },
+    { stepNumber: 3, title: 'Expert Review', description: 'We review it' },
+    { stepNumber: 4, title: 'Get Results', description: 'Receive your report' }
+  ]
+  for (const step of howItWorksData) {
+    try {
+      // Assuming stepNumber is not unique, we'll just create if not relying on strict upsert
+      await db.howItWorksStep.create({ data: step })
+    } catch(e) {}
+  }
+
+  const servicesData = [
+    { slug: "land-verification", title: "Land Verification", description: "Get your land verified by certified experts with on-ground survey and legal checks.", icon: "ShieldCheck", href: "/services/land-verification", color: "bg-primary/10 text-primary", features: ["On-ground Survey", "Legal Checks", "Certified Experts"] },
+    { slug: "government-services", title: "Government Services", description: "Hassle-free mutation, Jamabandi, Khasra, and more government services.", icon: "Landmark", href: "/services/government-services", color: "bg-accent/10 text-accent", features: ["Mutation", "Jamabandi", "Khasra"] },
+    { slug: "buy-sell-property", title: "Buy / Sell Property", description: "List or discover verified properties with end-to-end transaction support.", icon: "Home", href: "/services/buy-sell-property", color: "bg-chart-3/10 text-chart-3", features: ["Verified Properties", "End-to-End Support", "Easy Listing"] }
+  ]
+  for (const srv of servicesData) {
+    try {
+      const existing = await db.service.findUnique({ where: { slug: srv.slug } })
+      if (!existing) {
+        await db.service.create({ data: srv })
+      }
+    } catch(e) {}
+  }
+
+  console.log('🎉 Seeding successfully completed without deleting existing data!')
 }
 
 main()
