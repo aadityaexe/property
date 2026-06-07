@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { MapPin, Phone, Mail, Clock, CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,6 +11,18 @@ import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [settings, setSettings] = useState<any>(null)
+
+  useEffect(() => {
+    fetch('/api/v1/settings')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.data) {
+          setSettings(d.data)
+        }
+      })
+      .catch(console.error)
+  }, [])
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
@@ -22,12 +34,12 @@ export default function ContactPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <StaggerChildren className="flex flex-col gap-4 lg:col-span-1" variant="fade-right" staggerMs={100}>
           {[
-            { icon: MapPin, title: "Office", value: "Ranchi, Jharkhand, India" },
-            { icon: Phone, title: "Phone", value: "+91 98765 43210" },
-            { icon: Mail, title: "Email", value: "info@rajrealestate.com" },
-            { icon: Clock, title: "Hours", value: "Mon-Sat, 9AM - 7PM" },
+            { icon: MapPin, title: "Office", value: settings?.address || "Ranchi, Jharkhand, India" },
+            { icon: Phone, title: "Phone", value: settings?.phone || "+91 98765 43210" },
+            { icon: Mail, title: "Email", value: settings?.email || "info@rajrealestate.com" },
+            { icon: Clock, title: "Hours", value: settings?.hours || "Mon-Sat, 9AM - 7PM" },
           ].map((item) => (
-            <Card key={item.title} className="card-hover">
+            <Card key={item.title} className="card-hover rounded-2xl shadow-sm border-border/60 bg-white hover:shadow-lg transition-all duration-300">
               <CardContent className="flex items-center gap-4 p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-transform duration-300 hover:scale-110">
                   <item.icon className="h-5 w-5 text-primary" />
@@ -42,7 +54,7 @@ export default function ContactPage() {
         </StaggerChildren>
 
         <AnimatedSection variant="fade-left" delay={200} className="lg:col-span-2">
-          <Card>
+          <Card className="rounded-2xl shadow-md border-border/60 bg-white overflow-hidden">
             <CardHeader>
               <CardTitle>Send us a Message</CardTitle>
             </CardHeader>

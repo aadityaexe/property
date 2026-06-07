@@ -23,7 +23,7 @@ export default function AboutPage() {
 
       <StaggerChildren className="mt-8 sm:mt-12 grid gap-4 sm:gap-6 grid-cols-2 lg:grid-cols-4" variant="fade-up" staggerMs={120}>
         {stats.map((s) => (
-          <Card key={s.label} className="card-hover">
+          <Card key={s.label} className="card-hover rounded-2xl shadow-sm border-border/60 bg-white hover:shadow-lg transition-all duration-300">
             <CardContent className="flex flex-col items-center p-6 text-center">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 transition-transform duration-300 hover:scale-110">
                 <s.icon className="h-6 w-6 text-primary" />
@@ -60,7 +60,7 @@ export default function AboutPage() {
             { title: "Expert Team", desc: "Certified surveyors, legal experts, and government liaison officers on our team." },
             { title: "End-to-End Support", desc: "From verification to registration, we support you at every step." },
           ].map((item) => (
-            <Card key={item.title} className="card-hover">
+            <Card key={item.title} className="card-hover rounded-2xl shadow-sm border-border/60 bg-white hover:shadow-lg transition-all duration-300">
               <CardContent className="p-6">
                 <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>

@@ -436,3 +436,15 @@ model FollowUp {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 }
+
+model SiteSettings {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  phone     String   @default("+91 98765 43210")
+  email     String   @default("info@rajrealestate.com")
+  address   String   @default("Ranchi, Jharkhand, India")
+  hours     String   @default("Mon-Sat, 9AM - 7PM")
+  facebook  String   @default("https://facebook.com")
+  instagram String   @default("https://instagram.com")
+  twitter   String   @default("https://twitter.com")
+  updatedAt DateTime @updatedAt
+}

@@ -71,7 +71,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
       <div className="grid gap-6 sm:gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {/* Image Placeholder */}
-          <div className="relative h-56 sm:h-64 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-xl bg-secondary lg:h-96">
+          <div className="relative h-56 sm:h-64 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl bg-secondary lg:h-96 shadow-md border border-border/40">
             <ImageCarousel 
               images={[...(property.image ? [property.image] : []), ...(property.imageUrls || [])]} 
               title={property.title} 
@@ -102,25 +102,25 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             {/* Property Details */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               {property.bedrooms > 0 && (
-                <div className="flex items-center gap-2 rounded-lg border border-border p-3">
-                  <Bed className="h-5 w-5 text-muted-foreground" />
+                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-secondary/10 p-4 transition-colors hover:bg-secondary/20">
+                  <Bed className="h-6 w-6 text-primary" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">{property.bedrooms} Bedrooms</p>
+                    <p className="text-sm font-semibold text-foreground">{property.bedrooms} Bedrooms</p>
                   </div>
                 </div>
               )}
               {property.bathrooms > 0 && (
-                <div className="flex items-center gap-2 rounded-lg border border-border p-3">
-                  <Bath className="h-5 w-5 text-muted-foreground" />
+                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-secondary/10 p-4 transition-colors hover:bg-secondary/20">
+                  <Bath className="h-6 w-6 text-primary" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">{property.bathrooms} Bathrooms</p>
+                    <p className="text-sm font-semibold text-foreground">{property.bathrooms} Bathrooms</p>
                   </div>
                 </div>
               )}
-              <div className="flex items-center gap-2 rounded-lg border border-border p-3">
-                <Maximize className="h-5 w-5 text-muted-foreground" />
+              <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-secondary/10 p-4 transition-colors hover:bg-secondary/20">
+                <Maximize className="h-6 w-6 text-primary" />
                 <div>
-                  <p className="text-sm font-medium text-foreground">{property.area}</p>
+                  <p className="text-sm font-semibold text-foreground">{property.area}</p>
                 </div>
               </div>
             </div>
@@ -134,7 +134,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
 
         {/* Sidebar */}
         <div className="flex flex-col gap-4">
-          <Card className="animate-[fadeSlideUp_0.5s_ease-out_both]">
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_both] rounded-2xl border-border/60 shadow-sm bg-white overflow-hidden">
             <CardHeader>
               <CardTitle className="text-base">Seller Information</CardTitle>
             </CardHeader>
@@ -154,11 +154,11 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             </CardContent>
           </Card>
 
-          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.1s_both]">
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.1s_both] rounded-2xl border-border/60 shadow-sm bg-white overflow-hidden">
             <PropertyInteraction propertyId={property.id} sellerId={sellerId} />
           </Card>
 
-          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.2s_both]">
+          <Card className="animate-[fadeSlideUp_0.5s_ease-out_0.2s_both] rounded-2xl border-border/60 shadow-sm bg-white overflow-hidden">
             <CardContent className="p-6">
               <h3 className="mb-2 text-sm font-semibold text-foreground">Need Help?</h3>
               <p className="text-xs text-muted-foreground">Our team can help you with property verification, legal documentation, and more.</p>

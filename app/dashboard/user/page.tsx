@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo, Suspense } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import Image from "next/image"
 import {
   Home, Plus, MessageSquare, Eye, Trash2, Edit,
@@ -226,7 +226,9 @@ function PropertyFields({ f, setF }: { f: typeof EMPTY_FORM; setF: (v: typeof EM
 function UserDashboardContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const pathname = usePathname()
   const tabParam = searchParams.get("tab")
+  const actionParam = searchParams.get("action")
   const { user } = useAuth()
 
   const [activeTab, setActiveTab] = useState("saved")
@@ -239,6 +241,15 @@ function UserDashboardContent() {
       }
     }
   }, [tabParam])
+
+  useEffect(() => {
+    if (actionParam === "add-property") {
+      setShowAddDialog(true)
+      const newParams = new URLSearchParams(searchParams.toString())
+      newParams.delete("action")
+      router.replace(`${pathname}?${newParams.toString()}`, { scroll: false })
+    }
+  }, [actionParam, pathname, router, searchParams])
 
   const [stats, setStats] = useState({
     savedProperties: 0, sentInquiries: 0,
@@ -641,33 +652,35 @@ function UserDashboardContent() {
           ) : (
             <StaggerChildren className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" variant="fade-up" staggerMs={100}>
               {savedProps.map((p) => (
-                <Card key={p.id} className="group overflow-hidden border-0 shadow-sm hover:shadow-md transition-all duration-200">
-                  <div className="relative h-44 bg-secondary overflow-hidden">
-                    {p.imageUrl
-                      ? <Image src={p.imageUrl} alt={p.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-                      : <div className="flex h-full items-center justify-center"><Home className="h-12 w-12 text-muted-foreground/20" /></div>
-                    }
+                <Card key={p.id} className="card-hover group h-full rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white p-3">
+                  <div className="relative h-44 sm:h-48 bg-secondary overflow-hidden rounded-xl">
+                    <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
+                      {p.imageUrl
+                        ? <Image src={p.imageUrl} alt={p.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+                        : <Home className="h-12 w-12 text-muted-foreground/30" />
+                      }
+                    </div>
                     <div className="absolute top-2 right-2"><StatusBadge status={p.status ?? "active"} /></div>
                   </div>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                      <MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{p.location}</span>
-                    </div>
-                    <h3 className="font-semibold text-foreground truncate">{p.title}</h3>
+                  <div className="px-1 pt-4 pb-2">
+                    <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                      <MapPin className="h-3 w-3" /> {p.location}
+                    </p>
+                    <h3 className="text-lg font-bold text-foreground line-clamp-1">{p.title}</h3>
                     {(p.beds || p.baths || p.area) && (
-                      <div className="mt-2 flex gap-3 text-xs text-muted-foreground">
-                        {p.beds  && <span className="flex items-center gap-1"><BedDouble className="h-3 w-3" />{p.beds}</span>}
-                        {p.baths && <span className="flex items-center gap-1"><Bath      className="h-3 w-3" />{p.baths}</span>}
-                        {p.area  && <span className="flex items-center gap-1"><Ruler     className="h-3 w-3" />{p.area} sqft</span>}
+                      <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground border-t border-border/40 pt-4">
+                        {p.beds  && <span className="flex items-center gap-1.5"><BedDouble className="h-3.5 w-3.5" />{p.beds} Beds</span>}
+                        {p.baths && <span className="flex items-center gap-1.5"><Bath      className="h-3.5 w-3.5" />{p.baths} Baths</span>}
+                        {p.area  && <span className="flex items-center gap-1.5"><Ruler     className="h-3.5 w-3.5" />{p.area} sqft</span>}
                       </div>
                     )}
-                    <div className="mt-3 flex items-center justify-between">
-                      <span className="font-bold text-primary">{formatINR(p.price)}</span>
-                      <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => router.push(`/properties/${p.id}`)}>
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="text-2xl font-black text-primary">{formatINR(p.price)}</span>
+                      <Button size="sm" className="h-8 gap-1.5 text-xs rounded-xl shadow-sm" onClick={() => router.push(`/properties/${p.id}`)}>
                         View <ArrowRight className="h-3 w-3" />
                       </Button>
                     </div>
-                  </CardContent>
+                  </div>
                 </Card>
               ))}
             </StaggerChildren>
@@ -847,9 +860,9 @@ function UserDashboardContent() {
               )
             ) : (
               <div className="overflow-x-auto">
-                <div className="md:hidden flex flex-col divide-y">
+                <div className="md:hidden flex flex-col gap-4">
                   {filteredProperties.map((p) => (
-                    <div key={p.id} className="p-4 space-y-4">
+                    <div key={p.id} className="p-4 space-y-4 rounded-2xl bg-white border border-border/60 shadow-sm">
                       <div className="flex items-center gap-3">
                         <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-secondary">
                           {p.imageUrl

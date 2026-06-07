@@ -58,7 +58,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           <h2 className="mb-6 text-xl font-semibold text-foreground">Available Services</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {govtServicesList.map((gs, idx) => (
-              <Card key={gs.id} className="card-hover h-full animate-[fadeSlideUp_0.4s_ease-out_both]" style={{ animationDelay: `${idx * 80}ms` }}>
+              <Card key={gs.id} className="card-hover h-full animate-[fadeSlideUp_0.4s_ease-out_both] rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white" style={{ animationDelay: `${idx * 80}ms` }}>
                 <CardHeader>
                   <CardTitle className="text-base">{gs.name}</CardTitle>
                 </CardHeader>

@@ -8,9 +8,10 @@ import { db } from "@/lib/db"
 
 export const dynamic = 'force-dynamic';
 
-export default async function BlogPostPage({ params }: { params: { slug: string } }) {
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const post = await db.blogPost.findUnique({
-    where: { slug: params.slug },
+    where: { slug },
     include: { author: true }
   });
 
@@ -45,7 +46,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
       </div>
 
       {post.imageUrl && (
-        <div className="relative w-full h-[300px] sm:h-[400px] rounded-xl overflow-hidden mb-8">
+        <div className="relative w-full h-[300px] sm:h-[400px] rounded-3xl overflow-hidden mb-8 shadow-sm border border-border/40">
           <Image 
             src={post.imageUrl} 
             alt={post.title}

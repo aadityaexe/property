@@ -11,9 +11,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { MoreHorizontal, Edit, Trash2, Plus, RefreshCw } from "lucide-react"
 import dynamic from 'next/dynamic'
-import 'react-quill/dist/quill.snow.css'
+import 'react-quill-new/dist/quill.snow.css'
 
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false })
 
 export function BlogTab() {
   const [posts, setPosts] = useState<any[]>([])
@@ -165,11 +165,30 @@ export function BlogTab() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Title</Label>
-                <Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} required />
+                <Input 
+                  value={form.title} 
+                  onChange={e => {
+                    const title = e.target.value;
+                    if (!editingPost) {
+                      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+                      setForm({...form, title, slug});
+                    } else {
+                      setForm({...form, title});
+                    }
+                  }} 
+                  required 
+                />
               </div>
               <div className="space-y-2">
                 <Label>Slug</Label>
-                <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} required />
+                <Input 
+                  value={form.slug} 
+                  onChange={e => {
+                    const slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/(^-|-$)+/g, '');
+                    setForm({...form, slug});
+                  }} 
+                  required 
+                />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">

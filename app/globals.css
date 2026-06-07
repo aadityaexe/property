@@ -4,14 +4,14 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.985 0.002 80);
-  --foreground: oklch(0.175 0.015 50);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.14 0.02 150);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.175 0.015 50);
+  --card-foreground: oklch(0.14 0.02 150);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.175 0.015 50);
-  --primary: oklch(0.45 0.12 160);
-  --primary-foreground: oklch(0.985 0.005 160);
+  --popover-foreground: oklch(0.14 0.02 150);
+  --primary: oklch(0.38 0.12 155); /* #005035 Deep Emerald */
+  --primary-foreground: oklch(0.98 0.01 150);
   --secondary: oklch(0.96 0.01 80);
   --secondary-foreground: oklch(0.25 0.02 50);
   --muted: oklch(0.955 0.008 80);
@@ -22,21 +22,21 @@
   --destructive-foreground: oklch(0.577 0.245 27.325);
   --border: oklch(0.905 0.01 80);
   --input: oklch(0.905 0.01 80);
-  --ring: oklch(0.45 0.12 160);
-  --chart-1: oklch(0.45 0.12 160);
+  --ring: oklch(0.38 0.12 155);
+  --chart-1: oklch(0.38 0.12 155);
   --chart-2: oklch(0.55 0.14 45);
   --chart-3: oklch(0.5 0.08 230);
   --chart-4: oklch(0.65 0.16 80);
   --chart-5: oklch(0.6 0.12 350);
   --radius: 0.625rem;
-  --sidebar: oklch(0.175 0.015 50);
-  --sidebar-foreground: oklch(0.92 0.01 80);
-  --sidebar-primary: oklch(0.45 0.12 160);
-  --sidebar-primary-foreground: oklch(0.985 0.005 160);
-  --sidebar-accent: oklch(0.25 0.02 50);
-  --sidebar-accent-foreground: oklch(0.92 0.01 80);
-  --sidebar-border: oklch(0.3 0.02 50);
-  --sidebar-ring: oklch(0.45 0.12 160);
+  --sidebar: oklch(0.38 0.12 155); /* Sidebar is now dark green */
+  --sidebar-foreground: oklch(0.98 0.01 150);
+  --sidebar-primary: oklch(1 0 0); /* White items on dark green */
+  --sidebar-primary-foreground: oklch(0.38 0.12 155);
+  --sidebar-accent: oklch(0.32 0.1 155); /* Darker green hover */
+  --sidebar-accent-foreground: oklch(0.98 0.01 150);
+  --sidebar-border: oklch(0.32 0.1 155);
+  --sidebar-ring: oklch(1 0 0);
 }
 
 .dark {
@@ -177,7 +177,22 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight text-foreground;
+  }
+  h1 {
+    @apply text-4xl font-extrabold lg:text-5xl;
+  }
+  h2 {
+    @apply text-3xl font-bold tracking-tight first:mt-0;
+  }
+  h3 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  h4 {
+    @apply text-xl font-semibold tracking-tight;
   }
 }
 
@@ -224,11 +239,6 @@ img {
   .overflow-x-auto {
     -webkit-overflow-scrolling: touch;
   }
-
-  /* Improve text readability on mobile */
-  h1 { font-size: clamp(1.5rem, 5vw, 2.25rem); }
-  h2 { font-size: clamp(1.25rem, 4vw, 1.875rem); }
-  h3 { font-size: clamp(1rem, 3vw, 1.25rem); }
 }
 
 /* Stack card grids on small screens */

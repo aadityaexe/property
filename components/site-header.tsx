@@ -33,6 +33,7 @@ const navLinks = [
 
 export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [callbackOpen, setCallbackOpen] = useState(false)
@@ -74,6 +75,12 @@ export function SiteHeader() {
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      setMobileServicesOpen(false)
+    }
+  }, [mobileOpen])
 
   return (
     <header
@@ -154,7 +161,7 @@ export function SiteHeader() {
           </Button>
 
           {/* Add Property Button - visible on desktop */}
-          <Link href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"} className="hidden lg:block">
+          <Link href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"} className="hidden lg:block">
             <Button variant="default" size="sm" className="transition-transform duration-200 hover:scale-[1.03] gap-1">
               <Plus className="h-4 w-4" /> Add Property
             </Button>
@@ -192,8 +199,8 @@ export function SiteHeader() {
       {/* Mobile Nav - animated slide down */}
       <div
         className={cn(
-          "overflow-hidden border-t transition-all duration-300 ease-out lg:hidden",
-          mobileOpen ? "max-h-screen border-border opacity-100 pb-4" : "max-h-0 border-transparent opacity-0 pb-0"
+          "border-t transition-all duration-300 ease-out lg:hidden",
+          mobileOpen ? "max-h-[calc(100vh-4rem)] overflow-y-auto border-border opacity-100 pb-4" : "max-h-0 overflow-hidden border-transparent opacity-0 pb-0"
         )}
       >
         <nav className="flex flex-col gap-1 bg-card px-4 pt-4">
@@ -208,7 +215,7 @@ export function SiteHeader() {
           </Button>
 
           <Link
-            href={isAuthenticated ? `/dashboard/${user?.role}` : "/auth/login"}
+            href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"}
             className="mb-2"
             onClick={() => setMobileOpen(false)}
           >
@@ -228,17 +235,28 @@ export function SiteHeader() {
                   transform: mobileOpen ? "translateX(0)" : "translateX(-12px)",
                 }}
               >
-                <span className="block px-3 py-2 text-sm font-medium text-muted-foreground">{link.label}</span>
-                {link.children.map((child) => (
-                  <Link
-                    key={child.href}
-                    href={child.href}
-                    className="block rounded-md px-6 py-2 text-sm text-foreground transition-all duration-150 hover:bg-secondary hover:pl-8"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {child.label}
-                  </Link>
-                ))}
+                <button 
+                  className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary rounded-md"
+                  onClick={() => setMobileServicesOpen(!mobileServicesOpen)}
+                >
+                  {link.label}
+                  <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", mobileServicesOpen && "rotate-180")} />
+                </button>
+                <div className={cn(
+                  "overflow-hidden transition-all duration-300",
+                  mobileServicesOpen ? "max-h-48 opacity-100 mt-1" : "max-h-0 opacity-0"
+                )}>
+                  {link.children.map((child) => (
+                    <Link
+                      key={child.href}
+                      href={child.href}
+                      className="block rounded-md px-6 py-2 text-sm text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
             ) : (
               <Link

@@ -21,14 +21,14 @@ export default async function BlogPage() {
       <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {blogPosts.map((post) => (
           <Link key={post.id} href={`/blog/${post.slug}`} className="group h-full">
-            <Card className="h-full overflow-hidden transition-shadow hover:shadow-lg">
+            <Card className="h-full overflow-hidden transition-all duration-300 rounded-2xl border-border/60 shadow-sm hover:shadow-lg bg-white">
               {post.imageUrl ? (
-                <div className="h-40 bg-secondary relative overflow-hidden">
+                <div className="h-48 bg-secondary relative overflow-hidden rounded-t-2xl">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
               ) : (
-                <div className="h-40 bg-secondary flex items-center justify-center">
+                <div className="h-48 bg-secondary flex items-center justify-center rounded-t-2xl">
                   <span className="text-muted-foreground/50 font-medium tracking-wider uppercase text-sm">Bharat Bhoomi</span>
                 </div>
               )}

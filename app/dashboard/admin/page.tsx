@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,7 @@ import { AuditLogsTab } from '@/components/admin/AuditLogsTab';
 import { PermissionsTab } from '@/components/admin/PermissionsTab';
 import { ContactsTab } from '@/components/admin/ContactsTab';
 import { AdminGovtRequestsTab } from '@/components/admin/AdminGovtRequestsTab';
+import { SettingsTab } from '@/components/admin/SettingsTab';
 import { AnimatedSection, StaggerChildren } from '@/components/animated';
 
 /* ─── Types ─── */
@@ -207,7 +208,9 @@ function SkeletonRows({ cols, rows = 8 }: { cols: number; rows?: number }) {
 function AdminDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const tabParam = searchParams.get('tab');
+  const actionParam = searchParams.get('action');
   const [activeTab, setActiveTab] = useState('overview');
   const [mounted, setMounted] = useState(false);
 
@@ -225,6 +228,15 @@ function AdminDashboardContent() {
       setActiveTab('overview');
     }
   }, [tabParam]);
+
+  useEffect(() => {
+    if (actionParam === 'add-property') {
+      setShowAddProp(true);
+      const newParams = new URLSearchParams(searchParams.toString());
+      newParams.delete('action');
+      router.replace(`${pathname}?${newParams.toString()}`, { scroll: false });
+    }
+  }, [actionParam, pathname, router, searchParams]);
 
   /* ─── View mode ─── */
   const isOverview = !tabParam
@@ -669,11 +681,10 @@ function AdminDashboardContent() {
   /* ─── Stat Cards ─── */
 
   const statCards = [
-    { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users, color: 'bg-blue-500/10 text-blue-600', trend: '+12%', gradient: 'from-blue-500/10 to-blue-500/5' },
-    { label: 'Active Listings', value: stats?.activeListings ?? 0, icon: Building, color: 'bg-green-500/10 text-green-600', trend: '+8%', gradient: 'from-green-500/10 to-green-500/5' },
-    { label: 'Pending Approval', value: stats?.pendingProperties ?? 0, icon: Clock, color: 'bg-amber-500/10 text-amber-600', trend: '-2%', gradient: 'from-amber-500/10 to-amber-500/5' },
-    { label: 'Total Documents', value: stats?.totalDocuments ?? 0, icon: FileText, color: 'bg-violet-500/10 text-violet-600', trend: '+24%', gradient: 'from-violet-500/10 to-violet-500/5' },
-    { label: 'Pending Docs', value: stats?.pendingDocuments ?? 0, icon: AlertCircle, color: 'bg-orange-500/10 text-orange-600', trend: '+5%', gradient: 'from-orange-500/10 to-orange-500/5' },
+    { label: 'Total Properties', value: stats?.activeListings ?? 0, icon: Building },
+    { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users },
+    { label: 'Pending Verifications', value: stats?.pendingProperties ?? 0, icon: Search },
+    { label: 'Active Service Requests', value: (stats?.pendingDocuments ?? 0) + (stats?.pendingCommissions ?? 0), icon: FileText },
   ];
 
   /* ─── Property Form JSX (shared between Add/Edit) ─── */
@@ -804,43 +815,34 @@ function AdminDashboardContent() {
 
   return (
     <DashboardShell
-      title="Admin Panel"
-      description="Manage users, properties, documents and platform settings"
+      title="Welcome, Admin!"
+      description="Manage your entire platform from this unified dashboard."
     >
       {/* Stats — overview only */}
       {isOverview && (
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <div className="mb-6 grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {statCards.map((s) => {
             const Icon = s.icon;
-            const isPositive = s.trend?.startsWith('+');
             return (
-              <Card key={s.label} className={`group relative overflow-hidden border border-white/10 bg-gradient-to-br ${s.gradient} backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1`}>
-                <div className="absolute inset-0 bg-white/40 dark:bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/20 dark:bg-white/5 blur-xl group-hover:scale-150 transition-transform duration-500" />
-                <CardContent className="p-3 relative z-10">
-                  <div className="flex justify-between items-start mb-1.5">
-                    <div className={`flex h-8 w-8 items-center justify-center rounded-lg shadow-sm border border-white/20 transition-transform duration-300 group-hover:rotate-6 ${s.color} bg-white dark:bg-zinc-900`}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    {s.trend && (
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${isPositive ? 'bg-green-500/20 text-green-700 dark:text-green-400' : 'bg-red-500/20 text-red-700 dark:text-red-400'}`}>
-                        {s.trend}
-                      </span>
-                    )}
+              <Card key={s.label} className="border border-border/60 bg-card shadow-sm hover:shadow-md transition-shadow">
+                <CardContent className="p-5 flex items-center justify-between">
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-sm font-semibold text-muted-foreground">{s.label}</p>
+                    <p className="text-3xl font-bold text-foreground tracking-tight">
+                      {statsLoading ? (
+                        <span className="inline-block h-8 w-16 animate-pulse rounded bg-foreground/10" />
+                      ) : (
+                        s.value.toLocaleString()
+                      )}
+                    </p>
                   </div>
-                  <p className="text-xl font-black text-foreground tracking-tight drop-shadow-sm">
-                    {statsLoading ? (
-                      <span className="inline-block h-6 w-12 animate-pulse rounded-md bg-foreground/10" />
-                    ) : (
-                      s.value
-                    )}
-                  </p>
-                  <p className="text-[11px] font-medium text-muted-foreground mt-0.5">{s.label}</p>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Icon className="h-6 w-6" />
+                  </div>
                 </CardContent>
               </Card>
             );
           })}
-
         </div>
       )}
 
@@ -873,19 +875,19 @@ function AdminDashboardContent() {
           <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
 
             {/* Pending Approvals Quick List */}
-            <Card className="border-0 shadow-sm">
-              <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
+            <Card className="border border-border/60 shadow-sm flex flex-col">
+              <CardHeader className="pb-3 space-y-3">
                 <div>
-                  <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+                  <CardTitle className="text-[15px] font-bold flex items-center gap-1.5 text-foreground">
                     <Clock className="h-4 w-4 text-primary" /> Pending Approvals
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground">Properties and listings waiting for admin review</p>
+                  <p className="text-xs text-muted-foreground mt-1">Properties and listings waiting for admin review</p>
                 </div>
-                <Button variant="outline" size="sm" className="text-xs h-7 gap-1" onClick={() => { setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); }}>
-                  Manage Properties <ArrowRight className="h-3 w-3" />
+                <Button variant="outline" className="w-full text-xs font-semibold justify-center h-9" onClick={() => { setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); }}>
+                  Manage Properties <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </Button>
               </CardHeader>
-              <CardContent className="max-h-64 min-h-[160px] overflow-y-auto">
+              <CardContent className="flex-1 overflow-y-auto max-h-[400px]">
                 {!stats?.pendingPropertiesList || stats.pendingPropertiesList.length === 0 ? (
                   <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-muted-foreground py-6">
                     <CheckCircle className="h-8 w-8 text-emerald-500 mb-2" />
@@ -895,15 +897,15 @@ function AdminDashboardContent() {
                 ) : (
                   <div className="space-y-3.5 pr-1">
                     {stats.pendingPropertiesList.map((p: any) => (
-                      <div key={p.id} className="flex items-center justify-between border border-border bg-secondary/15 rounded-xl p-3 hover:bg-secondary/35 transition-colors duration-200">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-xs text-foreground truncate">{p.title}</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{p.location} · {formatINR(p.price)}</p>
-                          <p className="text-[10px] text-muted-foreground">Owner: {userName(p.owner)} ({p.owner.email})</p>
+                      <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between border border-border/60 rounded-xl p-4 transition-colors duration-200 gap-4 shadow-sm bg-white">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-[13px] text-foreground truncate">{p.title}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{p.location} · {formatINR(p.price)}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">Owner: {userName(p.owner)} ({p.owner.email})</p>
                           {p.surveyTasks && p.surveyTasks.length > 0 ? (
-                            <p className="text-[10px] font-medium text-blue-600 mt-1">Survey: {p.surveyTasks[0].status}</p>
+                            <p className="text-[11px] font-medium text-blue-600 mt-1">Survey: {p.surveyTasks[0].status}</p>
                           ) : (
-                            <p className="text-[10px] text-orange-600 mt-1">No Surveyor Assigned</p>
+                            <p className="text-[11px] text-orange-600 mt-1">No Surveyor Assigned</p>
                           )}
                           {p.documents && p.documents.length > 0 && (
                             <div className="mt-1 flex flex-wrap gap-1">
@@ -915,19 +917,19 @@ function AdminDashboardContent() {
                             </div>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 max-w-[200px] justify-end">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
                           {(!p.surveyTasks || p.surveyTasks.length === 0) && (
-                            <Button size="sm" variant="outline" className="h-7 text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50" onClick={() => handleOpenAssign(p.id)}>
+                            <Button size="sm" variant="outline" className="h-8 text-xs font-semibold rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50" onClick={() => handleOpenAssign(p.id)}>
                               Assign Surveyor
                             </Button>
                           )}
-                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => handlePropertyStatus(p.id, 'approved', true)}>
+                          <Button size="sm" className="h-8 text-xs font-semibold rounded-lg bg-[#007b55] hover:bg-[#006042] text-white px-4" onClick={() => handlePropertyStatus(p.id, 'approved', true)}>
                             Approve
                           </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50" onClick={() => handlePropertyStatus(p.id, 'admin_review')}>
+                          <Button size="sm" variant="outline" className="h-8 text-xs font-semibold rounded-lg border-fuchsia-200 text-fuchsia-600 hover:bg-fuchsia-50 px-4" onClick={() => handlePropertyStatus(p.id, 'admin_review')}>
                             Reviewing
                           </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => { setRejectReasonText(''); setRejectReasonDialog(p.id); }}>
+                          <Button size="sm" variant="outline" className="h-8 text-xs font-semibold rounded-lg border-red-200 text-red-600 hover:bg-red-50 px-4" onClick={() => { setRejectReasonText(''); setRejectReasonDialog(p.id); }}>
                             Reject
                           </Button>
                         </div>
@@ -938,15 +940,15 @@ function AdminDashboardContent() {
               </CardContent>
             </Card>
           {/* Quick Actions */}
-          <Card className="border-0 shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5 text-foreground">
+          <Card className="border border-border/60 shadow-sm flex flex-col">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-[15px] font-bold flex items-center gap-1.5 text-foreground">
                 <Zap className="h-4 w-4 text-primary" /> Quick Actions
               </CardTitle>
-              <p className="text-xs text-muted-foreground">Common admin tasks at a glance</p>
+              <p className="text-xs text-muted-foreground mt-1">Common admin tasks at a glance</p>
             </CardHeader>
             <CardContent>
-              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 gap-3" variant="fade-up" staggerMs={50}>
+              <StaggerChildren className="grid grid-cols-2 sm:grid-cols-3 gap-4" variant="fade-up" staggerMs={50}>
                 {[
                   { label: 'Add Property', icon: Plus, tab: 'properties', action: () => { setShowAddProp(true); setActiveTab('properties'); router.push('/dashboard/admin?tab=properties'); } },
                   { label: 'Manage Users', icon: Users, tab: 'users', action: () => { setActiveTab('users'); router.push('/dashboard/admin?tab=users'); } },
@@ -960,12 +962,12 @@ function AdminDashboardContent() {
                     <button
                       key={action.label}
                       onClick={action.action}
-                      className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/20 p-2 sm:p-3 text-center transition-all duration-200 hover:bg-secondary/50 hover:border-primary/30 hover:shadow-sm group"
+                      className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/60 bg-white p-4 shadow-sm hover:shadow-md transition-all duration-200 group"
                     >
-                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
-                        <Icon className="h-4 w-4" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+                        <Icon className="h-5 w-5" />
                       </div>
-                      <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground leading-tight px-1">{action.label}</span>
+                      <span className="text-xs font-semibold text-muted-foreground leading-tight text-center">{action.label}</span>
                     </button>
                   );
                 })}
@@ -1484,7 +1486,71 @@ function AdminDashboardContent() {
           </div>
 
           <Card>
-            <div className="overflow-x-auto">
+            {/* Mobile View - Cards */}
+            <div className="md:hidden flex flex-col divide-y">
+              {toursLoading ? (
+                <div className="py-12 text-center text-muted-foreground">Loading tours...</div>
+              ) : tours.length === 0 ? (
+                <div className="py-12 text-center text-muted-foreground">No tour bookings found</div>
+              ) : tours.map((t) => {
+                const userNameStr = t.user ? `${t.user.firstName ?? ''} ${t.user.lastName ?? ''}`.trim() || t.user.email : '—';
+                return (
+                  <div key={t.id} className="p-4 space-y-4">
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-sm">{t.property?.title || '—'}</span>
+                        <span className="text-xs text-muted-foreground truncate max-w-[200px]">{t.property?.location || '—'}</span>
+                      </div>
+                      <Badge className={`text-[10px] capitalize ${statusCls(t.status)}`}>{t.status}</Badge>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <User className="h-3 w-3" /> {userNameStr} ({t.user?.email || 'No email'})
+                    </div>
+                    <div className="flex justify-between items-center bg-secondary/20 p-2 rounded-md">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-0.5">Date</span>
+                        <span className="text-sm font-semibold">{t.date}</span>
+                      </div>
+                      <div className="flex flex-col text-right">
+                        <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider mb-0.5">Time</span>
+                        <span className="text-sm">{t.time}</span>
+                      </div>
+                    </div>
+                    {t.notes && (
+                      <div className="text-xs text-muted-foreground italic bg-muted/30 p-2 rounded">
+                        "{t.notes}"
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-2 pt-2 border-t border-border/50">
+                      {t.status === 'pending' && (
+                        <>
+                          <Button size="sm" variant="outline" className="h-7 text-xs bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
+                            disabled={updatingTourId === t.id}
+                            onClick={() => handleUpdateTourStatus(t.id, 'cancelled')}>
+                            Cancel
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
+                            disabled={updatingTourId === t.id}
+                            onClick={() => handleUpdateTourStatus(t.id, 'confirmed')}>
+                            Confirm
+                          </Button>
+                        </>
+                      )}
+                      {t.status === 'confirmed' && (
+                        <Button size="sm" variant="outline" className="h-7 text-xs"
+                          disabled={updatingTourId === t.id}
+                          onClick={() => handleUpdateTourStatus(t.id, 'completed')}>
+                          Mark Completed
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop View - Table */}
+            <div className="hidden md:block overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1653,6 +1719,10 @@ function AdminDashboardContent() {
 
         <TabsContent value="how-it-works">
           <HowItWorksTab />
+        </TabsContent>
+
+        <TabsContent value="settings">
+          <SettingsTab />
         </TabsContent>
       </Tabs>
 

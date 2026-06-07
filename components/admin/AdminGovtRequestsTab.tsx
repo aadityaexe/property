@@ -101,7 +101,73 @@ export function AdminGovtRequestsTab() {
       </div>
 
       <Card className="border-0 shadow-sm">
-        <Table>
+        {/* Mobile View - Cards */}
+        <div className="md:hidden flex flex-col divide-y">
+          {loading ? (
+            <div className="py-12 text-center text-muted-foreground">Loading...</div>
+          ) : filtered.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">No govt requests found.</div>
+          ) : (
+            filtered.map((req) => (
+              <div key={req.id} className="p-4 space-y-4">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-sm">{req.serviceType}</span>
+                    <span className="text-xs text-muted-foreground mt-0.5 max-w-[200px] truncate">Property: {req.property?.title || 'None'}</span>
+                  </div>
+                  <Badge variant="outline" className={`text-[10px] ${
+                    req.status === 'completed' ? 'bg-emerald-50 text-emerald-700' :
+                    req.status === 'in_progress' ? 'bg-blue-50 text-blue-700' :
+                    req.status === 'rejected' ? 'bg-red-50 text-red-700' :
+                    'bg-slate-50 text-slate-700'
+                  }`}>
+                    {req.status}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <User className="h-3 w-3" /> {req.user?.firstName} ({req.user?.email})
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Assign Official</span>
+                    <Select 
+                      value={req.assignedToId || 'unassigned'} 
+                      onValueChange={(v) => handleAssign(req.id, v === 'unassigned' ? null : v)}
+                    >
+                      <SelectTrigger className="w-full h-8 text-xs">
+                        <SelectValue placeholder="Assign official..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unassigned" className="italic text-muted-foreground">Unassigned</SelectItem>
+                        {govtUsers.map(u => (
+                          <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex justify-between items-center mt-2">
+                    <span className="text-xs text-muted-foreground">{new Date(req.createdAt).toLocaleDateString()}</span>
+                    <Select value={req.status} onValueChange={(v) => handleUpdateStatus(req.id, v)}>
+                      <SelectTrigger className="w-[130px] h-8 text-xs inline-flex">
+                        <SelectValue placeholder="Change status..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop View - Table */}
+        <div className="hidden md:block overflow-x-auto">
+          <Table>
           <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead>Service / Client</TableHead>
@@ -174,6 +240,7 @@ export function AdminGovtRequestsTab() {
             ))}
           </TableBody>
         </Table>
+        </div>
       </Card>
     </div>
   );

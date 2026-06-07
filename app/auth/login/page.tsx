@@ -6,7 +6,12 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { z } from "zod"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { toast } from "sonner"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
@@ -19,46 +24,64 @@ const roles: { value: UserRole; label: string; email: string }[] = [
   { value: "government", label: "Govt", email: "govt@property.com" },
 ]
 
+const loginSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  password: z.string().min(1, { message: "Password is required." }),
+})
+
+const otpSchema = z.object({
+  phone: z.string().min(10, { message: "Phone number is required." }),
+  otp: z.string().length(6, { message: "OTP must be 6 digits." }),
+})
+
 export default function LoginPage() {
   const { login } = useAuth()
   const router = useRouter()
-  const [email, setEmail] = useState("user@property.com")
-  const [password, setPassword] = useState("Password@123")
-  const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const [otp, setOtp] = useState("")
 
-  const handleRealLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
+  const emailForm = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "user@property.com",
+      password: "Password@123",
+    },
+  })
+
+  const otpForm = useForm<z.infer<typeof otpSchema>>({
+    resolver: zodResolver(otpSchema),
+    defaultValues: {
+      phone: "+91 98765 43210",
+      otp: "",
+    },
+  })
+
+  const handleRealLogin = async (values: z.infer<typeof loginSchema>) => {
     setLoading(true)
     try {
       const res = await fetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify(values)
       })
       const json = await res.json()
       if (res.ok && json.success) {
+        toast.success("Login successful")
         login(json.token, json.user)
         router.push(getDashboardPath(json.user.role))
       } else {
-        setError(json.message || "Login failed")
+        toast.error(json.message || "Login failed")
       }
     } catch (err) {
-      setError("An unexpected error occurred.")
+      toast.error("An unexpected error occurred.")
     } finally {
       setLoading(false)
     }
   }
 
   const handleDemoLogin = async (demoEmail: string, role: UserRole) => {
-    // Fill in credentials based on role (using seed data defaults)
-    setEmail(demoEmail)
-    setPassword("Password@123")
+    emailForm.setValue("email", demoEmail)
+    emailForm.setValue("password", "Password@123")
     
-    // Auto submit form
-    setError("")
     setLoading(true)
     try {
       const res = await fetch("/api/v1/auth/login", {
@@ -68,16 +91,21 @@ export default function LoginPage() {
       })
       const json = await res.json()
       if (res.ok && json.success) {
+        toast.success(`Logged in as ${role}`)
         login(json.token, json.user)
         router.push(getDashboardPath(json.user.role))
       } else {
-        setError(`Demo login failed. Make sure you ran the seed script!`)
+        toast.error("Demo login failed. Make sure you ran the seed script!")
       }
     } catch (err) {
-      setError("An unexpected error occurred.")
+      toast.error("An unexpected error occurred.")
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleOtpLogin = async (values: z.infer<typeof otpSchema>) => {
+    handleDemoLogin("user@property.com", "user")
   }
 
   return (
@@ -92,42 +120,59 @@ export default function LoginPage() {
         </TabsList>
 
         <TabsContent value="email">
-          <form className="mt-4 flex flex-col gap-4" onSubmit={handleRealLogin}>
-            {error && <div className="text-sm font-medium text-destructive">{error}</div>}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} required />
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link href="/auth/forgot-password" className="text-xs font-medium text-primary hover:underline">
-                  Forgot Password?
-                </Link>
-              </div>
-              <Input id="password" type="password" placeholder="Enter password" value={password} onChange={e => setPassword(e.target.value)} required />
-            </div>
-            <Button type="submit" disabled={loading} className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">
-              {loading ? "Signing In..." : "Sign In"}
-            </Button>
-          </form>
+          <Form {...emailForm}>
+            <form className="mt-4 flex flex-col gap-4" onSubmit={emailForm.handleSubmit(handleRealLogin)}>
+              <FormField control={emailForm.control} name="email" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl><Input placeholder="your@email.com" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={emailForm.control} name="password" render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Password</FormLabel>
+                    <Link href="/auth/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                      Forgot Password?
+                    </Link>
+                  </div>
+                  <FormControl><Input type="password" placeholder="Enter password" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <Button type="submit" disabled={loading} className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">
+                {loading ? "Signing In..." : "Sign In"}
+              </Button>
+            </form>
+          </Form>
         </TabsContent>
 
         <TabsContent value="otp">
-          <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleDemoLogin("user@property.com", "user") }}>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input id="phone" placeholder="+91 XXXXX XXXXX" defaultValue="+91 98765 43210" className="transition-shadow focus:shadow-md" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="otp">OTP</Label>
-              <Input id="otp" placeholder="Enter 6-digit OTP" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} className="transition-shadow focus:shadow-md" />
-              <Button type="button" variant="outline" size="sm" onClick={() => setOtp("123456")} className="transition-transform hover:scale-[1.02]">
-                Send OTP
-              </Button>
-            </div>
-            <Button type="submit" className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">Verify & Sign In</Button>
-          </form>
+          <Form {...otpForm}>
+            <form className="mt-4 flex flex-col gap-4" onSubmit={otpForm.handleSubmit(handleOtpLogin)}>
+              <FormField control={otpForm.control} name="phone" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Phone Number</FormLabel>
+                  <FormControl><Input placeholder="+91 XXXXX XXXXX" {...field} className="transition-shadow focus:shadow-md" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={otpForm.control} name="otp" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>OTP</FormLabel>
+                  <div className="flex flex-col gap-2">
+                    <FormControl><Input placeholder="Enter 6-digit OTP" maxLength={6} {...field} className="transition-shadow focus:shadow-md" /></FormControl>
+                    <Button type="button" variant="outline" size="sm" onClick={() => otpForm.setValue("otp", "123456")} className="transition-transform hover:scale-[1.02]">
+                      Send OTP
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <Button type="submit" className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">Verify & Sign In</Button>
+            </form>
+          </Form>
         </TabsContent>
       </Tabs>
 

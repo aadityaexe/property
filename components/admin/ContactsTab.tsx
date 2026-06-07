@@ -96,7 +96,77 @@ export function ContactsTab() {
 
       <Card className="border-0 shadow-sm ring-1 ring-border/50">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          {/* Mobile View - Cards */}
+          <div className="md:hidden flex flex-col divide-y">
+            {loading ? (
+              <div className="py-12 text-center text-muted-foreground">Loading contacts...</div>
+            ) : filtered.length === 0 ? (
+              <div className="py-12 text-center text-muted-foreground">No contact requests found.</div>
+            ) : (
+              filtered.map((contact) => (
+                <div key={contact.id} className="p-4 space-y-4">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex items-center gap-2 font-medium">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm">{contact.name}</span>
+                    </div>
+                    <Badge variant="outline" className={
+                      contact.status === 'New' ? "bg-blue-50 text-blue-700 border-blue-200 text-[10px]" :
+                      contact.status === 'Contacted' ? "bg-amber-50 text-amber-700 border-amber-200 text-[10px]" :
+                      "bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]"
+                    }>
+                      {contact.status}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+                        <Phone className="h-3.5 w-3.5" /> Phone
+                      </div>
+                      <a href={`tel:${contact.phone}`} className="hover:underline hover:text-primary font-medium text-xs">{contact.phone}</a>
+                    </div>
+                    {contact.email && (
+                      <div>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+                          <Mail className="h-3.5 w-3.5" /> Email
+                        </div>
+                        <a href={`mailto:${contact.email}`} className="hover:underline hover:text-primary font-medium text-xs truncate max-w-[120px] inline-block">{contact.email}</a>
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <Badge variant="secondary" className={`mb-2 text-[10px] ${contact.type === 'Callback' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                      {contact.type || 'Contact'}
+                    </Badge>
+                    <div className="text-xs text-muted-foreground bg-secondary/20 p-2 rounded-md">
+                      {contact.message || <span className="italic opacity-50">No message provided</span>}
+                    </div>
+                  </div>
+                  <div className="flex justify-between items-center pt-2">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" />
+                      {new Date(contact.createdAt).toLocaleDateString()}
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      {contact.status === 'New' && (
+                        <Button size="sm" variant="outline" className="h-7 text-xs border-amber-200 text-amber-700 hover:bg-amber-50" onClick={() => handleUpdateStatus(contact.id, 'Contacted')}>
+                          Mark Contacted
+                        </Button>
+                      )}
+                      {contact.status !== 'Resolved' && (
+                        <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleUpdateStatus(contact.id, 'Resolved')}>
+                          <CheckCircle className="h-3 w-3 mr-1" /> Resolve
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop View - Table */}
+          <div className="hidden md:block overflow-x-auto">
             <Table>
               <TableHeader className="bg-secondary/50">
                 <TableRow>

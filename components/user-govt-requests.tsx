@@ -15,8 +15,7 @@ import { ImageUpload } from '@/components/image-upload';
 function StatusTimeline({ status }: { status: string }) {
   const steps = [
     { key: 'pending', label: 'Submitted' },
-    { key: 'in_progress', label: 'Processing' },
-    { key: 'action_required', label: 'Action Needed' },
+    { key: 'processing', label: 'Processing' },
     { key: 'completed', label: 'Completed' }
   ];
 
@@ -25,7 +24,7 @@ function StatusTimeline({ status }: { status: string }) {
   
   let currentIndex = steps.findIndex(s => s.key === status);
   if (currentIndex === -1) currentIndex = 0; // Default to first step if unknown
-  if (isRejected) currentIndex = 3; // Show at the end for rejected
+  if (isRejected) currentIndex = 2; // Show at the end for rejected
 
   return (
     <div className="relative mt-4">

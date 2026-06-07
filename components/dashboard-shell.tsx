@@ -26,27 +26,10 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import type { LucideIcon } from "lucide-react"
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-interface NavItem {
-  label: string
-  href: string
-  icon: LucideIcon
-  badge?: number
-}
-
-interface NavGroup {
-  label: string
-  items: NavItem[]
-}
+import { getNavGroups, type NavItem, type NavGroup } from "@/lib/navigation"
+import { NotificationsDropdown } from "@/components/notifications-dropdown"
 
 interface DashboardShellProps {
   children: React.ReactNode
@@ -56,299 +39,11 @@ interface DashboardShellProps {
   description?: string
 }
 
-// ── Role-based grouped nav definitions ───────────────────────────────────────
-
-function getNavGroups(role: string): NavGroup[] {
-  switch (role) {
-    case 'admin':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/admin", icon: Home },
-          ],
-        },
-        {
-          label: "Management",
-          items: [
-            { label: "User Management", href: "/dashboard/admin?tab=users", icon: Users },
-            { label: "Properties", href: "/dashboard/admin?tab=properties", icon: Building2 },
-            { label: "Leads Pipeline", href: "/dashboard/admin?tab=leads", icon: Inbox },
-            { label: "Lead Assignment", href: "/dashboard/admin?tab=assignments", icon: Users },
-            { label: "Tours", href: "/dashboard/admin?tab=tours", icon: Calendar },
-            { label: "Surveys", href: "/dashboard/admin?tab=surveys", icon: ClipboardList },
-            { label: "Govt Requests", href: "/dashboard/admin?tab=govt-requests", icon: FileCheck },
-            { label: "Verification Documents", href: "/dashboard/documents", icon: BookOpen },
-          ],
-        },
-        {
-          label: "Content",
-          items: [
-            { label: "Services", href: "/dashboard/admin?tab=services", icon: Briefcase },
-            { label: "Govt Services", href: "/dashboard/admin?tab=govt-services", icon: Landmark },
-            { label: "Blog", href: "/dashboard/admin?tab=blog", icon: BookOpen },
-            { label: "Testimonials", href: "/dashboard/admin?tab=testimonials", icon: MessageCircle },
-            { label: "How It Works", href: "/dashboard/admin?tab=how-it-works", icon: HelpCircle },
-          ],
-        },
-        {
-          label: "Communication",
-          items: [
-            { label: "Callback & Contacts", href: "/dashboard/admin?tab=contacts", icon: Phone },
-            { label: "Send Notification", href: "/dashboard/admin?tab=notifications", icon: Bell },
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-        {
-          label: "System Settings",
-          items: [
-            { label: "Team Permissions", href: "/dashboard/admin?tab=permissions", icon: Users },
-            { label: "Audit Logs", href: "/dashboard/admin?tab=audit-logs", icon: ClipboardList },
-          ],
-        },
-      ]
-
-    case 'agent':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/agent", icon: Home },
-          ],
-        },
-        {
-          label: "Work",
-          items: [
-            { label: "Assigned Leads", href: "/dashboard/agent?tab=leads", icon: Users },
-            { label: "Follow-ups", href: "/dashboard/agent?tab=follow-ups", icon: Calendar },
-            { label: "Listings", href: "/dashboard/agent/listings", icon: Building2 },
-          ],
-        },
-        {
-          label: "Support",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-
-    case 'surveyor':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/surveyor", icon: Home },
-          ],
-        },
-        {
-          label: "Tasks",
-          items: [
-            { label: "My Tasks", href: "/dashboard/surveyor?tab=tasks", icon: ClipboardList },
-            { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
-          ],
-        },
-        {
-          label: "Support",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-
-    case 'government':
-    case 'govt-partner':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/government", icon: Home },
-          ],
-        },
-        {
-          label: "Work Requests",
-          items: [
-            { label: "Assigned Requests", href: "/dashboard/government?tab=assigned-requests", icon: ClipboardList },
-          ],
-        },
-        {
-          label: "Support",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-
-    case 'team':
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/admin", icon: Home },
-          ],
-        },
-        {
-          label: "Operations",
-          items: [
-            { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
-          ],
-        },
-        {
-          label: "Communication",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-
-    default: // 'user' role — sees both buyer + seller sections
-      return [
-        {
-          label: "Overview",
-          items: [
-            { label: "Dashboard", href: "/dashboard/user", icon: Home },
-          ],
-        },
-        {
-          label: "As Buyer",
-          items: [
-            { label: "Saved", href: "/dashboard/user?tab=saved", icon: Heart },
-            { label: "My Inquiries", href: "/dashboard/user?tab=sent-inquiries", icon: Send },
-          ],
-        },
-        {
-          label: "As Seller",
-          items: [
-            { label: "My Listings", href: "/dashboard/user?tab=properties", icon: Building2 },
-            { label: "Incoming", href: "/dashboard/user?tab=incoming-inquiries", icon: Inbox },
-          ],
-        },
-        {
-          label: "Bookings",
-          items: [
-            { label: "Tour Bookings", href: "/dashboard/user?tab=tours", icon: Calendar },
-          ],
-        },
-        {
-          label: "Services",
-          items: [
-            { label: "Govt Services", href: "/dashboard/user?tab=govt-requests", icon: FileCheck },
-          ],
-        },
-        {
-          label: "Account",
-          items: [
-            { label: "Notifications", href: "/dashboard/user?tab=notifications", icon: Bell },
-            { label: "Profile", href: "/dashboard/user?tab=profile", icon: UserCircle },
-            { label: "Activity", href: "/dashboard/user?tab=activity", icon: Activity },
-          ],
-        },
-        {
-          label: "Support",
-          items: [
-            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
-          ],
-        },
-      ]
-  }
-}
-
 // ── Shell component ───────────────────────────────────────────────────────────
 
 export function DashboardShell({ children, navItems = [], navGroups, title, description }: DashboardShellProps) {
   const pathname = usePathname()
   const { user, logout } = useAuth()
-  const [notifications, setNotifications] = React.useState<any[]>([])
-
-  React.useEffect(() => {
-    if (!user) return;
-
-    const cacheKey = `notifications_${user.id}`;
-    const cacheTimeKey = `notifications_time_${user.id}`;
-    const cachedData = sessionStorage.getItem(cacheKey);
-    const cachedTime = sessionStorage.getItem(cacheTimeKey);
-
-    const now = Date.now();
-    if (cachedData && cachedTime && now - parseInt(cachedTime, 10) < 30000) {
-      try {
-        setNotifications(JSON.parse(cachedData));
-        return;
-      } catch (e) {}
-    }
-
-    async function fetchNotifications() {
-      try {
-        const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-        const res = await fetch('/api/v1/notifications', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success) {
-            setNotifications(json.data);
-            sessionStorage.setItem(cacheKey, JSON.stringify(json.data));
-            sessionStorage.setItem(cacheTimeKey, now.toString());
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch notifications', err);
-      }
-    }
-    fetchNotifications();
-  }, [user]);
-
-  const markAsRead = React.useCallback(async (id: string) => {
-    try {
-      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      const res = await fetch('/api/v1/notifications', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ id, read: true })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) {
-          const updated = notifications.map((n) => n.id === id ? { ...n, read: true } : n);
-          setNotifications(updated);
-          if (user) {
-            sessionStorage.setItem(`notifications_${user.id}`, JSON.stringify(updated));
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Failed to mark notification as read', e);
-    }
-  }, [notifications, user]);
-
-  const markAllAsRead = React.useCallback(async () => {
-    try {
-      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      const res = await fetch('/api/v1/notifications', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ id: 'all', read: true })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) {
-          const updated = notifications.map((n) => ({ ...n, isRead: true }));
-          setNotifications(updated);
-          if (user) {
-            sessionStorage.setItem(`notifications_${user.id}`, JSON.stringify(updated));
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Failed to mark all notifications as read', e);
-    }
-  }, [notifications, user]);
-
-  const unreadCount = notifications.filter((n) => !n.isRead).length
 
   // Resolve the final grouped nav structure
   const finalNavGroups = React.useMemo((): NavGroup[] => {
@@ -426,75 +121,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
             </div>
           </div>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-8 w-8">
-                  <Bell className="h-4 w-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary"></span>
-                    </span>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 sm:w-80 p-2 space-y-1">
-                <div className="flex items-center justify-between px-2 py-1.5 border-b border-border">
-                  <span className="text-xs font-semibold text-foreground">Notifications</span>
-                  {unreadCount > 0 && (
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        markAllAsRead();
-                      }}
-                      className="text-[10px] text-primary hover:underline font-medium cursor-pointer"
-                    >
-                      Mark all as read
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-80 overflow-y-auto space-y-1 pt-1">
-                  {notifications.length === 0 ? (
-                    <div className="text-xs text-muted-foreground text-center py-6">No notifications</div>
-                  ) : (
-                    notifications.slice(0, 6).map((n) => (
-                      <DropdownMenuItem
-                        key={n.id}
-                        onSelect={(e) => {
-                          e.preventDefault();
-                          if (!n.isRead) markAsRead(n.id);
-                        }}
-                        className={`flex flex-col items-start gap-1 p-2.5 rounded-lg cursor-pointer transition-colors relative ${
-                          !n.isRead ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-secondary/40"
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 w-full">
-                          {!n.isRead && (
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                          )}
-                          <span className={`text-xs ${!n.isRead ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>{n.title}</span>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed pl-3">{n.message}</span>
-                        <span className="text-[9px] text-muted-foreground/50 mt-1 pl-3">{new Date(n.createdAt).toLocaleDateString()}</span>
-                      </DropdownMenuItem>
-                    ))
-                  )}
-                </div>
-                {notifications.length > 0 && (
-                  <div className="border-t border-border pt-1 mt-1">
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href={user?.role === 'admin' ? '/dashboard/admin?tab=notifications' : '/dashboard/user?tab=notifications'}
-                        className="text-[11px] text-primary font-medium text-center w-full flex justify-center py-1.5 hover:underline"
-                      >
-                        View all notifications →
-                      </Link>
-                    </DropdownMenuItem>
-                  </div>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationsDropdown user={user} />
             <div className="h-4 w-px bg-border mx-0.5 sm:mx-1" />
             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={logout}>
               <LogOut className="h-4 w-4" />
@@ -537,16 +164,16 @@ function NavItemLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
           href={item.href}
           className={`group/item relative flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${
             isActive
-              ? "bg-primary/10 text-primary font-semibold"
-              : "text-sidebar-foreground/70 hover:bg-sidebar-accent/30 hover:text-sidebar-foreground"
+              ? "bg-white/10 text-white font-semibold"
+              : "text-sidebar-foreground/70 hover:bg-white/5 hover:text-sidebar-foreground"
           }`}
         >
           <item.icon className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover/item:scale-110 ${
-            isActive ? "text-primary" : "text-sidebar-foreground/50 group-hover/item:text-sidebar-foreground"
+            isActive ? "text-white" : "text-sidebar-foreground/50 group-hover/item:text-sidebar-foreground"
           }`} />
           <span className="text-xs">{item.label}</span>
           {isActive && (
-            <span className="absolute right-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-l-md bg-primary shadow-[0_0_8px_var(--primary)]" />
+            <span className="absolute right-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-l-md bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]" />
           )}
           {item.badge ? (
             <Badge variant="secondary" className="ml-auto text-[9px] px-1.5 py-0 h-4">

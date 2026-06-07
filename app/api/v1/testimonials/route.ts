@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { requireAuth, isAuthenticated } from '@/lib/api-auth';
 
 export async function GET() {
   try {
@@ -16,13 +15,10 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req);
-  if (!isAuthenticated(auth)) return auth;
-
   try {
     const body = await req.json();
     const { name, location, text, rating } = body;
-    
+
     if (!name || !location || !text || !rating) {
       return NextResponse.json({ success: false, error: 'Name, location, text, and rating are required' }, { status: 400 });
     }

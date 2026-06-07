@@ -53,13 +53,13 @@ export function middleware(request: NextRequest) {
     const roleAccess: Record<string, string[]> = {
       team: ['admin'], // team defaults to admin now since CRM is removed
       agent: ['agent'],
-      buyer: ['buyer', 'user'],
-      seller: ['seller', 'user'],
+      buyer: ['user'],
+      seller: ['user'],
       user: ['user'],
       renter: ['user'],
       surveyor: ['surveyor'],
-      government: ['government', 'govt-services'],
-      'govt-partner': ['government', 'govt-services'],
+      government: ['government'],
+      'govt-partner': ['government'],
     };
 
     const allowedSections = roleAccess[role] || [];
@@ -67,7 +67,19 @@ export function middleware(request: NextRequest) {
     // Check if user's role is allowed for this section or if they hit the base /dashboard route
     if (!dashboardSection || !allowedSections.includes(dashboardSection)) {
       // Determine the canonical redirect path
-      const defaultDash = role === 'admin' ? 'admin' : role === 'team' ? 'admin' : role === 'user' || role === 'buyer' || role === 'seller' || role === 'renter' ? 'user' : role;
+      const defaultDashMap: Record<string, string> = {
+        user: "user",
+        buyer: "user",
+        seller: "user",
+        renter: "user",
+        agent: "agent",
+        "govt-partner": "government",
+        government: "government",
+        team: "admin",
+        admin: "admin",
+        surveyor: "surveyor",
+      };
+      const defaultDash = defaultDashMap[role] || 'user';
       return NextResponse.redirect(new URL(`/dashboard/${defaultDash}`, request.url));
     }
 

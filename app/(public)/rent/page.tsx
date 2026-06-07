@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Home, MapPin, CheckCircle, Search, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react"
+import { Home, MapPin, CheckCircle, Search, SlidersHorizontal, ChevronDown, ChevronUp, BedDouble, Bath, Ruler } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -59,8 +59,8 @@ export default function RentPropertiesPage() {
 
       {/* Filters */}
       <AnimatedSection variant="fade-up" delay={100} duration={400}>
-        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 transition-colors focus-within:border-primary">
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-border/80 shadow-sm bg-white p-3 sm:p-5">
+          <div className="flex-1 flex items-center gap-3 rounded-xl border border-border/80 bg-background px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20">
             <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <input
               type="text"
@@ -83,7 +83,7 @@ export default function RentPropertiesPage() {
         </div>
 
         {showAdvanced && (
-          <div className="mb-6 grid gap-3 sm:gap-4 rounded-xl border border-border bg-card p-3 sm:p-4 grid-cols-2 sm:grid-cols-4">
+          <div className="mb-6 grid gap-4 rounded-2xl border border-border/80 shadow-sm bg-white p-4 sm:p-5 grid-cols-2 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Rent (INR)</label>
               <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
@@ -113,8 +113,8 @@ export default function RentPropertiesPage() {
       >
         {filtered.map((p) => (
           <Link key={p.id} href={`/properties/${p.id}`}>
-            <Card className="card-hover group h-full overflow-hidden">
-              <div className="relative h-48 overflow-hidden bg-secondary">
+            <Card className="card-hover group h-full rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white p-3">
+              <div className="relative h-48 sm:h-52 overflow-hidden bg-secondary rounded-xl">
                 <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
                   {(p.imageUrl || p.image) ? (
                     <Image src={p.imageUrl || p.image} alt={p.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
@@ -123,27 +123,31 @@ export default function RentPropertiesPage() {
                   )}
                 </div>
                 {p.isVerified && (
-                  <Badge className="absolute left-3 top-3 gap-1 bg-primary text-primary-foreground">
-                    <CheckCircle className="h-3 w-3" /> Verified
+                  <Badge className="absolute left-3 top-3 gap-1 bg-white text-primary shadow-sm border-none">
+                    <CheckCircle className="h-3 w-3" /> Raj Verified
                   </Badge>
                 )}
                 <div className="absolute right-3 top-3 flex flex-col gap-1 items-end">
-                  <Badge variant="secondary" className="bg-primary/10 text-primary font-semibold capitalize px-2">{p.listingType}</Badge>
-                  <Badge variant="outline" className="bg-background/80 backdrop-blur-sm capitalize px-2">For Rent</Badge>
+                  <Badge variant="secondary" className="bg-white/80 backdrop-blur-sm text-foreground font-semibold capitalize px-2 shadow-sm border-none">{p.listingType}</Badge>
+                  <Badge variant="secondary" className="bg-primary/20 backdrop-blur-sm text-primary-900 capitalize px-3 shadow-none border-none">For Rent</Badge>
                 </div>
               </div>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3" />
-                  {p.location}
+              <div className="px-1 pt-4 pb-2">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {p.location}
+                </p>
+                <h3 className="text-lg font-bold text-foreground line-clamp-1">{p.title}</h3>
+                
+                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground border-t border-border/40 pt-4">
+                  {p.beds > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-3.5 w-3.5"/> {p.beds} Beds</span>}
+                  {p.baths > 0 && <span className="flex items-center gap-1.5"><Bath className="h-3.5 w-3.5"/> {p.baths} Baths</span>}
+                  {p.area && <span className="flex items-center gap-1.5"><Ruler className="h-3.5 w-3.5"/> {p.area} sq ft</span>}
                 </div>
-                <h3 className="mt-1 text-base font-semibold text-foreground">{p.title}</h3>
-                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-lg font-bold text-primary">{formatINR(p.price)}/mo</span>
-                  <span className="text-xs text-muted-foreground">{p.area}</span>
+
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="text-2xl font-black text-primary">{formatINR(p.price)}<span className="text-sm text-muted-foreground font-normal">/mo</span></span>
                 </div>
-              </CardContent>
+              </div>
             </Card>
           </Link>
         ))}
