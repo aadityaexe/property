@@ -80,29 +80,31 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-slate-50 py-20 sm:py-28 lg:py-36">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-        <div className="absolute left-0 right-0 top-0 -z-10 m-auto h-[310px] w-[310px] rounded-full bg-primary opacity-20 blur-[100px]"></div>
+      <section className="relative overflow-hidden bg-card py-16 sm:py-20 lg:py-32">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -right-24 -top-24 h-64 w-64 sm:h-96 sm:w-96 rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute -bottom-24 -left-24 h-64 w-64 sm:h-96 sm:w-96 rounded-full bg-accent/5 blur-3xl" />
+        </div>
 
         <div className="relative mx-auto max-w-7xl px-4 lg:px-8">
           <div className="mx-auto max-w-4xl text-center">
             <AnimatedSection variant="fade-down" duration={500}>
-              <Badge variant="outline" className="mb-6 bg-white/80 backdrop-blur-md px-4 py-1.5 text-sm border-primary/20 text-primary shadow-sm">
+              <Badge variant="outline" className="mb-6 bg-white/50 backdrop-blur-sm px-3 py-1 text-sm border-primary/20 text-primary">
                 <CheckCircle className="mr-2 h-4 w-4" /> Trusted by 12,000+ customers
               </Badge>
             </AnimatedSection>
 
             <AnimatedSection variant="blur-in" delay={150} duration={700}>
-              <h1 className="text-balance text-5xl sm:text-6xl md:text-7xl lg:text-[5rem] font-extrabold tracking-tight text-slate-900 leading-[1.05]">
+              <h1 className="text-balance text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-foreground leading-[1.1]">
                 Verified Properties.<br/>
                 Trusted Deals.<br/>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-green-600">Peace of Mind.</span>
+                <span className="text-primary">Peace of Mind.</span>
               </h1>
             </AnimatedSection>
 
             <AnimatedSection variant="fade-up" delay={300}>
-              <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg sm:text-xl leading-relaxed text-slate-600">
-                Bharat Bhoomi Connect ensures every property is verified, every owner is authentic, and every deal is completely secure.
+              <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg sm:text-xl leading-relaxed text-muted-foreground">
+                Bharat Bhoomi Connect ensures every property is verified, every owner is authentic, and every deal is secure.
               </p>
             </AnimatedSection>
 
@@ -358,64 +360,54 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Testimonials Marquee */}
-      <section className="border-t border-border bg-slate-50 py-16 sm:py-24 lg:py-32 overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 mb-12 text-center">
-          <AnimatedSection>
-            <h2 className="text-balance text-3xl sm:text-4xl font-bold text-slate-900">What Our Customers Say</h2>
-            <p className="mt-4 text-slate-600 text-lg">Real stories from our verified users</p>
+      {/* Testimonials */}
+      <section className="border-t border-border bg-card py-12 sm:py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <AnimatedSection className="mb-8 sm:mb-12 text-center">
+            <h2 className="text-balance text-2xl sm:text-3xl font-bold text-foreground">What Our Customers Say</h2>
           </AnimatedSection>
-        </div>
 
-        {testimonials.length === 0 ? (
-          <div className="py-4 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Star className="h-6 w-6 text-primary" />
+          {testimonials.length === 0 ? (
+            <div className="py-4 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <Star className="h-6 w-6 text-primary" />
+              </div>
+              <p className="text-sm font-medium text-foreground">No reviews yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">Be the first to share your experience!</p>
+              <Link href="/review" className="mt-3 inline-block">
+                <Button variant="outline" size="sm">Leave a Review</Button>
+              </Link>
             </div>
-            <p className="text-sm font-medium text-foreground">No reviews yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">Be the first to share your experience!</p>
-            <Link href="/review" className="mt-3 inline-block">
-              <Button variant="outline" size="sm">Leave a Review</Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="relative w-full max-w-[100vw] overflow-hidden">
-            {/* Gradient Masks */}
-            <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-slate-50 to-transparent z-10 hidden sm:block"></div>
-            <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-slate-50 to-transparent z-10 hidden sm:block"></div>
-            
-            <div className="flex w-max min-w-full shrink-0 gap-6 animate-[marquee_30s_linear_infinite] hover:[animation-play-state:paused] px-4">
-              {/* Duplicate array for seamless infinite scrolling */}
-              {[...testimonials, ...testimonials, ...testimonials].map((t, idx) => (
-                <Card key={`${t.id}-${idx}`} className="w-[350px] shrink-0 border-border/60 shadow-md bg-white hover:shadow-lg transition-shadow rounded-2xl">
-                  <CardContent className="p-8">
-                    <div className="mb-4 flex gap-1">
+          ) : (
+            <StaggerChildren
+              className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              variant="fade-up"
+              staggerMs={150}
+            >
+              {testimonials.map((t) => (
+                <Card key={t.id} className="card-hover h-full">
+                  <CardContent className="p-6">
+                    <div className="mb-3 flex gap-1">
                       {Array.from({ length: t.rating || 5 }).map((_, i) => (
-                        <Star key={i} className="h-5 w-5 fill-amber-400 text-amber-400" />
+                        <Star key={i} className="h-4 w-4 fill-accent text-accent" />
                       ))}
                     </div>
-                    <p className="text-base italic text-slate-700 leading-relaxed">&quot;{t.text}&quot;</p>
-                    <div className="mt-6 flex items-center gap-3 border-t border-slate-100 pt-6">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                        <Users className="h-5 w-5 text-primary" />
+                    <p className="text-sm leading-relaxed text-muted-foreground">{`"${t.text}"`}</p>
+                    <div className="mt-4 flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                        <Users className="h-4 w-4 text-primary" />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{t.name}</p>
-                        <p className="text-xs text-slate-500">{t.location}</p>
+                        <p className="text-sm font-medium text-foreground">{t.name}</p>
+                        <p className="text-xs text-muted-foreground">{t.location}</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
-            </div>
-            <style dangerouslySetInnerHTML={{__html: `
-              @keyframes marquee {
-                from { transform: translateX(0); }
-                to { transform: translateX(calc(-33.333333% - 8px)); }
-              }
-            `}} />
-          </div>
-        )}
+            </StaggerChildren>
+          )}
+        </div>
       </section>
 
       {/* CTA */}
