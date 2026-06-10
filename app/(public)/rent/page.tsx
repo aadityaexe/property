@@ -52,15 +52,15 @@ export default function RentPropertiesPage() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
       <AnimatedSection variant="fade-down" duration={400}>
         <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Properties for Rent</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">Properties for Rent</h1>
           <p className="mt-1 text-sm sm:text-base text-muted-foreground">Find your perfect rental home across Jharkhand</p>
         </div>
       </AnimatedSection>
 
       {/* Filters */}
       <AnimatedSection variant="fade-up" delay={100} duration={400}>
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-border/80 shadow-sm bg-white p-3 sm:p-5">
-          <div className="flex-1 flex items-center gap-3 rounded-xl border border-border/80 bg-background px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20">
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-border shadow-sm bg-background p-3 sm:p-5">
+          <div className="flex-1 flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20">
             <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <input
               type="text"
@@ -83,7 +83,7 @@ export default function RentPropertiesPage() {
         </div>
 
         {showAdvanced && (
-          <div className="mb-6 grid gap-4 rounded-2xl border border-border/80 shadow-sm bg-white p-4 sm:p-5 grid-cols-2 sm:grid-cols-4">
+          <div className="mb-6 grid gap-4 rounded-xl border border-border shadow-sm bg-background p-4 sm:p-5 grid-cols-2 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Rent (INR)</label>
               <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
@@ -113,7 +113,7 @@ export default function RentPropertiesPage() {
       >
         {filtered.map((p) => (
           <Link key={p.id} href={`/properties/${p.id}`}>
-            <Card className="card-hover group h-full rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white p-3">
+            <Card className="card-hover group h-full rounded-xl border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background p-3">
               <div className="relative h-48 sm:h-52 overflow-hidden bg-secondary rounded-xl">
                 <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
                   {(p.imageUrl || p.image) ? (
@@ -123,13 +123,13 @@ export default function RentPropertiesPage() {
                   )}
                 </div>
                 {p.isVerified && (
-                  <Badge className="absolute left-3 top-3 gap-1 bg-white text-primary shadow-sm border-none">
+                  <Badge className="absolute left-3 top-3 gap-1 bg-primary text-white shadow-sm border-none">
                     <CheckCircle className="h-3 w-3" /> Raj Verified
                   </Badge>
                 )}
                 <div className="absolute right-3 top-3 flex flex-col gap-1 items-end">
-                  <Badge variant="secondary" className="bg-white/80 backdrop-blur-sm text-foreground font-semibold capitalize px-2 shadow-sm border-none">{p.listingType}</Badge>
-                  <Badge variant="secondary" className="bg-primary/20 backdrop-blur-sm text-primary-900 capitalize px-3 shadow-none border-none">For Rent</Badge>
+                  <Badge variant="secondary" className="bg-white/95 text-foreground font-semibold capitalize px-2 shadow-sm border-none">{p.listingType}</Badge>
+                  <Badge variant="secondary" className="bg-primary/20 text-primary-900 capitalize px-3 shadow-none border-none">For Rent</Badge>
                 </div>
               </div>
               <div className="px-1 pt-4 pb-2">
@@ -145,7 +145,7 @@ export default function RentPropertiesPage() {
                 </div>
 
                 <div className="mt-4 flex items-center justify-between">
-                  <span className="text-2xl font-black text-primary">{formatINR(p.price)}<span className="text-sm text-muted-foreground font-normal">/mo</span></span>
+                  <span className="text-2xl font-extrabold text-primary">{formatINR(p.price)}<span className="text-sm text-muted-foreground font-normal">/mo</span></span>
                 </div>
               </div>
             </Card>
