@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatINR } from "@/lib/utils"
+import { ServicesBanner } from "@/components/services-banner"
 import db from "@/lib/db"
 
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,6 +39,10 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       </div>
 
       <div className="mb-12">
+        <ServicesBanner />
+      </div>
+
+      <div className="mb-12">
         <h2 className="mb-6 text-xl font-semibold text-foreground">{"What's Included"}</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {(service.features && Array.isArray(service.features) ? service.features : []).map((feature: any, idx: number) => (
@@ -58,9 +63,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           <h2 className="mb-6 text-xl font-semibold text-foreground">Available Services</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {govtServicesList.map((gs, idx) => (
-              <Card key={gs.id} className="card-hover h-full animate-[fadeSlideUp_0.4s_ease-out_both] rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white" style={{ animationDelay: `${idx * 80}ms` }}>
+              <Card key={gs.id} className="card-hover h-full animate-[fadeSlideUp_0.4s_ease-out_both] rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background" style={{ animationDelay: `${idx * 80}ms` }}>
                 <CardHeader>
-                  <CardTitle className="text-base">{gs.name}</CardTitle>
+                  <CardTitle className="text-base font-bold">{gs.name}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">{gs.description}</p>
