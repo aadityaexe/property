@@ -87,31 +87,31 @@ export default function PropertiesPage() {
   }, [search, type, purpose, minPrice, maxPrice, beds, baths])
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
       <AnimatedSection variant="fade-down" duration={400}>
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Property Listings</h1>
-          <p className="mt-1 text-sm sm:text-base text-muted-foreground">Browse verified properties across Jharkhand</p>
+        <div className="mb-8 sm:mb-10 text-center">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">Property Listings</h1>
+          <p className="mt-2 text-base sm:text-lg text-muted-foreground font-medium">Browse verified properties across our ecosystem</p>
         </div>
       </AnimatedSection>
 
       {/* Filters */}
       <AnimatedSection variant="fade-up" delay={100} duration={400}>
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-border/80 shadow-sm bg-white p-3 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="flex-1 flex items-center gap-3 rounded-xl border border-border/80 bg-background px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20">
-              <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-border shadow-sm bg-background p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+              <Search className="h-5 w-5 text-muted-foreground shrink-0" />
               <input
                 type="text"
                 placeholder="Search by name or location..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                className="w-full bg-transparent text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
               <Select value={type} onValueChange={setType}>
-                <SelectTrigger className="w-[140px] rounded-xl h-11 border-border/80">
+                <SelectTrigger className="w-[140px] rounded-xl h-[50px] border-border font-medium">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -119,7 +119,7 @@ export default function PropertiesPage() {
                 </SelectContent>
               </Select>
               <Select value={purpose} onValueChange={setPurpose}>
-                <SelectTrigger className="w-[140px] rounded-xl h-11 border-border/80">
+                <SelectTrigger className="w-[140px] rounded-xl h-[50px] border-border font-medium">
                   <SelectValue placeholder="Purpose" />
                 </SelectTrigger>
                 <SelectContent>
@@ -129,32 +129,32 @@ export default function PropertiesPage() {
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-xl h-11 w-11 border-border/80"
+                className="rounded-xl h-[50px] w-[50px] border-border transition-colors hover:bg-primary/5 hover:text-primary"
                 onClick={() => setShowAdvanced(!showAdvanced)}
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <SlidersHorizontal className="h-5 w-5" />
               </Button>
             </div>
           </div>
         </div>
 
         {showAdvanced && (
-          <div className="mb-6 grid gap-4 rounded-2xl border border-border/80 shadow-sm bg-white p-4 sm:p-5 grid-cols-2 sm:grid-cols-4">
+          <div className="mb-8 grid gap-5 rounded-[1.5rem] border border-border/50 shadow-sm bg-background/80 backdrop-blur-xl p-5 sm:p-6 grid-cols-2 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Price (INR)</label>
-              <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Min Price (INR)</label>
+              <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Max Price (INR)</label>
-              <Input type="number" placeholder="Any" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Max Price (INR)</label>
+              <Input type="number" placeholder="Any" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Beds</label>
-              <Input type="number" placeholder="Any" value={beds} onChange={(e) => setBeds(e.target.value)} />
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Min Beds</label>
+              <Input type="number" placeholder="Any" value={beds} onChange={(e) => setBeds(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">Min Baths</label>
-              <Input type="number" placeholder="Any" value={baths} onChange={(e) => setBaths(e.target.value)} />
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Min Baths</label>
+              <Input type="number" placeholder="Any" value={baths} onChange={(e) => setBaths(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
             </div>
           </div>
         )}
@@ -163,45 +163,52 @@ export default function PropertiesPage() {
       {/* Results */}
       <StaggerChildren
         key={`${search}-${type}-${purpose}`}
-        className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         variant="fade-up"
         staggerMs={80}
       >
         {filtered.map((p) => (
-          <Link key={p.id} href={`/properties/${p.id}`}>
-            <Card className="card-hover group h-full rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white p-3">
-              <div className="relative h-48 sm:h-52 overflow-hidden bg-secondary rounded-xl">
-                <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
+          <Link key={p.id} href={`/properties/${p.id}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
+            <Card className="group h-full rounded-xl bg-background border border-border shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 overflow-hidden flex flex-col">
+              <div className="relative h-56 sm:h-64 overflow-hidden bg-secondary">
+                <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 ease-out group-hover:scale-105">
                   {(p.imageUrl || p.image) ? (
                     <Image src={p.imageUrl || p.image} alt={p.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
                   ) : (
                     <Home className="h-12 w-12 text-muted-foreground/30" />
                   )}
                 </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60"></div>
+                
                 {p.isVerified && (
-                  <Badge className="absolute left-3 top-3 gap-1 bg-white text-primary shadow-sm border-none">
-                    <CheckCircle className="h-3 w-3" /> Raj Verified
+                  <Badge className="absolute left-4 top-4 gap-1.5 bg-primary text-white shadow-sm border-none px-3 py-1 font-bold tracking-wide">
+                    <CheckCircle className="h-3.5 w-3.5" /> Verified
                   </Badge>
                 )}
-                <div className="absolute right-3 top-3 flex flex-col gap-1 items-end">
-                  <Badge variant="secondary" className="bg-white/80 backdrop-blur-sm text-foreground font-semibold capitalize px-2 shadow-sm border-none">{p.listingType}</Badge>
-                  {p.purpose && <Badge variant="secondary" className="bg-primary/20 backdrop-blur-sm text-primary-900 capitalize px-3 shadow-none border-none">For {p.purpose}</Badge>}
+                <div className="absolute right-4 top-4 flex flex-col gap-2 items-end">
+                  <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">{p.listingType}</Badge>
+                  {p.purpose && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">For {p.purpose}</Badge>}
+                </div>
+                
+                {/* Price overlaid on image bottom */}
+                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                  <span className="text-2xl font-extrabold text-white drop-shadow-md">{formatINR(p.price)}</span>
                 </div>
               </div>
-              <div className="px-1 pt-4 pb-2">
-                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> {p.location}
-                </p>
-                <h3 className="text-lg font-bold text-foreground line-clamp-1">{p.title}</h3>
-                
-                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground border-t border-border/40 pt-4">
-                  {p.beds > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-3.5 w-3.5"/> {p.beds} Beds</span>}
-                  {p.baths > 0 && <span className="flex items-center gap-1.5"><Bath className="h-3.5 w-3.5"/> {p.baths} Baths</span>}
-                  {p.area && <span className="flex items-center gap-1.5"><Ruler className="h-3.5 w-3.5"/> {p.area} sq ft</span>}
+              
+              <div className="px-6 pt-5 pb-6 flex flex-col flex-1">
+                <div className="flex items-start justify-between gap-4 mb-2">
+                  <h3 className="text-xl font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-300">{p.title}</h3>
                 </div>
-
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-2xl font-black text-primary">{formatINR(p.price)}</span>
+                
+                <p className="text-sm font-medium text-muted-foreground mb-4 flex items-center gap-1.5 line-clamp-1">
+                  <MapPin className="h-4 w-4 shrink-0" /> {p.location}
+                </p>
+                
+                <div className="mt-auto pt-4 flex flex-wrap items-center gap-4 text-sm font-semibold text-muted-foreground border-t border-border/50">
+                  {p.beds > 0 && <span className="flex items-center gap-1.5 bg-primary/5 px-2.5 py-1 rounded-md text-primary"><BedDouble className="h-4 w-4"/> {p.beds} Beds</span>}
+                  {p.baths > 0 && <span className="flex items-center gap-1.5 bg-primary/5 px-2.5 py-1 rounded-md text-primary"><Bath className="h-4 w-4"/> {p.baths} Baths</span>}
+                  {p.area && <span className="flex items-center gap-1.5 bg-muted px-2.5 py-1 rounded-md"><Ruler className="h-4 w-4"/> {p.area} sq ft</span>}
                 </div>
               </div>
             </Card>
