@@ -824,7 +824,7 @@ function AdminDashboardContent() {
           {statCards.map((s) => {
             const Icon = s.icon;
             return (
-              <Card key={s.label} className="border border-border/60 bg-card shadow-sm hover:shadow-md transition-shadow">
+              <Card key={s.label} className="border border-border bg-card shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5 flex items-center justify-between">
                   <div className="flex flex-col gap-1.5">
                     <p className="text-sm font-semibold text-muted-foreground">{s.label}</p>
@@ -875,7 +875,7 @@ function AdminDashboardContent() {
           <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
 
             {/* Pending Approvals Quick List */}
-            <Card className="border border-border/60 shadow-sm flex flex-col">
+            <Card className="border border-border shadow-sm flex flex-col">
               <CardHeader className="pb-3 space-y-3">
                 <div>
                   <CardTitle className="text-[15px] font-bold flex items-center gap-1.5 text-foreground">
@@ -897,7 +897,7 @@ function AdminDashboardContent() {
                 ) : (
                   <div className="space-y-3.5 pr-1">
                     {stats.pendingPropertiesList.map((p: any) => (
-                      <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between border border-border/60 rounded-xl p-4 transition-colors duration-200 gap-4 shadow-sm bg-white">
+                      <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between border border-border rounded-xl p-4 transition-colors duration-200 gap-4 shadow-sm bg-background">
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-[13px] text-foreground truncate">{p.title}</p>
                           <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{p.location} · {formatINR(p.price)}</p>
@@ -940,7 +940,7 @@ function AdminDashboardContent() {
               </CardContent>
             </Card>
           {/* Quick Actions */}
-          <Card className="border border-border/60 shadow-sm flex flex-col">
+          <Card className="border border-border shadow-sm flex flex-col">
             <CardHeader className="pb-4">
               <CardTitle className="text-[15px] font-bold flex items-center gap-1.5 text-foreground">
                 <Zap className="h-4 w-4 text-primary" /> Quick Actions
@@ -962,7 +962,7 @@ function AdminDashboardContent() {
                     <button
                       key={action.label}
                       onClick={action.action}
-                      className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/60 bg-white p-4 shadow-sm hover:shadow-md transition-all duration-200 group"
+                      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-background p-4 shadow-sm hover:shadow-md transition-all duration-200 group"
                     >
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
                         <Icon className="h-5 w-5" />
