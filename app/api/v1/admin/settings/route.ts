@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { verifyAuth } from '@/lib/auth';
+import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
 export async function PUT(req: NextRequest) {
   try {
-    const user = await verifyAuth(req);
-    if (!user || user.role !== 'admin') {
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireRole(req, ['admin']);
+    if (!isAuthenticated(auth)) return auth;
+    const user = auth.user;
 
     const body = await req.json();
     
@@ -25,6 +24,7 @@ export async function PUT(req: NextRequest) {
           {
             q: { _id: settings._id },
             u: { $set: {
+              logoUrl: body.logoUrl !== undefined ? body.logoUrl : settings.logoUrl,
               phone: body.phone,
               email: body.email,
               address: body.address,
@@ -32,6 +32,11 @@ export async function PUT(req: NextRequest) {
               facebook: body.facebook,
               instagram: body.instagram,
               twitter: body.twitter,
+              statProperties: Number(body.statProperties) || 5000,
+              statOwners: Number(body.statOwners) || 1200,
+              statDocuments: Number(body.statDocuments) || 3000,
+              statRating: Number(body.statRating) || 4.8,
+              statSupport: Number(body.statSupport) || 24,
               updatedAt: { $date: new Date().toISOString() }
             }}
           }
@@ -40,6 +45,7 @@ export async function PUT(req: NextRequest) {
       settings = { ...settings, ...body };
     } else {
       const newSettings = {
+        logoUrl: body.logoUrl || null,
         phone: body.phone,
         email: body.email,
         address: body.address,
@@ -47,6 +53,11 @@ export async function PUT(req: NextRequest) {
         facebook: body.facebook,
         instagram: body.instagram,
         twitter: body.twitter,
+        statProperties: Number(body.statProperties) || 5000,
+        statOwners: Number(body.statOwners) || 1200,
+        statDocuments: Number(body.statDocuments) || 3000,
+        statRating: Number(body.statRating) || 4.8,
+        statSupport: Number(body.statSupport) || 24,
         updatedAt: { $date: new Date().toISOString() }
       };
       
