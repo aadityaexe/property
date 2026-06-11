@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
 
     if (!settings) {
       settings = {
+        logoUrl: null,
         phone: "+91 98765 43210",
         email: "info@rajrealestate.com",
         address: "Ranchi, Jharkhand, India",
@@ -19,6 +20,11 @@ export async function GET(req: NextRequest) {
         facebook: "https://facebook.com",
         instagram: "https://instagram.com",
         twitter: "https://twitter.com",
+        statProperties: 5000,
+        statOwners: 1200,
+        statDocuments: 3000,
+        statRating: 4.8,
+        statSupport: 24,
       };
     } else {
       // Map _id to id
