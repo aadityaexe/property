@@ -25,32 +25,32 @@ interface AnimatedSectionProps {
 
 const variantStyles: Record<AnimationVariant, { hidden: string; visible: string }> = {
   "fade-up": {
-    hidden: "translate-y-8 opacity-0",
+    hidden: "translate-y-12 opacity-0",
     visible: "translate-y-0 opacity-100",
   },
   "fade-down": {
-    hidden: "-translate-y-8 opacity-0",
+    hidden: "-translate-y-12 opacity-0",
     visible: "translate-y-0 opacity-100",
   },
   "fade-left": {
-    hidden: "translate-x-8 opacity-0",
+    hidden: "translate-x-12 opacity-0",
     visible: "translate-x-0 opacity-100",
   },
   "fade-right": {
-    hidden: "-translate-x-8 opacity-0",
+    hidden: "-translate-x-12 opacity-0",
     visible: "translate-x-0 opacity-100",
   },
   "fade-in": {
-    hidden: "opacity-0",
-    visible: "opacity-100",
+    hidden: "opacity-0 scale-[0.98]",
+    visible: "opacity-100 scale-100",
   },
   "scale-up": {
-    hidden: "scale-95 opacity-0",
+    hidden: "scale-90 opacity-0",
     visible: "scale-100 opacity-100",
   },
   "blur-in": {
-    hidden: "opacity-0 blur-sm",
-    visible: "opacity-100 blur-0",
+    hidden: "opacity-0 blur-md scale-[0.98]",
+    visible: "opacity-100 blur-0 scale-100",
   },
 }
 
@@ -59,7 +59,7 @@ export function AnimatedSection({
   className,
   variant = "fade-up",
   delay = 0,
-  duration = 600,
+  duration = 700,
   threshold = 0.15,
   as: Tag = "div",
 }: AnimatedSectionProps) {
@@ -70,14 +70,15 @@ export function AnimatedSection({
     <Tag
       ref={ref}
       className={cn(
-        "transition-all will-change-transform",
+        "will-change-transform will-change-opacity",
         isInView ? styles.visible : styles.hidden,
         className
       )}
       style={{
+        transitionProperty: "opacity, transform, filter",
         transitionDuration: `${duration}ms`,
         transitionDelay: `${delay}ms`,
-        transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+        transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
       }}
     >
       {children}
@@ -99,8 +100,8 @@ export function StaggerChildren({
   children,
   className,
   variant = "fade-up",
-  staggerMs = 100,
-  duration = 500,
+  staggerMs = 120,
+  duration = 700,
   threshold = 0.1,
   childClassName,
 }: StaggerChildrenProps) {
@@ -113,14 +114,15 @@ export function StaggerChildren({
         <div
           key={i}
           className={cn(
-            "transition-all will-change-transform",
+            "will-change-transform will-change-opacity",
             isInView ? styles.visible : styles.hidden,
             childClassName
           )}
           style={{
+            transitionProperty: "opacity, transform, filter",
             transitionDuration: `${duration}ms`,
             transitionDelay: `${i * staggerMs}ms`,
-            transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+            transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
           }}
         >
           {child}
@@ -136,9 +138,10 @@ interface CountUpProps {
   prefix?: string
   suffix?: string
   className?: string
+  decimals?: number
 }
 
-export function CountUp({ end, duration = 2000, prefix = "", suffix = "", className }: CountUpProps) {
+export function CountUp({ end, duration = 2000, prefix = "", suffix = "", className, decimals = 0 }: CountUpProps) {
   const { ref, isInView } = useInView<HTMLSpanElement>()
   const [count, setCount] = useState(0)
 
@@ -163,7 +166,7 @@ export function CountUp({ end, duration = 2000, prefix = "", suffix = "", classN
 
   return (
     <span ref={ref} className={className}>
-      {prefix}{count.toLocaleString("en-IN")}{suffix}
+      {prefix}{decimals > 0 ? (count * (end / Math.max(end, 1))).toFixed(decimals) : count.toLocaleString("en-IN")}{suffix}
     </span>
   )
 }
