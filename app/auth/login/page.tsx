@@ -1,11 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, Suspense } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -34,10 +33,14 @@ const otpSchema = z.object({
   otp: z.string().length(6, { message: "OTP must be 6 digits." }),
 })
 
-export default function LoginPage() {
+function LoginForm() {
   const { login } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [loading, setLoading] = useState(false)
+
+  // Read the callbackUrl set by the middleware on unauthorized access
+  const callbackUrl = searchParams.get("callbackUrl") || searchParams.get("redirect") || null
 
   const emailForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -55,6 +58,15 @@ export default function LoginPage() {
     },
   })
 
+  /** After successful login, go to callbackUrl if safe, otherwise the role dashboard */
+  function redirectAfterLogin(role: string) {
+    if (callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")) {
+      router.push(callbackUrl)
+    } else {
+      router.push(getDashboardPath(role as UserRole))
+    }
+  }
+
   const handleRealLogin = async (values: z.infer<typeof loginSchema>) => {
     setLoading(true)
     try {
@@ -67,7 +79,7 @@ export default function LoginPage() {
       if (res.ok && json.success) {
         toast.success("Login successful")
         login(json.token, json.user)
-        router.push(getDashboardPath(json.user.role))
+        redirectAfterLogin(json.user.role)
       } else {
         toast.error(json.message || "Login failed")
       }
@@ -93,7 +105,7 @@ export default function LoginPage() {
       if (res.ok && json.success) {
         toast.success(`Logged in as ${role}`)
         login(json.token, json.user)
-        router.push(getDashboardPath(json.user.role))
+        redirectAfterLogin(json.user.role)
       } else {
         toast.error("Demo login failed. Make sure you ran the seed script!")
       }
@@ -193,5 +205,13 @@ export default function LoginPage() {
         <Link href="/auth/signup" className="font-medium text-primary hover:underline">Sign up</Link>
       </p>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="animate-pulse h-96 rounded-xl bg-secondary/50" />}>
+      <LoginForm />
+    </Suspense>
   )
 }
