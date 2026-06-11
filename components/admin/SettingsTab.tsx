@@ -6,19 +6,26 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-import { Settings, Save, Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter } from "lucide-react"
+import { Settings, Save, Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, Image as ImageIcon } from "lucide-react"
+import { ImageUpload } from "@/components/image-upload"
 
 export function SettingsTab() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
+    logoUrl: "",
     phone: "",
     email: "",
     address: "",
     hours: "",
     facebook: "",
     instagram: "",
-    twitter: ""
+    twitter: "",
+    statProperties: 5000,
+    statOwners: 1200,
+    statDocuments: 3000,
+    statRating: 4.8,
+    statSupport: 24
   })
 
   useEffect(() => {
@@ -29,13 +36,19 @@ export function SettingsTab() {
         const json = await res.json()
         if (res.ok && json.success && json.data) {
           setForm({
+            logoUrl: json.data.logoUrl || "",
             phone: json.data.phone || "",
             email: json.data.email || "",
             address: json.data.address || "",
             hours: json.data.hours || "",
             facebook: json.data.facebook || "",
             instagram: json.data.instagram || "",
-            twitter: json.data.twitter || ""
+            twitter: json.data.twitter || "",
+            statProperties: json.data.statProperties ?? 5000,
+            statOwners: json.data.statOwners ?? 1200,
+            statDocuments: json.data.statDocuments ?? 3000,
+            statRating: json.data.statRating ?? 4.8,
+            statSupport: json.data.statSupport ?? 24
           })
         }
       } catch (e) {
@@ -88,6 +101,28 @@ export function SettingsTab() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
           <CardHeader>
+            <CardTitle className="text-lg">Brand Identity</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Site Logo</Label>
+                <div className="max-w-[200px]">
+                  <ImageUpload 
+                    value={form.logoUrl} 
+                    onChange={url => setForm({...form, logoUrl: url})} 
+                    folder="settings"
+                    compact
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Leave empty to use the default logo.</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle className="text-lg">Contact Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -129,6 +164,36 @@ export function SettingsTab() {
               <div className="space-y-2">
                 <Label className="flex items-center gap-2"><Twitter className="h-4 w-4" /> Twitter URL</Label>
                 <Input value={form.twitter} onChange={e => setForm({...form, twitter: e.target.value})} placeholder="https://twitter.com/..." />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Homepage Stats Counter</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>Properties Listed</Label>
+                <Input value={form.statProperties} onChange={e => setForm({...form, statProperties: Number(e.target.value) || 0})} type="number" />
+              </div>
+              <div className="space-y-2">
+                <Label>Verified Owners</Label>
+                <Input value={form.statOwners} onChange={e => setForm({...form, statOwners: Number(e.target.value) || 0})} type="number" />
+              </div>
+              <div className="space-y-2">
+                <Label>Documents Checked</Label>
+                <Input value={form.statDocuments} onChange={e => setForm({...form, statDocuments: Number(e.target.value) || 0})} type="number" />
+              </div>
+              <div className="space-y-2">
+                <Label>Customer Rating</Label>
+                <Input value={form.statRating} onChange={e => setForm({...form, statRating: parseFloat(e.target.value) || 0})} type="number" step="0.1" />
+              </div>
+              <div className="space-y-2">
+                <Label>Expert Support</Label>
+                <Input value={form.statSupport} onChange={e => setForm({...form, statSupport: Number(e.target.value) || 0})} type="number" />
               </div>
             </div>
           </CardContent>
