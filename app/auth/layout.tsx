@@ -7,8 +7,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative hidden w-1/2 overflow-hidden bg-primary lg:flex lg:flex-col lg:justify-between lg:p-12">
         {/* Decorative animated circles */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -right-16 -top-16 h-64 w-64 animate-float rounded-full bg-primary-foreground/5 blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 h-72 w-72 animate-float rounded-full bg-primary-foreground/5 blur-3xl" style={{ animationDelay: "1.5s" }} />
+          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary-foreground/5 blur-3xl" />
+          <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-primary-foreground/5 blur-3xl" />
         </div>
 
         <Link href="/" className="relative z-10 flex items-center gap-2">
