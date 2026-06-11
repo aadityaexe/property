@@ -1,9 +1,16 @@
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 lg:px-8">
-      <h1 className="text-3xl font-bold text-foreground">Terms of Service</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Last updated: February 2026</p>
-      <div className="mt-8 flex flex-col gap-6 text-sm leading-relaxed text-muted-foreground">
+    <>
+      <section className="relative py-16 sm:py-24 overflow-hidden bg-primary/5">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#0050350a_1px,transparent_1px),linear-gradient(to_bottom,#0050350a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
+        <div className="mx-auto max-w-3xl px-4 lg:px-8 relative z-10 text-center">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-foreground tracking-tight mb-4">Terms of Service</h1>
+          <p className="text-base sm:text-lg text-muted-foreground font-medium">Last updated: February 2026</p>
+        </div>
+      </section>
+      
+      <div className="mx-auto max-w-3xl px-4 py-12 lg:px-8">
+        <div className="flex flex-col gap-8 text-base leading-relaxed text-muted-foreground font-medium">
         <section>
           <h2 className="mb-2 text-lg font-semibold text-foreground">1. Acceptance of Terms</h2>
           <p>By accessing and using Bharat Bhoomi Solutions, you agree to be bound by these terms and conditions. If you do not agree, please do not use our services.</p>
@@ -26,5 +33,6 @@ export default function TermsPage() {
         </section>
       </div>
     </div>
+    </>
   )
 }
