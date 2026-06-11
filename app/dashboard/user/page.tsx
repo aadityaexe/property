@@ -652,7 +652,7 @@ function UserDashboardContent() {
           ) : (
             <StaggerChildren className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" variant="fade-up" staggerMs={100}>
               {savedProps.map((p) => (
-                <Card key={p.id} className="card-hover group h-full rounded-2xl border-border/60 shadow-sm hover:shadow-lg transition-all duration-300 bg-white p-3">
+                <Card key={p.id} className="card-hover group h-full rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background p-3">
                   <div className="relative h-44 sm:h-48 bg-secondary overflow-hidden rounded-xl">
                     <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
                       {p.imageUrl
@@ -862,7 +862,7 @@ function UserDashboardContent() {
               <div className="overflow-x-auto">
                 <div className="md:hidden flex flex-col gap-4">
                   {filteredProperties.map((p) => (
-                    <div key={p.id} className="p-4 space-y-4 rounded-2xl bg-white border border-border/60 shadow-sm">
+                    <div key={p.id} className="p-4 space-y-4 rounded-xl bg-background border border-border shadow-sm">
                       <div className="flex items-center gap-3">
                         <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-secondary">
                           {p.imageUrl
