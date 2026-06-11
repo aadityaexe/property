@@ -4,7 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import logo from "@/images/logo.jpeg"
 import { useState, useEffect } from "react"
-import { Menu, X, ChevronDown, Plus, Phone } from "lucide-react"
+import { Menu, X, ChevronDown, Plus, Phone, ShieldCheck, Landmark, Building2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
@@ -19,22 +19,20 @@ const navLinks = [
     label: "Services",
     href: "/services",
     children: [
-      { label: "Land Verification", href: "/services/land-verification" },
-      { label: "Government Services", href: "/services/government-services" },
-      { label: "Buy / Sell Property", href: "/services/buy-sell-property" },
+      { label: "Land Verification", href: "/services/land-verification", icon: ShieldCheck, desc: "14-point title check & physical survey" },
+      { label: "Government Services", href: "/services/government-services", icon: Landmark, desc: "Mutation, Jamabandi, and Registry" },
+      { label: "Buy / Sell Property", href: "/services/buy-sell-property", icon: Building2, desc: "Verified properties with zero disputes" },
     ],
   },
   { label: "Properties", href: "/properties" },
-  { label: "Rent", href: "/rent" },
   { label: "About", href: "/about" },
   { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
 ]
 
-export function SiteHeader() {
+export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false)
-  const [servicesOpen, setServicesOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [callbackOpen, setCallbackOpen] = useState(false)
   const [callbackLoading, setCallbackLoading] = useState(false)
@@ -85,23 +83,34 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b bg-card/95 backdrop-blur transition-all duration-300 supports-[backdrop-filter]:bg-card/80",
-        scrolled ? "border-border shadow-sm" : "border-transparent"
+        "sticky top-0 z-50 border-b bg-background/90 backdrop-blur-md transition-all duration-300",
+        scrolled ? "border-border shadow-sm" : "border-border/40"
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
         <Link href="/" className="group flex items-center gap-2.5">
           <div className="flex h-10 items-center justify-center transition-transform duration-300 group-hover:scale-105">
-            <Image
-              src={logo}
-              alt="Bharat Bhoomi Logo"
-              className="h-full w-auto object-contain max-w-[140px]"
-              priority
-            />
+            {logoUrl ? (
+              <Image
+                src={logoUrl}
+                alt="Bharat Bhoomi Logo"
+                width={140}
+                height={40}
+                className="h-full w-auto object-contain max-w-[140px]"
+                priority
+              />
+            ) : (
+              <Image
+                src={logo}
+                alt="Bharat Bhoomi Logo"
+                className="h-full w-auto object-contain max-w-[140px]"
+                priority
+              />
+            )}
           </div>
           <div className="hidden sm:flex flex-col justify-center leading-none">
-            <span className="text-base font-bold text-foreground whitespace-nowrap leading-tight">Bharat Bhoomi</span>
-
+            <span className="text-lg font-extrabold text-foreground whitespace-nowrap tracking-tight">Bharat Bhoomi</span>
+            <span className="text-[10px] font-bold text-primary uppercase tracking-widest mt-0.5">Verified Ecosystem</span>
           </div>
         </Link>
 
@@ -109,31 +118,31 @@ export function SiteHeader() {
         <nav className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) =>
             link.children ? (
-              <div key={link.label} className="relative"
-                onMouseEnter={() => setServicesOpen(true)}
-                onMouseLeave={() => setServicesOpen(false)}
-              >
+              <div key={link.label} className="relative group">
                 <button className="link-underline flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary">
                   {link.label}
-                  <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", servicesOpen && "rotate-180")} />
+                  <ChevronDown className="h-3 w-3 transition-transform duration-200 group-hover:rotate-180" />
                 </button>
-                <div className={cn(
-                  "absolute left-0 top-full z-50 w-56 origin-top rounded-lg border border-border bg-card p-1 shadow-lg transition-all duration-200",
-                  servicesOpen
-                    ? "scale-100 opacity-100 translate-y-0"
-                    : "pointer-events-none scale-95 opacity-0 -translate-y-2"
-                )}>
-                  {link.children.map((child, i) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      className="block rounded-md px-3 py-2 text-sm text-foreground transition-all duration-150 hover:bg-secondary hover:pl-4"
-                      onClick={() => setServicesOpen(false)}
-                      style={{ transitionDelay: servicesOpen ? `${i * 50}ms` : "0ms" }}
-                    >
-                      {child.label}
-                    </Link>
-                  ))}
+                {/* Transparent bridge using pt-6 to prevent mouse leave on gap */}
+                <div className="absolute left-1/2 -translate-x-1/2 top-full z-50 w-[380px] pt-6 origin-top opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0">
+                  <div className="rounded-2xl border border-border/60 bg-background/95 backdrop-blur-xl p-3 shadow-2xl grid gap-1 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent pointer-events-none"></div>
+                    {link.children.map((child: any) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className="group/menu relative flex items-start gap-4 rounded-xl p-3 transition-all duration-200 hover:bg-primary/5 z-10"
+                      >
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover/menu:bg-primary group-hover/menu:text-white shadow-sm">
+                          <child.icon className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-bold text-foreground group-hover/menu:text-primary transition-colors">{child.label}</div>
+                          <div className="text-xs font-medium text-muted-foreground mt-1 line-clamp-1">{child.desc}</div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : (
@@ -154,15 +163,15 @@ export function SiteHeader() {
             variant="outline"
             size="sm"
             onClick={() => setCallbackOpen(true)}
-            className="hidden md:flex bg-primary/5 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-300 hover:scale-[1.02] shadow-sm font-semibold tracking-wide"
+            className="hidden md:flex bg-primary/5 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-5 font-bold tracking-wide"
           >
-            <Phone className="h-3.5 w-3.5 mr-1.5" />
+            <Phone className="h-3.5 w-3.5 mr-2" />
             Request Call Back
           </Button>
 
           {/* Add Property Button - visible on desktop */}
           <Link href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"} className="hidden lg:block">
-            <Button variant="default" size="sm" className="transition-transform duration-200 hover:scale-[1.03] gap-1">
+            <Button variant="default" size="sm" className="transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-5 gap-1.5 font-bold">
               <Plus className="h-4 w-4" /> Add Property
             </Button>
           </Link>
@@ -244,15 +253,16 @@ export function SiteHeader() {
                 </button>
                 <div className={cn(
                   "overflow-hidden transition-all duration-300",
-                  mobileServicesOpen ? "max-h-48 opacity-100 mt-1" : "max-h-0 opacity-0"
+                  mobileServicesOpen ? "max-h-96 opacity-100 mt-1" : "max-h-0 opacity-0"
                 )}>
-                  {link.children.map((child) => (
+                  {link.children.map((child: any) => (
                     <Link
                       key={child.href}
                       href={child.href}
-                      className="block rounded-md px-6 py-2 text-sm text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground"
+                      className="flex items-center gap-3 rounded-md px-6 py-3 text-sm text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground"
                       onClick={() => setMobileOpen(false)}
                     >
+                      <child.icon className="h-4 w-4" />
                       {child.label}
                     </Link>
                   ))}
