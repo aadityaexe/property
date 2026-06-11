@@ -4,6 +4,7 @@ import Link from "next/link"
 import { AnimatedSection } from "@/components/animated"
 import { CheckCircle, Map, ShieldCheck, FileSearch, FileText, Search, Users, ShieldAlert, Phone, HelpCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ServicesBanner } from "@/components/services-banner"
 
 export default function LandVerificationPage() {
   return (
@@ -88,6 +89,12 @@ export default function LandVerificationPage() {
               </div>
             </AnimatedSection>
           </div>
+        </div>
+      </section>
+
+      <section className="py-8 bg-background">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <ServicesBanner />
         </div>
       </section>
 
