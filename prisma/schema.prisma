@@ -439,6 +439,7 @@ model FollowUp {
 
 model SiteSettings {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  logoUrl   String?
   phone     String   @default("+91 98765 43210")
   email     String   @default("info@rajrealestate.com")
   address   String   @default("Ranchi, Jharkhand, India")
@@ -446,5 +447,13 @@ model SiteSettings {
   facebook  String   @default("https://facebook.com")
   instagram String   @default("https://instagram.com")
   twitter   String   @default("https://twitter.com")
+  
+  // Stats
+  statProperties Int   @default(5000)
+  statOwners     Int   @default(1200)
+  statDocuments  Int   @default(3000)
+  statRating     Float @default(4.8)
+  statSupport    Int   @default(24)
+
   updatedAt DateTime @updatedAt
 }
