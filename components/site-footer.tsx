@@ -23,29 +23,29 @@ const footerLinks = {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t border-primary/20 bg-[#002a1b] text-white relative">
+      <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8 relative z-10">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-lg">
-                <Image src={logo} alt="Bharat Bhoomi Logo" width={40} height={40} className="object-cover" />
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 overflow-hidden items-center justify-center rounded-xl bg-white p-1">
+                <Image src={logo} alt="Bharat Bhoomi Logo" width={48} height={48} className="object-contain" />
               </div>
               <div>
-                <span className="text-base font-bold text-foreground">Bharat Bhoomi</span>
+                <span className="text-xl font-extrabold tracking-tight text-white">Bharat Bhoomi</span>
               </div>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-sm leading-relaxed text-emerald-100/80 font-medium">
               {"India's 1st Verified Property Ecosystem. Trusted land verification, government services, and seamless property transactions."}
             </p>
           </div>
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="mb-3 text-sm font-semibold text-foreground">{category}</h4>
-              <ul className="flex flex-col gap-2">
+              <h4 className="mb-5 text-base font-bold text-white tracking-wide uppercase">{category}</h4>
+              <ul className="flex flex-col gap-3">
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="link-underline inline-block text-sm text-muted-foreground transition-colors hover:text-foreground">
+                    <Link href={link.href} className="link-underline inline-block text-sm font-medium text-emerald-100/70 transition-colors hover:text-white">
                       {link.label}
                     </Link>
                   </li>
@@ -54,10 +54,13 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div className="mt-8 border-t border-border pt-8 text-center">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-16 border-t border-white/10 pt-8 text-center flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-sm font-medium text-emerald-100/60">
             {"© 2026 Bharat Bhoomi Solutions. All rights reserved."}
           </p>
+          <div className="flex gap-4">
+            {/* Social Icons would go here */}
+          </div>
         </div>
       </div>
     </footer>
