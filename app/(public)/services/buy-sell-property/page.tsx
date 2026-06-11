@@ -4,6 +4,7 @@ import Link from "next/link"
 import { AnimatedSection } from "@/components/animated"
 import { CheckCircle, Home, Building, ShieldCheck, Key, Search, Users, ShieldAlert, Phone, HelpCircle, Star, BadgeCheck, FileText, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ServicesBanner } from "@/components/services-banner"
 
 export default function BuySellPropertyPage() {
   return (
@@ -92,6 +93,12 @@ export default function BuySellPropertyPage() {
               </div>
             </AnimatedSection>
           </div>
+        </div>
+      </section>
+
+      <section className="py-8 bg-background">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <ServicesBanner />
         </div>
       </section>
 
