@@ -37,7 +37,7 @@ export function NotificationsDropdown({ user }: NotificationsDropdownProps) {
     async function fetchNotifications() {
       try {
         const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-        const res = await fetch('/api/v1/notifications', {
+        const res = await fetch('/api/v1/user-alerts', {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         if (res.ok) {
@@ -62,7 +62,7 @@ export function NotificationsDropdown({ user }: NotificationsDropdownProps) {
   const markAsRead = useCallback(async (id: string) => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      const res = await fetch('/api/v1/notifications', {
+      const res = await fetch('/api/v1/user-alerts', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -88,7 +88,7 @@ export function NotificationsDropdown({ user }: NotificationsDropdownProps) {
   const markAllAsRead = useCallback(async () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      const res = await fetch('/api/v1/notifications', {
+      const res = await fetch('/api/v1/user-alerts', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
