@@ -347,7 +347,7 @@ function UserDashboardContent() {
           break;
         }
         case "notifications": {
-          const res = await apiFetch("/api/v1/notifications")
+          const res = await apiFetch("/api/v1/user-alerts")
           if (res.success) setNotifications(res.data)
           break;
         }
@@ -415,7 +415,7 @@ function UserDashboardContent() {
   }
 
   async function handleMarkNotificationRead(id: string) {
-    const res = await apiFetch("/api/v1/notifications", {
+    const res = await apiFetch("/api/v1/user-alerts", {
       method: "PUT",
       body: JSON.stringify({ id, read: true })
     })
