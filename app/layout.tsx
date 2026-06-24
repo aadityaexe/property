@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, DM_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
+import { SmoothScroll } from '@/components/smooth-scroll'
 import { Toaster } from 'sonner'
 import './globals.css'
 
@@ -46,10 +47,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${dmSans.variable}`}>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <AuthProvider>
-          {children}
-        </AuthProvider>
-        <Toaster position="bottom-right" richColors />
+        <SmoothScroll>
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+          <Toaster position="bottom-right" richColors />
+        </SmoothScroll>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
