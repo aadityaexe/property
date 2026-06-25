@@ -6,7 +6,8 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { 
   ArrowLeft, CheckCircle2, XCircle, Home, MapPin, 
-  Bed, Bath, Square, User, Phone, Mail, FileText, IndianRupee, Image as ImageIcon
+  Bed, Bath, Square, User, Phone, Mail, FileText, IndianRupee, Image as ImageIcon,
+  Tag, Building
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -176,122 +177,124 @@ export default function AdminPropertyDetailsPage() {
 
   const statusColors: Record<string, string> = {
     draft: "bg-gray-100 text-gray-700",
-    submitted: "bg-blue-100 text-blue-700",
-    pending_verification: "bg-amber-100 text-amber-700",
-    surveyor_assigned: "bg-indigo-100 text-indigo-700",
-    verification_in_progress: "bg-indigo-100 text-indigo-700",
-    verification_submitted: "bg-purple-100 text-purple-700",
-    admin_review: "bg-fuchsia-100 text-fuchsia-700",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-red-100 text-red-700",
+    submitted: "bg-blue-50 text-blue-700 border-blue-200",
+    pending_verification: "bg-[#fef7e0] text-[#f29900] border-[#f29900]/20",
+    surveyor_assigned: "bg-[#e8f0fe] text-[#1a73e8] border-[#1a73e8]/20",
+    verification_in_progress: "bg-[#e8f0fe] text-[#1a73e8] border-[#1a73e8]/20",
+    verification_submitted: "bg-purple-50 text-purple-700 border-purple-200",
+    admin_review: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
+    approved: "bg-[#e6f4ea] text-[#1e8e3e] border-[#1e8e3e]/20",
+    rejected: "bg-[#fce8e6] text-[#d93025] border-[#d93025]/20",
   };
 
   const features = property.features ? JSON.parse(property.features) : [];
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-8 space-y-6">
+    <div className="mx-auto max-w-6xl p-4 md:p-8 space-y-6 bg-gray-50/30 min-h-screen">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => router.push("/dashboard/admin?tab=properties")}>
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <div className="flex items-start gap-4">
+          <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 mt-1" onClick={() => router.push("/dashboard/admin?tab=properties")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{property.title}</h1>
-            <p className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
-              <MapPin className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900">{property.title}</h1>
+              <Badge variant="outline" className={`px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${statusColors[property.status] || "bg-secondary text-secondary-foreground"}`}>
+                {property.status.replace(/_/g, ' ')}
+              </Badge>
+            </div>
+            <p className="flex items-center gap-1.5 text-sm text-gray-500 font-medium">
+              <MapPin className="h-4 w-4 text-gray-400" />
               {property.location}
             </p>
           </div>
         </div>
         
-        <div className="flex items-center gap-3">
-          <Badge className={`px-3 py-1 text-sm font-medium ${statusColors[property.status] || "bg-secondary text-secondary-foreground"}`}>
-            {property.status.replace(/_/g, ' ').toUpperCase()}
-          </Badge>
-          
-          <div className="flex items-center gap-2">
-            {(!property.surveyTasks || property.surveyTasks.length === 0) && (
-              <Button 
-                variant="outline" 
-                className="border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-                onClick={handleOpenAssign}
-              >
-                Assign Surveyor
-              </Button>
-            )}
-            <div title={property.documents?.some((d: any) => d.status !== 'verified') ? "Verify all documents first" : ""}>
-              <Button 
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                onClick={() => handleStatusUpdate('approved', true)}
-                disabled={actionLoading || property.status === 'approved' || property.documents?.some((d: any) => d.status !== 'verified')}
-              >
-                Approve
-              </Button>
-            </div>
+        <div className="flex items-center gap-2 pt-1">
+          {(!property.surveyTasks || property.surveyTasks.length === 0) && (
             <Button 
-              variant="outline" 
-              className="border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50"
-              onClick={() => handleStatusUpdate('admin_review')}
-              disabled={actionLoading || property.status === 'admin_review'}
+              variant="outline" size="sm"
+              className="border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold"
+              onClick={handleOpenAssign}
             >
-              Reviewing
+              Assign Surveyor
             </Button>
+          )}
+          <Button 
+            variant="outline" size="sm"
+            className="border-fuchsia-200 text-fuchsia-700 hover:bg-fuchsia-50 font-semibold"
+            onClick={() => handleStatusUpdate('admin_review')}
+            disabled={actionLoading || property.status === 'admin_review'}
+          >
+            Reviewing
+          </Button>
+          <div title={property.documents?.some((d: any) => d.status !== 'verified') ? "Verify all documents first" : ""}>
             <Button 
-              variant="outline" 
-              className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hover:text-red-700"
-              onClick={() => { setRejectReasonText(''); setRejectReasonDialog(true); }}
-              disabled={actionLoading || property.status === 'rejected'}
+              size="sm"
+              className="bg-[#004733] hover:bg-[#003324] text-white font-semibold"
+              onClick={() => handleStatusUpdate('approved', true)}
+              disabled={actionLoading || property.status === 'approved' || property.documents?.some((d: any) => d.status !== 'verified')}
             >
-              Reject
+              <CheckCircle2 className="mr-1.5 h-4 w-4" /> Approve
             </Button>
           </div>
+          <Button 
+            variant="outline" size="sm"
+            className="bg-red-50 text-red-600 border-red-200 hover:bg-red-100 hover:text-red-700 font-semibold"
+            onClick={() => { setRejectReasonText(''); setRejectReasonDialog(true); }}
+            disabled={actionLoading || property.status === 'rejected'}
+          >
+            <XCircle className="mr-1.5 h-4 w-4" /> Reject
+          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Images & Description */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="overflow-hidden border-0 shadow-sm ring-1 ring-border/50">
-            <div className="aspect-[16/9] w-full bg-secondary relative">
+          <Card className="overflow-hidden border-0 shadow-sm rounded-xl">
+            <div className="aspect-[16/9] w-full bg-gray-100 relative">
               {property.imageUrl ? (
-                <Image src={property.imageUrl} alt={property.title} fill sizes="(max-width: 768px) 100vw, 66vw" className="object-cover" />
+                <Image src={property.imageUrl} alt={property.title} fill sizes="(max-width: 768px) 100vw, 66vw" className="object-contain" />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground/50">
-                  <ImageIcon className="h-12 w-12 mb-2" />
-                  <p>No primary image</p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                  <ImageIcon className="h-12 w-12 mb-2 opacity-50" />
+                  <p className="font-medium">No primary image</p>
                 </div>
               )}
             </div>
             {property.imageUrls && property.imageUrls.length > 0 && (
-              <div className="p-4 bg-background border-t flex gap-2 overflow-x-auto">
+              <div className="p-3 bg-white border-t border-gray-100 flex gap-3 overflow-x-auto">
                 {property.imageUrls.map((url: string, i: number) => (
-                  <div key={i} className="relative h-20 w-32 flex-shrink-0 border rounded-md overflow-hidden">
-                    <Image src={url} alt={`Gallery ${i}`} fill sizes="128px" className="object-cover" />
+                  <div key={i} className="relative h-20 w-28 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200 hover:border-[#004733] transition-colors cursor-pointer">
+                    <Image src={url} alt={`Gallery ${i}`} fill sizes="112px" className="object-cover" />
                   </div>
                 ))}
               </div>
             )}
           </Card>
 
-          <Card className="border-0 shadow-sm ring-1 ring-border/50">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <FileText className="h-5 w-5 text-primary" />
+          <Card className="border border-gray-100 shadow-sm rounded-xl overflow-hidden bg-white">
+            <CardHeader className="bg-gray-50/50 border-b border-gray-100 pb-4">
+              <CardTitle className="text-base font-bold flex items-center gap-2 text-gray-900">
+                <FileText className="h-5 w-5 text-[#004733]" />
                 Description & Details
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-6 space-y-6">
               <div className="prose prose-sm max-w-none">
-                <p className="text-muted-foreground whitespace-pre-wrap">{property.description || "No description provided."}</p>
+                <p className="text-gray-600 leading-relaxed whitespace-pre-wrap">{property.description || "No description provided."}</p>
               </div>
               
               {features.length > 0 && (
                 <div>
-                  <h4 className="font-medium text-sm mb-3">Amenities & Features</h4>
+                  <h4 className="font-bold text-sm mb-3 text-gray-900">Amenities & Features</h4>
                   <div className="flex flex-wrap gap-2">
                     {features.map((f: string, i: number) => (
-                      <Badge key={i} variant="secondary" className="px-3 py-1 bg-secondary/50">{f}</Badge>
+                      <Badge key={i} variant="outline" className="px-3 py-1.5 bg-gray-50 border-gray-200 text-gray-700 font-medium rounded-lg">
+                        {f}
+                      </Badge>
                     ))}
                   </div>
                 </div>
@@ -303,74 +306,88 @@ export default function AdminPropertyDetailsPage() {
         {/* Right Column: Key Details & Owner Info */}
         <div className="space-y-6">
           {/* Key Facts */}
-          <Card className="border-0 shadow-sm ring-1 ring-border/50 bg-primary/5">
+          <Card className="border border-[#a3e4c4]/50 shadow-sm rounded-xl overflow-hidden bg-gradient-to-b from-[#f4fbf7] to-white">
             <CardContent className="p-6">
               <div className="flex items-end justify-between mb-6">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground mb-1">Asking Price</p>
-                  <h3 className="text-3xl font-bold text-primary">{formatINR(property.price)}</h3>
+                  <p className="text-xs font-bold text-[#004733]/70 uppercase tracking-wider mb-1">Asking Price</p>
+                  <h3 className="text-3xl font-extrabold text-[#004733]">{formatINR(property.price)}</h3>
                 </div>
-                <Badge variant="outline" className="capitalize bg-background">{property.listingType}</Badge>
+                <Badge variant="outline" className="capitalize bg-white border-[#a3e4c4] text-[#004733] px-3 py-1 font-bold">
+                  {property.listingType} For {property.purpose || 'Sale'}
+                </Badge>
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-3 bg-background p-3 rounded-lg border border-border/50">
-                  <div className="p-2 bg-primary/10 rounded-md text-primary"><Bed className="h-4 w-4" /></div>
-                  <div><p className="text-xs text-muted-foreground">Bedrooms</p><p className="font-semibold">{property.beds || "—"}</p></div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-2 gap-3">
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Building className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Type</p><p className="font-bold text-gray-900 leading-tight capitalize truncate">{property.listingType || "—"}</p></div>
                 </div>
-                <div className="flex items-center gap-3 bg-background p-3 rounded-lg border border-border/50">
-                  <div className="p-2 bg-primary/10 rounded-md text-primary"><Bath className="h-4 w-4" /></div>
-                  <div><p className="text-xs text-muted-foreground">Bathrooms</p><p className="font-semibold">{property.baths || "—"}</p></div>
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Tag className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Purpose</p><p className="font-bold text-gray-900 leading-tight capitalize truncate">{property.purpose || "Sale"}</p></div>
                 </div>
-                <div className="flex items-center gap-3 bg-background p-3 rounded-lg border border-border/50">
-                  <div className="p-2 bg-primary/10 rounded-md text-primary"><Square className="h-4 w-4" /></div>
-                  <div><p className="text-xs text-muted-foreground">Area</p><p className="font-semibold">{property.area ? `${property.area} sqft` : "—"}</p></div>
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Bed className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Bedrooms</p><p className="font-bold text-gray-900 leading-tight truncate">{property.beds || "—"}</p></div>
                 </div>
-                <div className="flex items-center gap-3 bg-background p-3 rounded-lg border border-border/50">
-                  <div className="p-2 bg-primary/10 rounded-md text-primary"><Home className="h-4 w-4" /></div>
-                  <div><p className="text-xs text-muted-foreground">Property ID</p><p className="font-semibold text-xs truncate max-w-[80px]" title={property.id}>{property.id.slice(-6).toUpperCase()}</p></div>
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Bath className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Bathrooms</p><p className="font-bold text-gray-900 leading-tight truncate">{property.baths || "—"}</p></div>
+                </div>
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Square className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Area</p><p className="font-bold text-gray-900 leading-tight truncate">{property.area ? `${property.area} sqft` : "—"}</p></div>
+                </div>
+                <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm hover:border-[#a3e4c4] transition-colors">
+                  <div className="p-2 bg-[#f4fbf7] rounded-lg text-[#004733] shrink-0"><Home className="h-4 w-4" /></div>
+                  <div className="min-w-0"><p className="text-[10px] uppercase font-bold text-gray-400">Property ID</p><p className="font-bold text-gray-900 text-xs truncate max-w-[80px]" title={property.id}>{property.id.slice(-6).toUpperCase()}</p></div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Owner Info */}
-          <Card className="border-0 shadow-sm ring-1 ring-border/50">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
+          <Card className="border border-gray-100 shadow-sm rounded-xl overflow-hidden bg-white">
+            <CardHeader className="bg-gray-50/50 border-b border-gray-100 pb-4">
+              <CardTitle className="text-base font-bold flex items-center gap-2 text-gray-900">
+                <User className="h-5 w-5 text-[#004733]" />
                 Owner Information
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="relative h-12 w-12 rounded-full bg-secondary flex items-center justify-center overflow-hidden border">
+            <CardContent className="p-6">
+              <div className="space-y-5">
+                <div className="flex items-center gap-4">
+                  <div className="relative h-14 w-14 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
                     {property.owner?.profile?.avatarUrl ? (
-                      <Image src={property.owner.profile.avatarUrl} alt="Owner Avatar" fill sizes="48px" className="object-cover" />
+                      <Image src={property.owner.profile.avatarUrl} alt="Owner Avatar" fill sizes="56px" className="object-cover" />
                     ) : (
-                      <span className="font-bold text-muted-foreground text-lg">
+                      <span className="font-bold text-gray-400 text-xl">
                         {property.owner?.firstName?.[0] || property.owner?.email?.[0] || '?'}
                       </span>
                     )}
                   </div>
                   <div>
-                    <p className="font-medium">
+                    <p className="font-bold text-gray-900 text-lg leading-tight">
                       {property.owner?.firstName ? `${property.owner.firstName} ${property.owner.lastName || ''}` : "Unknown"}
                     </p>
-                    <p className="text-sm text-muted-foreground">Owner ID: {property.owner?.id.slice(-6)}</p>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mt-1">ID: {property.owner?.id.slice(-6)}</p>
                   </div>
                 </div>
                 
-                <div className="pt-3 border-t space-y-3">
-                  <div className="flex items-center gap-3 text-sm">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <a href={`mailto:${property.owner?.email}`} className="text-primary hover:underline">{property.owner?.email}</a>
+                <div className="pt-4 border-t border-gray-100 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-gray-50 flex items-center justify-center shrink-0">
+                      <Mail className="h-4 w-4 text-gray-500" />
+                    </div>
+                    <a href={`mailto:${property.owner?.email}`} className="text-sm font-medium text-gray-700 hover:text-[#004733] truncate">{property.owner?.email}</a>
                   </div>
                   {property.owner?.phone && (
-                    <div className="flex items-center gap-3 text-sm">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      <a href={`tel:${property.owner.phone}`} className="hover:text-primary">{property.owner.phone}</a>
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-full bg-gray-50 flex items-center justify-center shrink-0">
+                        <Phone className="h-4 w-4 text-gray-500" />
+                      </div>
+                      <a href={`tel:${property.owner.phone}`} className="text-sm font-medium text-gray-700 hover:text-[#004733]">{property.owner.phone}</a>
                     </div>
                   )}
                 </div>
@@ -380,57 +397,70 @@ export default function AdminPropertyDetailsPage() {
 
           {/* Rejection Details */}
           {property.status === 'rejected' && property.rejectionReason && (
-            <Card className="border-0 shadow-sm ring-1 ring-red-200 bg-red-50">
-              <CardContent className="p-4 space-y-2 text-sm text-red-800">
-                <span className="font-semibold text-red-900">Rejection Reason:</span>
-                <p>{property.rejectionReason}</p>
+            <Card className="border border-red-200 shadow-sm rounded-xl overflow-hidden bg-red-50">
+              <CardContent className="p-5 space-y-2 text-sm text-red-800">
+                <span className="font-bold text-red-900 flex items-center gap-2"><XCircle className="h-4 w-4"/> Rejection Reason</span>
+                <p className="text-red-700 leading-relaxed">{property.rejectionReason}</p>
               </CardContent>
             </Card>
           )}
 
           {/* System Info */}
-          <Card className="border-0 shadow-sm ring-1 ring-border/50">
-            <CardContent className="p-4 space-y-2 text-xs text-muted-foreground">
-              <div className="flex justify-between"><span className="font-medium">Created On:</span> <span>{new Date(property.createdAt).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="font-medium">Last Updated:</span> <span>{new Date(property.updatedAt).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="font-medium">Verified Status:</span> <span>{property.isVerified ? "Yes" : "No"}</span></div>
+          <Card className="border border-gray-100 shadow-sm rounded-xl overflow-hidden bg-white">
+            <CardContent className="p-5 space-y-3 text-xs text-gray-500">
+              <div className="flex justify-between items-center"><span className="font-semibold text-gray-400 uppercase">Created On</span> <span className="font-medium text-gray-900">{new Date(property.createdAt).toLocaleString()}</span></div>
+              <div className="flex justify-between items-center"><span className="font-semibold text-gray-400 uppercase">Last Updated</span> <span className="font-medium text-gray-900">{new Date(property.updatedAt).toLocaleString()}</span></div>
+              <div className="flex justify-between items-center"><span className="font-semibold text-gray-400 uppercase">Verified Status</span> <Badge variant="outline" className={property.isVerified ? "bg-[#e6f4ea] text-[#1e8e3e] border-none" : "bg-gray-100 text-gray-600 border-none"}>{property.isVerified ? "Verified" : "Pending"}</Badge></div>
             </CardContent>
           </Card>
           
           {/* Surveyor Verification Data */}
-          <Card className="border-0 shadow-sm ring-1 ring-border/50">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold">Verification Data</CardTitle>
+          <Card className="border border-gray-100 shadow-sm rounded-xl overflow-hidden bg-white">
+            <CardHeader className="bg-gray-50/50 border-b border-gray-100 pb-4">
+              <CardTitle className="text-base font-bold text-gray-900">Verification Data</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-6 space-y-5">
               {property.surveyTasks && property.surveyTasks.length > 0 ? (
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">Survey Status</p>
-                  <p className="text-sm font-medium capitalize">{property.surveyTasks[0].status.replace('_', ' ')}</p>
-                  <p className="text-xs text-muted-foreground mt-2">Surveyor</p>
-                  <p className="text-sm">{property.surveyTasks[0].surveyor?.firstName} {property.surveyTasks[0].surveyor?.lastName}</p>
+                <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-gray-500 uppercase">Survey Status</p>
+                    <Badge variant="outline" className="bg-white">{property.surveyTasks[0].status.replace('_', ' ')}</Badge>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-gray-500 uppercase">Surveyor</p>
+                    <p className="text-sm font-bold text-gray-900">{property.surveyTasks[0].surveyor?.firstName} {property.surveyTasks[0].surveyor?.lastName}</p>
+                  </div>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No surveyor assigned</p>
+                <div className="flex flex-col items-center justify-center py-4 text-center">
+                  <User className="h-8 w-8 text-gray-300 mb-2" />
+                  <p className="text-sm font-medium text-gray-500">No surveyor assigned yet</p>
+                </div>
               )}
               
               {property.documents && property.documents.length > 0 && (
-                <div className="mt-4 border-t pt-4 space-y-2">
-                  <p className="text-xs text-muted-foreground font-medium mb-2">Uploaded Documents</p>
+                <div className="border-t border-gray-100 pt-5 space-y-3">
+                  <p className="text-xs font-bold text-gray-900 uppercase">Uploaded Documents</p>
                   <div className="space-y-2">
                     {property.documents.map((doc: any) => (
-                      <div key={doc.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/30 text-sm border border-border">
-                        <FileText className="h-4 w-4 text-primary shrink-0" />
-                        <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex-1 truncate text-primary hover:underline">{doc.title}</a>
-                        <Badge variant="outline" className={doc.status === 'verified' ? "text-emerald-600 bg-emerald-50 border-emerald-200 capitalize" : doc.status === 'rejected' ? "text-red-600 bg-red-50 border-red-200 capitalize" : "text-amber-600 bg-amber-50 border-amber-200 capitalize"}>
-                          {doc.status?.replace('_', ' ') || 'pending'}
-                        </Badge>
-                        <span className="text-[10px] uppercase bg-secondary px-1.5 py-0.5 rounded text-muted-foreground shrink-0 hidden sm:block">{doc.type.replace('_', ' ')}</span>
-                        {doc.status !== 'verified' && (
-                          <Button size="sm" variant="outline" className="h-6 text-xs px-2" onClick={() => handleVerifyDocument(doc.id)}>
-                            Verify
-                          </Button>
-                        )}
+                      <div key={doc.id} className="flex items-center gap-3 p-3 rounded-xl bg-white border border-gray-200 hover:border-[#a3e4c4] transition-colors shadow-sm group">
+                        <div className="h-8 w-8 rounded-lg bg-[#f4fbf7] flex items-center justify-center shrink-0">
+                          <FileText className="h-4 w-4 text-[#004733]" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <a href={doc.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-gray-900 hover:text-[#004733]">{doc.title}</a>
+                          <span className="text-[10px] font-semibold uppercase text-gray-400">{doc.type.replace('_', ' ')}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge variant="outline" className={doc.status === 'verified' ? "text-[#1e8e3e] bg-[#e6f4ea] border-none capitalize" : doc.status === 'rejected' ? "text-red-600 bg-red-50 border-none capitalize" : "text-[#f29900] bg-[#fef7e0] border-none capitalize"}>
+                            {doc.status?.replace('_', ' ') || 'pending'}
+                          </Badge>
+                          {doc.status !== 'verified' && (
+                            <Button size="sm" variant="outline" className="h-7 text-[10px] px-2 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleVerifyDocument(doc.id)}>
+                              Verify
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

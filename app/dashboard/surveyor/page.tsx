@@ -178,23 +178,7 @@ function SurveyorDashboardContent() {
         </StaggerChildren>
       )}
 
-      {/* Section header — shown when on a specific tab */}
-      {!isOverview && currentSection && (
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <BadgeIndianRupee className="h-4 w-4" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-foreground leading-tight">{currentSection.label}</h1>
-            <p className="text-xs text-muted-foreground">Surveyor Dashboard › {currentSection.label}</p>
-          </div>
-          <div className="ml-auto">
-            <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => router.push('/dashboard/surveyor')}>
-              ← Overview
-            </Button>
-          </div>
-        </div>
-      )}
+
 
       <Tabs value={activeTab} onValueChange={(value) => {
         setActiveTab(value)

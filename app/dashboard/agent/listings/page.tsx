@@ -1,37 +1,76 @@
-'use client';
-
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useAgent } from '@/src/hooks/useAgent';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { verifyToken } from '@/lib/auth';
+import db from '@/lib/db';
+
 import { DashboardShell } from '@/components/dashboard-shell';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Home, MapPin, Search, Plus, Edit, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Home, MapPin } from 'lucide-react';
+import { ListingsFilters } from '@/components/agent/ListingsFilters';
+import { ListingCardActions } from '@/components/agent/ListingCardActions';
 
-export default function ListingsPage() {
-  const { listings, listingsLoading, listingsPagination, getListings, deleteListing } = useAgent();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>();
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+export default async function ListingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  // Parse Search Params (Next 15 requires awaiting searchParams)
+  const resolvedParams = await searchParams;
+  const page = Math.max(1, parseInt((resolvedParams.page as string) || '1'));
+  const pageSize = 10;
+  const status = (resolvedParams.status as string) || '';
+  const search = (resolvedParams.search as string) || '';
 
-  useEffect(() => {
-    getListings(1, 10, statusFilter, searchQuery);
-  }, [statusFilter, searchQuery, getListings]);
+  // Auth check
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  const authUser = token ? verifyToken(token) : null;
+  
+  if (!authUser || (authUser.role !== 'agent' && authUser.role !== 'admin')) {
+    redirect('/login');
+  }
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this listing?')) {
-      try {
-        await deleteListing(id);
-        setDeleteId(null);
-      } catch (error) {
-        console.error('Failed to delete listing:', error);
+  // Database fetch
+  const where: any = { ownerId: authUser.userId };
+  if (status && status !== 'all') where.status = status;
+  if (search) {
+    where.OR = [
+      { title: { contains: search, mode: 'insensitive' } },
+      { location: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [listings, total] = await Promise.all([
+    db.property.findMany({
+      where,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        _count: { select: { inquiries: true } }
       }
-    }
-  };
+    }),
+    db.property.count({ where }),
+  ]);
+
+  const enrichedListings = listings.map((l) => ({
+    id: l.id,
+    title: l.title,
+    location: l.location,
+    price: l.price,
+    status: l.status,
+    beds: l.beds,
+    baths: l.baths,
+    area: l.area,
+    imageUrl: l.imageUrl,
+    inquiries: l._count.inquiries,
+    daysOnMarket: Math.floor((Date.now() - new Date(l.createdAt).getTime()) / (1000 * 60 * 60 * 24)),
+    commission: l.commission ?? (l.price * 0.02),
+  }));
 
   const statusColors: Record<string, string> = {
     active: 'bg-green-100 text-green-700 border-green-300',
@@ -42,45 +81,13 @@ export default function ListingsPage() {
 
   return (
     <DashboardShell title="My Listings" description="Manage your property listings">
-      {/* Filters */}
-      <div className="mb-6 grid gap-4 md:grid-cols-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search listings..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+      {/* Filters Component (Client) */}
+      <ListingsFilters />
 
-        <Select value={statusFilter || 'all'} onValueChange={(v) => setStatusFilter(v === 'all' ? undefined : v)}>
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="sold">Sold</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Link href="/dashboard/agent/listings/new" className="justify-self-end">
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            New Listing
-          </Button>
-        </Link>
-      </div>
-
-      {/* Listings Grid */}
+      {/* Listings Grid (Server Rendered) */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {listingsLoading ? (
-          <div className="col-span-full text-center py-12 text-muted-foreground">Loading listings...</div>
-        ) : listings.length > 0 ? (
-          listings.map((listing) => (
+        {enrichedListings.length > 0 ? (
+          enrichedListings.map((listing) => (
             <Card key={listing.id} className="card-hover overflow-hidden flex flex-col">
               {/* Property Image / Placeholder */}
               <div className="relative h-40 bg-secondary overflow-hidden flex items-center justify-center">
@@ -132,22 +139,8 @@ export default function ListingsPage() {
                   <span>₹{(listing.commission / 1000).toFixed(0)}K commission</span>
                 </div>
 
-                <div className="flex gap-2 mt-2">
-                  <Link href={`/dashboard/agent/listings/${listing.id}`} className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full gap-1">
-                      <Edit className="h-3 w-3" />
-                      Edit
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(listing.id)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
+                {/* Actions Component (Client) */}
+                <ListingCardActions listingId={listing.id} />
               </CardContent>
             </Card>
           ))
@@ -165,9 +158,9 @@ export default function ListingsPage() {
       </div>
 
       {/* Pagination Info */}
-      {listings.length > 0 && (
+      {enrichedListings.length > 0 && (
         <div className="mt-6 text-center text-sm text-muted-foreground">
-          Showing {listings.length} of {listingsPagination.total} listings
+          Showing {enrichedListings.length} of {total} listings
         </div>
       )}
     </DashboardShell>

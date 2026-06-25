@@ -23,10 +23,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       const requestedDashboard = segments.length > 2 ? segments[2] : "";
 
       // Determine the canonical dashboard path for this user's role
-      const canonicalDash = user.role === "team" ? "admin" : user.role === "user" ? "user" : user.role;
+      const caseRoles = ['LEAD_EXECUTIVE', 'TEAM_LEADER', 'VERIFICATION_EXECUTIVE', 'QUALITY_CHECK', 'AREA_MANAGER', 'STATE_HEAD'];
+      const canonicalDash = user.role === "team" ? "team" : user.role === "user" ? "user" : caseRoles.includes(user.role) ? "cases" : user.role;
 
       // Exempt shared dashboard paths from redirection
-      const sharedDashboards = ["chat", "documents", "govt-services", "verification"];
+      const sharedDashboards = ["chat", "documents", "govt-services", "verification", "cases"];
 
       if (requestedDashboard && 
           requestedDashboard !== canonicalDash && 
@@ -57,8 +58,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (user && user.role !== "admin") {
     const segments = (pathname ?? "").split("/");
     const requestedDashboard = segments.length > 2 ? segments[2] : "";
-    const canonicalDash = user.role === "team" ? "admin" : user.role === "user" ? "user" : user.role;
-    const sharedDashboards = ["chat", "documents", "govt-services", "verification"];
+    const caseRoles = ['LEAD_EXECUTIVE', 'TEAM_LEADER', 'VERIFICATION_EXECUTIVE', 'QUALITY_CHECK', 'AREA_MANAGER', 'STATE_HEAD'];
+    const canonicalDash = user.role === "team" ? "team" : user.role === "user" ? "user" : caseRoles.includes(user.role) ? "cases" : user.role;
+    const sharedDashboards = ["chat", "documents", "govt-services", "verification", "cases"];
     if (requestedDashboard && 
         requestedDashboard !== canonicalDash && 
         !sharedDashboards.includes(requestedDashboard)) {
