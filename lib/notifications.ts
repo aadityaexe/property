@@ -102,3 +102,19 @@ export async function notifyLeadReassigned(
   // Notify new agent
   await notifyLeadAssigned(newAgentId, leadName, propertyTitle);
 }
+
+/**
+ * Notify user about Government Service Request status change.
+ */
+export async function notifyGovtServiceStatusChange(
+  userId: string,
+  serviceType: string,
+  newStatus: string
+): Promise<void> {
+  const emoji = newStatus === 'approved' || newStatus === 'completed' ? '✅' : newStatus === 'rejected' ? '❌' : '🔄';
+  await createNotification(
+    userId,
+    `${emoji} Government Service Update`,
+    `Your request for "${serviceType}" is now marked as ${newStatus}.`
+  );
+}

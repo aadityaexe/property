@@ -192,13 +192,11 @@ export interface GovtServiceStats {
   completionRate: number;
   totalSaved: number;
 }
-
 export interface ServicePaymentRequest {
   serviceRequestId: string;
   amount: number;
   paymentMethod: 'credit_card' | 'debit_card' | 'net_banking' | 'upi' | 'wallet';
 }
-
 export interface ServicePaymentResponse {
   transactionId: string;
   serviceRequestId: string;

@@ -18,7 +18,12 @@ import {
   Bell,
   Phone,
   FileCheck,
-  Settings
+  Settings,
+  ArrowRightLeft,
+  AlertTriangle,
+  Shield,
+  FolderOpen,
+  TrendingUp
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -55,8 +60,10 @@ export function getNavGroups(role: string): NavGroup[] {
             { label: "Surveys", href: "/dashboard/admin?tab=surveys", icon: ClipboardList },
             { label: "Govt Requests", href: "/dashboard/admin?tab=govt-requests", icon: FileCheck },
             { label: "Verification Documents", href: "/dashboard/documents", icon: BookOpen },
+            { label: "Agent Performance", href: "/dashboard/admin?tab=performance", icon: TrendingUp },
           ],
         },
+
         {
           label: "Content",
           items: [
@@ -171,6 +178,154 @@ export function getNavGroups(role: string): NavGroup[] {
         },
         {
           label: "Communication",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    // ═══════════════════════════════════════════════════════════════
+    // Case Transfer Hierarchy Roles
+    // ═══════════════════════════════════════════════════════════════
+    case 'LEAD_EXECUTIVE':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "Case Management",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Create Case", href: "/dashboard/cases?tab=create", icon: ClipboardList },
+            { label: "Transfer", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    case 'TEAM_LEADER':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "Case Management",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Team Cases", href: "/dashboard/cases?tab=team", icon: Users },
+            { label: "Transfer / Assign", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    case 'VERIFICATION_EXECUTIVE':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "Verification",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
+            { label: "Transfer", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    case 'QUALITY_CHECK':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "Quality Assurance",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Review Reports", href: "/dashboard/cases?tab=review", icon: FileCheck },
+            { label: "Transfer", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    case 'AREA_MANAGER':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "Area Management",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Escalations", href: "/dashboard/cases?tab=escalated", icon: AlertTriangle },
+            { label: "Transfer", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
+          ],
+        },
+      ]
+
+    case 'STATE_HEAD':
+      return [
+        {
+          label: "Overview",
+          items: [
+            { label: "Case Dashboard", href: "/dashboard/cases", icon: Home },
+          ],
+        },
+        {
+          label: "State Operations",
+          items: [
+            { label: "My Cases", href: "/dashboard/cases?tab=my-cases", icon: FolderOpen },
+            { label: "Approvals", href: "/dashboard/cases?tab=approvals", icon: Shield },
+            { label: "Escalations", href: "/dashboard/cases?tab=escalated", icon: AlertTriangle },
+            { label: "Transfer", href: "/dashboard/cases?tab=transfer", icon: ArrowRightLeft },
+          ],
+        },
+        {
+          label: "Support",
           items: [
             { label: "Messages", href: "/dashboard/chat", icon: MessageSquare },
           ],
