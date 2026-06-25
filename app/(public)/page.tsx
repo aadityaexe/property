@@ -1,5 +1,5 @@
 import Link from "next/link"
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 import Image from "next/image"
 import { ShieldCheck, Landmark, Home, Search, MapPin, ArrowRight, Star, CheckCircle, FileCheck, Users, Phone, UserCheck, FileText, Building2, BedDouble, Bath, Ruler } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -14,49 +14,61 @@ import { ServicesBanner } from "@/components/services-banner"
 
 export default async function HomePage() {
   // Fetch data in parallel on the server
-  const [
-    properties,
-    services,
-    testimonials,
-    howItWorks,
-    totalUsers,
-    totalVerified,
-    rawSettingsResult
-  ] = await Promise.all([
-    db.property.findMany({
-      where: { status: 'approved' },
-      take: 3,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        title: true,
-        location: true,
-        price: true,
-        area: true,
-        imageUrl: true,
-        isVerified: true,
-        beds: true,
-        baths: true,
-        listingType: true,
-        purpose: true,
-      }
-    }),
-    db.service.findMany({
-      take: 3,
-      orderBy: { createdAt: 'asc' }
-    }),
-    db.testimonial.findMany({
-      where: { isApproved: true },
-      take: 3,
-      orderBy: { createdAt: 'desc' }
-    }),
-    db.howItWorksStep.findMany({
-      orderBy: { stepNumber: 'asc' }
-    }),
-    db.user.count(),
-    db.property.count({ where: { status: 'approved', isVerified: true } }),
-    db.$runCommandRaw({ find: "SiteSettings", limit: 1 }) as any
-  ])
+  let properties: any[] = [];
+  let services: any[] = [];
+  let testimonials: any[] = [];
+  let howItWorks: any[] = [];
+  let totalUsers = 0;
+  let totalVerified = 0;
+  let rawSettingsResult: any = null;
+
+  try {
+    [
+      properties,
+      services,
+      testimonials,
+      howItWorks,
+      totalUsers,
+      totalVerified,
+      rawSettingsResult
+    ] = await Promise.all([
+      db.property.findMany({
+        where: { status: 'approved' },
+        take: 3,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          price: true,
+          area: true,
+          imageUrl: true,
+          isVerified: true,
+          beds: true,
+          baths: true,
+          listingType: true,
+          purpose: true,
+        }
+      }),
+      db.service.findMany({
+        take: 4,
+        orderBy: { createdAt: 'asc' }
+      }),
+      db.testimonial.findMany({
+        where: { isApproved: true },
+        take: 3,
+        orderBy: { createdAt: 'desc' }
+      }),
+      db.howItWorksStep.findMany({
+        orderBy: { stepNumber: 'asc' }
+      }),
+      db.user.count(),
+      db.property.count({ where: { status: 'approved', isVerified: true } }),
+      db.$runCommandRaw({ find: "SiteSettings", limit: 1 }).catch(() => null) as any
+    ]);
+  } catch (error) {
+    console.error("HomePage data fetch error:", error);
+  }
 
   const settingsDoc = rawSettingsResult?.cursor?.firstBatch?.[0] || {};
   const adminStats = {
@@ -122,8 +134,20 @@ export default async function HomePage() {
               </p>
             </AnimatedSection>
 
+            <AnimatedSection variant="scale-up" delay={450} duration={800} className="mt-12 relative z-30">
+              <div className="relative group mx-auto max-w-3xl">
+                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[2rem] blur-xl opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
+                <div className="relative">
+                  <HeroSearch />
+                </div>
+              </div>
+            </AnimatedSection>
+            
+            {/* Service Shortcuts below Search */}
+            <ServicesBanner className="mt-12" services={displayServices} />
+
             {/* Trust Badges */}
-            <AnimatedSection variant="fade-up" delay={450} className="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <AnimatedSection variant="fade-up" delay={600} className="mt-12 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
               {[
                 { icon: UserCheck, label: "Owner Verification", color: "text-blue-500", bg: "bg-blue-500/10" },
                 { icon: ShieldCheck, label: "Property Verification", color: "text-emerald-500", bg: "bg-emerald-500/10" },
@@ -138,18 +162,6 @@ export default async function HomePage() {
                 </div>
               ))}
             </AnimatedSection>
-
-            <AnimatedSection variant="scale-up" delay={600} duration={800} className="mt-16 relative z-30">
-              <div className="relative group mx-auto max-w-3xl">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[2rem] blur-xl opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-                <div className="relative">
-                  <HeroSearch />
-                </div>
-              </div>
-            </AnimatedSection>
-            
-            {/* Service Shortcuts below Search */}
-            <ServicesBanner className="mt-12" />
           </div>
         </div>
       </section>
