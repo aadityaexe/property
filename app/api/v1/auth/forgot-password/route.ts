@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const { email } = result.data;
 
     // Apply rate limiting: Max 3 requests per 10 minutes per IP
-    if (!rateLimit(req, 3, 600000)) {
+    if (!(await rateLimit(req, 3, 600000))) {
       return NextResponse.json(
         { success: false, message: 'Too many requests. Please try again later.' },
         { status: 429 }
