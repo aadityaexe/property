@@ -40,7 +40,7 @@ export function middleware(request: NextRequest) {
     const dashboardSection = pathParts[2]; // e.g., 'admin', 'agent', etc.
 
     // Allow access to general dashboard routes for all logged-in users
-    if (!dashboardSection || dashboardSection === 'chat' || dashboardSection === 'documents' || dashboardSection === 'verification') {
+    if (!dashboardSection || dashboardSection === 'chat' || dashboardSection === 'documents' || dashboardSection === 'verification' || dashboardSection === 'cases') {
       return NextResponse.next();
     }
 
@@ -51,7 +51,7 @@ export function middleware(request: NextRequest) {
 
     // Strict role-to-section mapping (admin excluded — handled above)
     const roleAccess: Record<string, string[]> = {
-      team: ['admin'], // team defaults to admin now since CRM is removed
+      team: ['team'], 
       agent: ['agent'],
       buyer: ['user'],
       seller: ['user'],
@@ -60,6 +60,13 @@ export function middleware(request: NextRequest) {
       surveyor: ['surveyor'],
       government: ['government'],
       'govt-partner': ['government'],
+      // Case Transfer Hierarchy roles
+      LEAD_EXECUTIVE: ['cases'],
+      TEAM_LEADER: ['cases'],
+      VERIFICATION_EXECUTIVE: ['cases'],
+      QUALITY_CHECK: ['cases'],
+      AREA_MANAGER: ['cases'],
+      STATE_HEAD: ['cases'],
     };
 
     const allowedSections = roleAccess[role] || [];
@@ -75,9 +82,16 @@ export function middleware(request: NextRequest) {
         agent: "agent",
         "govt-partner": "government",
         government: "government",
-        team: "admin",
+        team: "team",
         admin: "admin",
         surveyor: "surveyor",
+        // Case Transfer Hierarchy roles
+        LEAD_EXECUTIVE: "cases",
+        TEAM_LEADER: "cases",
+        VERIFICATION_EXECUTIVE: "cases",
+        QUALITY_CHECK: "cases",
+        AREA_MANAGER: "cases",
+        STATE_HEAD: "cases",
       };
       const defaultDash = defaultDashMap[role] || 'user';
       return NextResponse.redirect(new URL(`/dashboard/${defaultDash}`, request.url));
