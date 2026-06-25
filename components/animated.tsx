@@ -41,16 +41,16 @@ const variantStyles: Record<AnimationVariant, { hidden: string; visible: string 
     visible: "translate-x-0 opacity-100",
   },
   "fade-in": {
-    hidden: "opacity-0 scale-[0.98]",
-    visible: "opacity-100 scale-100",
+    hidden: "opacity-0",
+    visible: "opacity-100",
   },
   "scale-up": {
     hidden: "scale-90 opacity-0",
     visible: "scale-100 opacity-100",
   },
   "blur-in": {
-    hidden: "opacity-0 blur-md scale-[0.98]",
-    visible: "opacity-100 blur-0 scale-100",
+    hidden: "opacity-0 blur-md",
+    visible: "opacity-100 blur-0",
   },
 }
 
@@ -59,7 +59,7 @@ export function AnimatedSection({
   className,
   variant = "fade-up",
   delay = 0,
-  duration = 700,
+  duration = 800,
   threshold = 0.15,
   as: Tag = "div",
 }: AnimatedSectionProps) {
@@ -70,12 +70,11 @@ export function AnimatedSection({
     <Tag
       ref={ref}
       className={cn(
-        "will-change-transform will-change-opacity",
+        "transition-all will-change-transform",
         isInView ? styles.visible : styles.hidden,
         className
       )}
       style={{
-        transitionProperty: "opacity, transform, filter",
         transitionDuration: `${duration}ms`,
         transitionDelay: `${delay}ms`,
         transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -114,12 +113,11 @@ export function StaggerChildren({
         <div
           key={i}
           className={cn(
-            "will-change-transform will-change-opacity",
+            "transition-all will-change-transform",
             isInView ? styles.visible : styles.hidden,
             childClassName
           )}
           style={{
-            transitionProperty: "opacity, transform, filter",
             transitionDuration: `${duration}ms`,
             transitionDelay: `${i * staggerMs}ms`,
             transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",

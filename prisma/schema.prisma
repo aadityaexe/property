@@ -44,6 +44,15 @@ model User {
   auditLogs           AuditLog[]         @relation("UserAuditLogs")
   followUps           FollowUp[]         @relation("UserFollowUps")
   assignedGovtReqs    GovtServiceRequest[] @relation("AssignedGovtRequests")
+  payouts             PayoutRequest[]    @relation("SurveyorPayouts")
+  notes               PropertyNote[]     @relation("UserNotes")
+
+  // Case Transfer Hierarchy Relations
+  casesCreated        Case[]            @relation("CreatedCases")
+  casesAssigned       Case[]            @relation("AssignedCases")
+  transfersSent       CaseTransfer[]    @relation("TransferFromUser")
+  transfersRcvd       CaseTransfer[]    @relation("TransferToUser")
+  caseAuditLogs       CaseActivityLog[] @relation("CaseUserAuditLogs")
 }
 
 model Profile {
@@ -91,6 +100,12 @@ model Property {
   soldDate   DateTime?
   commission Float?
 
+  // Verification & Trust fields
+  trustScore    Float?
+  riskLevel     String?
+  verifiedBadge Boolean   @default(false)
+  publishedAt   DateTime?
+
   inquiries           Inquiry[]
   documents           Document[]
   commissions         CommissionRecord[]
@@ -98,6 +113,8 @@ model Property {
   surveyTasks         SurveyTask[]
   tourBookings        TourBooking[]
   activityLogs        UserActivityLog[]
+  notes               PropertyNote[]     @relation("PropertyNotes")
+  cases               Case[]             @relation("PropertyCases")
 
   @@index([location, price])
   @@index([ownerId])
@@ -457,3 +474,148 @@ model SiteSettings {
 
   updatedAt DateTime @updatedAt
 }
+
+model PayoutRequest {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  surveyorId  String   @db.ObjectId
+  surveyor    User     @relation("SurveyorPayouts", fields: [surveyorId], references: [id])
+  amount      Float
+  status      String   @default("pending") // pending, approved, rejected, paid
+  bankDetails String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PropertyNote {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  propertyId String   @db.ObjectId
+  property   Property @relation("PropertyNotes", fields: [propertyId], references: [id])
+  authorId   String   @db.ObjectId
+  author     User     @relation("UserNotes", fields: [authorId], references: [id])
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Case Transfer Hierarchy Models
+// ═══════════════════════════════════════════════════════════════════════════════
+
+enum UserRole {
+  CUSTOMER
+  LEAD_EXECUTIVE
+  TEAM_LEADER
+  VERIFICATION_EXECUTIVE
+  SURVEYOR
+  QUALITY_CHECK
+  AREA_MANAGER
+  STATE_HEAD
+  ADMIN
+}
+
+enum CaseStatus {
+  CREATED
+  ASSIGNED
+  UNDER_VERIFICATION
+  SURVEY_PENDING
+  SURVEY_COMPLETED
+  QC_PENDING
+  QC_APPROVED
+  AM_REVIEW
+  STATE_APPROVAL
+  ADMIN_REVIEW
+  PUBLISHED
+  CLOSED
+  RETURNED
+  REJECTED
+}
+
+enum TransferType {
+  TRANSFER
+  RETURN
+  ESCALATION
+  APPROVAL
+  CLOSE
+}
+
+enum CaseType {
+  PROPERTY_VERIFICATION
+  GOVERNMENT_SERVICES
+  LEGAL_DISPUTE
+}
+
+enum CasePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Case {
+  id              String       @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String?
+  caseType        CaseType     @default(PROPERTY_VERIFICATION)
+  priority        CasePriority @default(MEDIUM)
+  createdBy       String       @db.ObjectId
+  creator         User         @relation("CreatedCases", fields: [createdBy], references: [id])
+  currentAssignee String?      @db.ObjectId
+  assignee        User?        @relation("AssignedCases", fields: [currentAssignee], references: [id])
+  currentRole     UserRole     @default(LEAD_EXECUTIVE)
+  status          CaseStatus   @default(CREATED)
+  isPublished     Boolean      @default(false)
+  isEscalated     Boolean      @default(false)
+  approvedAt      DateTime?
+  closedAt        DateTime?
+  workflowStage   Int          @default(1)
+  
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  propertyId      String?      @db.ObjectId
+  property        Property?    @relation("PropertyCases", fields: [propertyId], references: [id], onDelete: Cascade)
+
+  transfers       CaseTransfer[]
+  activityLogs    CaseActivityLog[]
+
+  @@index([currentAssignee])
+  @@index([status])
+  @@index([currentRole])
+  @@index([caseType])
+  @@index([propertyId])
+}
+
+model CaseTransfer {
+  id           String       @id @default(auto()) @map("_id") @db.ObjectId
+  caseId       String       @db.ObjectId
+  case         Case         @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  fromUserId   String?      @db.ObjectId
+  fromUser     User?        @relation("TransferFromUser", fields: [fromUserId], references: [id])
+  toUserId     String?      @db.ObjectId
+  toUser       User?        @relation("TransferToUser", fields: [toUserId], references: [id])
+  fromRole     String?
+  toRole       String?
+  remarks      String?
+  transferType TransferType @default(TRANSFER)
+  
+  createdAt    DateTime     @default(now())
+
+  @@index([caseId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model CaseActivityLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  caseId    String   @db.ObjectId
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  userId    String?  @db.ObjectId
+  user      User?    @relation("CaseUserAuditLogs", fields: [userId], references: [id])
+  action    String
+  oldValue  String?  // Stored as JSON string
+  newValue  String?  // Stored as JSON string
+  metadata  String?  // Stored as JSON string
+  
+  createdAt DateTime @default(now())
+}
+

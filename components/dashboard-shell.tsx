@@ -150,6 +150,12 @@ export function getDashboardPath(role: UserRole): string {
     team: "/dashboard/admin",
     admin: "/dashboard/admin",
     surveyor: "/dashboard/surveyor",
+    LEAD_EXECUTIVE: "/dashboard/cases",
+    TEAM_LEADER: "/dashboard/cases",
+    VERIFICATION_EXECUTIVE: "/dashboard/cases",
+    QUALITY_CHECK: "/dashboard/cases",
+    AREA_MANAGER: "/dashboard/cases",
+    STATE_HEAD: "/dashboard/cases",
   }
   return paths[role] || "/"
 }

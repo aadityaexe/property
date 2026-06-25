@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 import { useRouter } from "next/navigation"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
-export type UserRole = "user" | "buyer" | "seller" | "renter" | "agent" | "govt-partner" | "team" | "admin" | "surveyor" | "government"
+export type UserRole = "user" | "buyer" | "seller" | "renter" | "agent" | "govt-partner" | "team" | "admin" | "surveyor" | "government" | "LEAD_EXECUTIVE" | "TEAM_LEADER" | "VERIFICATION_EXECUTIVE" | "QUALITY_CHECK" | "AREA_MANAGER" | "STATE_HEAD"
 
 export interface User {
   id: string

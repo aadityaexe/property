@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
+import { NotificationsDropdown } from "@/components/notifications-dropdown"
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -81,47 +82,49 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
   }, [mobileOpen])
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-50 border-b bg-background/90 backdrop-blur-md transition-all duration-300",
-        scrolled ? "border-border shadow-sm" : "border-border/40"
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
-        <Link href="/" className="group flex items-center gap-2.5">
-          <div className="flex h-10 items-center justify-center transition-transform duration-300 group-hover:scale-105">
-            {logoUrl ? (
-              <Image
-                src={logoUrl}
-                alt="Bharat Bhoomi Logo"
-                width={140}
-                height={40}
-                className="h-full w-auto object-contain max-w-[140px]"
-                priority
-              />
-            ) : (
-              <Image
-                src={logo}
-                alt="Bharat Bhoomi Logo"
-                className="h-full w-auto object-contain max-w-[140px]"
-                priority
-              />
-            )}
-          </div>
-          <div className="hidden sm:flex flex-col justify-center leading-none">
-            <span className="text-lg font-extrabold text-foreground whitespace-nowrap tracking-tight">Bharat Bhoomi</span>
-            <span className="text-[10px] font-bold text-primary uppercase tracking-widest mt-0.5">Verified Ecosystem</span>
-          </div>
-        </Link>
+    <>
+      <div className="fixed top-0 inset-x-0 z-[100] flex justify-center mt-4 px-4 sm:px-6 pointer-events-none transition-all duration-500">
+        <header
+          className="pointer-events-auto w-full max-w-7xl rounded-2xl transition-all duration-500 border relative"
+        >
+          <div className={cn(
+            "absolute inset-0 rounded-2xl -z-10 transition-all duration-500",
+            scrolled 
+              ? "bg-background/80 backdrop-blur-2xl border-border/40 shadow-[0_8px_30px_rgba(0,0,0,0.08)]" 
+              : "bg-background/60 backdrop-blur-xl border-border/10 shadow-sm"
+          )} />
+          <div className={cn("flex h-14 items-center justify-between transition-all duration-500", scrolled ? "py-1 px-4 sm:px-6" : "py-2 px-4 sm:px-6")}>
+            <Link href="/" className="group flex items-center gap-3">
+              <div className="flex h-10 w-[140px] items-center justify-start">
+                {logoUrl ? (
+                  <Image
+                    src={logoUrl}
+                    alt="Bharat Bhoomi Logo"
+                    width={140}
+                    height={40}
+                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal"
+                    priority
+                  />
+                ) : (
+                  <Image
+                    src={logo}
+                    alt="Bharat Bhoomi Logo"
+                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal"
+                    priority
+                  />
+                )}
+              </div>
+            </Link>
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) =>
             link.children ? (
               <div key={link.label} className="relative group">
-                <button className="link-underline flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary">
+                <button className="relative flex items-center gap-1 px-3 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:text-foreground">
                   {link.label}
-                  <ChevronDown className="h-3 w-3 transition-transform duration-200 group-hover:rotate-180" />
+                  <ChevronDown className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
+                  <span className="absolute inset-x-3 bottom-0 h-[2px] bg-primary origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100 rounded-t-full"></span>
                 </button>
                 {/* Transparent bridge using pt-6 to prevent mouse leave on gap */}
                 <div className="absolute left-1/2 -translate-x-1/2 top-full z-50 w-[380px] pt-6 origin-top opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 translate-y-2 group-hover:translate-y-0">
@@ -149,51 +152,65 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="link-underline rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                className="relative px-3 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:text-foreground group"
               >
                 {link.label}
+                <span className="absolute inset-x-3 bottom-0 h-[2px] bg-primary origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100 rounded-t-full"></span>
               </Link>
             )
           )}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           {/* Request Call Back Button */}
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCallbackOpen(true)}
-            className="hidden md:flex bg-primary/5 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-5 font-bold tracking-wide"
+            className="hidden md:flex bg-primary/5 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-4 sm:px-5 font-bold tracking-wide"
           >
-            <Phone className="h-3.5 w-3.5 mr-2" />
-            Request Call Back
+            <Phone className="h-3.5 w-3.5 sm:mr-2" />
+            <span className="hidden xl:inline">Request Call Back</span>
+            <span className="hidden lg:inline xl:hidden">Call Back</span>
           </Button>
 
           {/* Add Property Button - visible on desktop */}
-          <Link href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"} className="hidden lg:block">
-            <Button variant="default" size="sm" className="transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-5 gap-1.5 font-bold">
-              <Plus className="h-4 w-4" /> Add Property
+          <Link href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"} className="hidden lg:block relative group">
+            <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-accent rounded-full blur opacity-30 group-hover:opacity-60 transition duration-500"></div>
+            <Button variant="default" size="sm" className="relative transition-all duration-300 hover:-translate-y-0.5 rounded-full px-4 sm:px-5 gap-1.5 font-bold shadow-none">
+              <Plus className="h-4 w-4" /> 
+              <span className="hidden xl:inline">Add Property</span>
+              <span className="hidden lg:inline xl:hidden">Add</span>
             </Button>
           </Link>
 
+          {/* Vertical Divider */}
+          <div className="hidden sm:block w-px h-6 bg-border/60 mx-1"></div>
+
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-2">
+              <NotificationsDropdown user={user} />
               <Link href={`/dashboard/${user?.role}`}>
-                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Dashboard</Button>
+                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Dashboard</Button>
               </Link>
-              <Button variant="ghost" size="sm" onClick={logout} className="transition-transform duration-200 hover:scale-[1.03]">Logout</Button>
+              <Button variant="ghost" size="sm" onClick={logout} className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-3 text-muted-foreground hover:text-destructive">Logout</Button>
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
               <Link href="/auth/login">
-                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Login</Button>
+                <Button variant="ghost" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Login</Button>
               </Link>
               <Link href="/auth/signup">
-                <Button size="sm" className="transition-transform duration-200 hover:scale-[1.03]">Get Started</Button>
+                <Button size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-5 shadow-sm">Get Started</Button>
               </Link>
             </div>
           )}
 
+          {isAuthenticated && (
+            <div className="flex lg:hidden items-center ml-2">
+              <NotificationsDropdown user={user} />
+            </div>
+          )}
           <button
             className="relative h-9 w-9 lg:hidden ml-2"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -203,16 +220,18 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
             <X className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0")} />
           </button>
         </div>
-      </div>
+          </div>
 
-      {/* Mobile Nav - animated slide down */}
-      <div
-        className={cn(
-          "border-t transition-all duration-300 ease-out lg:hidden",
-          mobileOpen ? "max-h-[calc(100vh-4rem)] overflow-y-auto border-border opacity-100 pb-4" : "max-h-0 overflow-hidden border-transparent opacity-0 pb-0"
-        )}
-      >
-        <nav className="flex flex-col gap-1 bg-card px-4 pt-4">
+          {/* Mobile Nav - animated slide down */}
+          <div
+            className={cn(
+              "absolute top-full left-0 right-0 mt-2 rounded-2xl border transition-all duration-300 ease-out lg:hidden overflow-hidden origin-top",
+              mobileOpen 
+                ? "max-h-[calc(100vh-6rem)] overflow-y-auto border-border/60 opacity-100 shadow-2xl bg-background/95 backdrop-blur-xl pb-4 scale-100" 
+                : "max-h-0 border-transparent opacity-0 pointer-events-none pb-0 scale-95"
+            )}
+          >
+            <nav className="flex flex-col gap-1 px-4 pt-4">
           <Button
             size="sm"
             variant="outline"
@@ -244,7 +263,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
                   transform: mobileOpen ? "translateX(0)" : "translateX(-12px)",
                 }}
               >
-                <button 
+                <button
                   className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary rounded-md"
                   onClick={() => setMobileServicesOpen(!mobileServicesOpen)}
                 >
@@ -307,11 +326,13 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
                 </Link>
               </>
             )}
-          </div>
-        </nav>
-      </div>
+            </div>
+          </nav>
+        </div>
+      </header>
+    </div>
 
-      <Dialog open={callbackOpen} onOpenChange={setCallbackOpen}>
+    <Dialog open={callbackOpen} onOpenChange={setCallbackOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Request a Call Back</DialogTitle>
@@ -347,6 +368,6 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           </form>
         </DialogContent>
       </Dialog>
-    </header>
+    </>
   )
 }

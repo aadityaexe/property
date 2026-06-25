@@ -16,6 +16,12 @@ import { getDashboardPath } from "@/components/dashboard-shell"
 const roles: { value: UserRole; label: string; description: string }[] = [
   { value: "user", label: "User", description: "Buy & sell properties" },
   { value: "agent", label: "Agent", description: "Professional real estate agent" },
+  { value: "LEAD_EXECUTIVE", label: "Lead Executive", description: "Case management" },
+  { value: "TEAM_LEADER", label: "Team Leader", description: "Team management" },
+  { value: "VERIFICATION_EXECUTIVE", label: "Verification Exec", description: "Property verification" },
+  { value: "QUALITY_CHECK", label: "Quality Check", description: "Quality assurance" },
+  { value: "AREA_MANAGER", label: "Area Manager", description: "Area management" },
+  { value: "STATE_HEAD", label: "State Head", description: "State operations" },
 ]
 
 const signupSchema = z.object({
@@ -24,7 +30,7 @@ const signupSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
   phone: z.string().min(10, { message: "Phone number is required." }),
   password: z.string().min(8, { message: "Password must be at least 8 characters." }),
-  role: z.enum(["user", "agent", "admin", "surveyor", "team", "government", "govt-partner"]),
+  role: z.enum(["user", "agent", "admin", "surveyor", "team", "government", "govt-partner", "LEAD_EXECUTIVE", "TEAM_LEADER", "VERIFICATION_EXECUTIVE", "QUALITY_CHECK", "AREA_MANAGER", "STATE_HEAD"]),
 })
 
 export default function SignupPage() {
