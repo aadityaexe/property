@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, data: notifications });
   } catch (error: any) {
     console.error('Error fetching notifications:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -41,6 +41,6 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: notification });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
