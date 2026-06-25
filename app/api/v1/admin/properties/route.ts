@@ -13,9 +13,20 @@ export async function GET(req: NextRequest) {
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '20')));
   const status = searchParams.get('status') || '';
   const search = searchParams.get('search') || '';
+  const type = searchParams.get('type') || '';
+  const location = searchParams.get('location') || '';
 
   const where: Record<string, unknown> = {};
-  if (status) where.status = status;
+  if (status && status !== 'all') {
+    if (status.includes(',')) {
+      where.status = { in: status.split(',') };
+    } else {
+      where.status = status;
+    }
+  }
+  if (type && type !== 'all') where.listingType = type;
+  if (location && location !== 'all') where.location = { contains: location, mode: 'insensitive' };
+  
   if (search) {
     where.OR = [
       { title: { contains: search, mode: 'insensitive' } },

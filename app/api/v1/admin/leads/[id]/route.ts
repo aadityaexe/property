@@ -117,6 +117,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true, message: 'Lead deleted' });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }

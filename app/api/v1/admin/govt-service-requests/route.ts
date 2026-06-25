@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { notifyGovtServiceStatusChange } from '@/lib/notifications';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: requests });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -51,14 +52,24 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const { id, status, notes } = body;
     
+    // Check if status actually changed
+    const oldRequest = await db.govtServiceRequest.findUnique({ where: { id } });
+    if (!oldRequest) {
+      return NextResponse.json({ success: false, message: 'Not found' }, { status: 404 });
+    }
+
     const request = await db.govtServiceRequest.update({
       where: { id },
       data: { status, notes }
     });
 
+    if (oldRequest.status !== status) {
+      await notifyGovtServiceStatusChange(request.userId, request.serviceType, status);
+    }
+
     return NextResponse.json({ success: true, data: request });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -73,6 +84,6 @@ export async function DELETE(req: NextRequest) {
     await db.govtServiceRequest.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }

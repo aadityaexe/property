@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, data: surveys });
   } catch (error: any) {
     console.error('Error fetching surveys:', error);
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: survey });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -103,7 +103,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: survey });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }
 
@@ -118,6 +118,6 @@ export async function DELETE(req: NextRequest) {
     await db.surveyTask.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });
   }
 }

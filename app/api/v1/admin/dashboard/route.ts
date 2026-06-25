@@ -3,13 +3,17 @@ import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireRole(req, ['admin']);
+  const auth = await requireRole(req, ['admin', 'team']);
   if (!isAuthenticated(auth)) return auth;
 
   const [
     totalUsers,
     activeListings,
     pendingProperties,
+    soldProperties,
+    suspendedProperties,
+    totalPropertiesCount,
+    totalValueResult,
     totalDocuments,
     pendingDocuments,
     commissions,
@@ -24,6 +28,10 @@ export async function GET(req: NextRequest) {
     db.user.count(),
     db.property.count({ where: { status: 'approved' } }),
     db.property.count({ where: { status: 'pending' } }),
+    db.property.count({ where: { status: 'sold' } }),
+    db.property.count({ where: { status: 'suspended' } }),
+    db.property.count(),
+    db.property.aggregate({ _sum: { price: true } }),
     db.document.count(),
     db.document.count({ where: { status: 'pending' } }),
     db.commissionRecord.findMany({ select: { amount: true, status: true } }),
@@ -108,6 +116,10 @@ export async function GET(req: NextRequest) {
       totalUsers,
       activeListings,
       pendingProperties,
+      soldProperties,
+      suspendedProperties,
+      totalPropertiesCount,
+      totalValue: totalValueResult._sum.price || 0,
       totalDocuments,
       pendingDocuments,
       pendingCommissions,
