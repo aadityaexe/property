@@ -1,0 +1,20 @@
+import { NextResponse } from 'next/server';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { CaseTransferService } from '@/lib/services/case-transfer.service';
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const authResult = await requireAuth(req as any);
+    if (!isAuthenticated(authResult)) return authResult;
+
+    const resolvedParams = await params;
+    const { id } = resolvedParams;
+
+    const timeline = await CaseTransferService.getTimeline(id);
+
+    return NextResponse.json({ success: true, data: timeline });
+  } catch (error: any) {
+    console.error('Timeline fetch error:', error);
+    return NextResponse.json({ error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
