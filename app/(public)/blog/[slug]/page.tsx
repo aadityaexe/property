@@ -5,7 +5,7 @@ import { Calendar, User, ArrowLeft } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { db } from "@/lib/db"
-import DOMPurify from 'isomorphic-dompurify'
+import sanitizeHtml from 'sanitize-html'
 
 export const revalidate = 60;
 
@@ -63,7 +63,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           // Render rich text HTML content from the admin editor safely
           <div 
             className="space-y-4 text-base sm:text-lg leading-relaxed text-foreground/90 break-words"
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.content) }} 
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }} 
           />
 
         ) : (
