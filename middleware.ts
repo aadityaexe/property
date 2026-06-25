@@ -1,10 +1,40 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+// Extremely basic in-memory store for edge rate limiting (fallback for single instance)
+// In a true serverless multi-region deployment, use Upstash Redis here.
+const edgeRateLimitMap = new Map<string, { count: number, lastReset: number }>();
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Only protect dashboard routes
+  // --- GLOBAL API RATE LIMITING ---
+  if (pathname.startsWith('/api')) {
+    // 100 requests per 15 minutes globally for APIs (except specific auth routes handled individually)
+    if (!pathname.startsWith('/api/v1/auth/')) {
+      const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
+      const now = Date.now();
+      const limit = 100;
+      const windowMs = 15 * 60 * 1000; // 15 minutes
+
+      let record = edgeRateLimitMap.get(ip);
+      if (!record || (now - record.lastReset > windowMs)) {
+        record = { count: 1, lastReset: now };
+      } else {
+        record.count += 1;
+      }
+      edgeRateLimitMap.set(ip, record);
+
+      if (record.count > limit) {
+        return NextResponse.json(
+          { success: false, message: 'Global API rate limit exceeded.' },
+          { status: 429, headers: { 'Retry-After': Math.ceil((windowMs - (now - record.lastReset))/1000).toString() } }
+        );
+      }
+    }
+  }
+
+  // Only protect dashboard routes below
   if (!pathname.startsWith('/dashboard')) {
     return NextResponse.next();
   }
@@ -106,8 +136,8 @@ export function middleware(request: NextRequest) {
   }
 }
 
-// Configure middleware to only run on dashboard routes
+// Configure middleware to run on dashboard and API routes
 export const config = {
-  matcher: ['/dashboard/:path*'],
+  matcher: ['/dashboard/:path*', '/api/:path*'],
 };
 
