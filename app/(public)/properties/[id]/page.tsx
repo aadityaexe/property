@@ -11,6 +11,7 @@ import { formatINR } from "@/lib/utils"
 import db from "@/lib/db"
 import { PropertyInteraction } from "@/components/property-interaction"
 import { ImageCarousel } from "@/components/image-carousel"
+import { TrustScoreGauge } from "@/components/property/trust-score-gauge"
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -85,6 +86,8 @@ export default async function PropertyDetailPage({
       type: dbProp.listingType,
       bedrooms: dbProp.beds,
       bathrooms: dbProp.baths,
+      trustScore: dbProp.trustScore || 0,
+      riskLevel: dbProp.riskLevel || 'HIGH',
       seller:
         dbProp.owner
           ? `${dbProp.owner.firstName || ""} ${dbProp.owner.lastName || ""}`.trim() || "Bharat Bhoomi"
@@ -218,6 +221,13 @@ export default async function PropertyDetailPage({
               </div>
             </CardContent>
           </Card>
+
+          {/* Trust Score */}
+          {property.trustScore > 0 && (
+            <div className="rounded-xl border border-border overflow-hidden">
+              <TrustScoreGauge score={property.trustScore} />
+            </div>
+          )}
 
           {/* Book Tour / Inquire / Save */}
           <Card className="rounded-xl border border-border shadow-sm overflow-hidden">
