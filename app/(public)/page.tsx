@@ -5,7 +5,7 @@ import { ShieldCheck, Landmark, Home, Search, MapPin, ArrowRight, Star, CheckCir
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { formatINR } from "@/lib/utils"
+import { formatINR, generatePropertySlug } from "@/lib/utils"
 import { AnimatedSection, StaggerChildren, CountUp } from "@/components/animated"
 import { HeroSearch } from "@/components/hero-search"
 import db from "@/lib/db"
@@ -355,7 +355,7 @@ export default async function HomePage() {
             staggerMs={150}
           >
             {properties.map((p) => (
-              <Link key={p.id} href={`/properties/${p.id}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
+              <Link key={p.id} href={`/properties/${generatePropertySlug(p)}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
                 <Card className="group h-full rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background overflow-hidden flex flex-col">
                   <div className="relative h-56 sm:h-64 overflow-hidden bg-primary/5">
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 opacity-80 group-hover:opacity-100 transition-opacity duration-500"></div>
