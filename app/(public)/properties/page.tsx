@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatINR } from "@/lib/utils"
+import { formatINR, generatePropertySlug } from "@/lib/utils"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 import { PropertyCardSkeleton } from "@/components/dashboard/skeletons"
 
@@ -187,7 +187,7 @@ export default function PropertiesPage() {
           staggerMs={80}
         >
           {filtered.map((p) => (
-            <Link key={p.id} href={`/properties/${p.id}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl">
+            <Link key={p.id} href={`/properties/${generatePropertySlug(p)}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl">
               <Card className="group h-full rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 overflow-hidden flex flex-col">
                 <div className="relative h-60 sm:h-64 overflow-hidden bg-secondary/50">
                   <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 ease-out group-hover:scale-110">
