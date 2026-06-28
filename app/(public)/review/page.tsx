@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { ThemeSpinner } from "@/components/ui/skeleton-loaders"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -83,7 +84,9 @@ export default function ReviewPage() {
         <Card>
           <CardContent className="pt-6">
             {isAuthenticated === null ? (
-              <div className="text-center py-8 text-muted-foreground">Loading...</div>
+              <div className="flex justify-center py-8">
+              <ThemeSpinner />
+            </div>
             ) : isAuthenticated === false ? (
               <div className="text-center py-12">
                 <p className="mb-6 text-muted-foreground">You must be logged in to leave a review.</p>
