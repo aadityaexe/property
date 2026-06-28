@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { formatINR } from "@/lib/utils"
+import { formatINR, generatePropertySlug } from "@/lib/utils"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 export default function RentPropertiesPage() {
@@ -112,7 +112,7 @@ export default function RentPropertiesPage() {
         staggerMs={80}
       >
         {filtered.map((p) => (
-          <Link key={p.id} href={`/properties/${p.id}`}>
+          <Link key={p.id} href={`/properties/${generatePropertySlug(p)}`}>
             <Card className="card-hover group h-full rounded-xl border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background p-3">
               <div className="relative h-48 sm:h-52 overflow-hidden bg-secondary rounded-xl">
                 <div className="flex relative h-full w-full items-center justify-center transition-transform duration-500 group-hover:scale-110">
