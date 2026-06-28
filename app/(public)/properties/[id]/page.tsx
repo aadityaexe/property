@@ -2,20 +2,22 @@ import "./property-detail.css"
 import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
-import { Home, MapPin, CheckCircle, Calendar, User, ArrowLeft, Bed, Bath, Maximize, MessageCircle } from "lucide-react"
+import { Home, MapPin, CheckCircle, Calendar, User, ArrowLeft, Bed, Bath, Maximize, MessageCircle, ShieldCheck, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { formatINR } from "@/lib/utils"
+import { formatINR, extractPropertyId, generatePropertySlug } from "@/lib/utils"
 import db from "@/lib/db"
 import { PropertyInteraction } from "@/components/property-interaction"
 import { ImageCarousel } from "@/components/image-carousel"
 import { TrustScoreGauge } from "@/components/property/trust-score-gauge"
+import { SavePropertyBookmark } from "@/components/property/save-bookmark"
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-async function fetchProperty(id: string) {
+async function fetchProperty(slugOrId: string) {
+  const id = extractPropertyId(slugOrId)
   const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(id)
   if (!isValidObjectId) return null
   try {
@@ -56,7 +58,7 @@ export async function generateMetadata({
     openGraph: {
       title: `${dbProp.title} | Bharat Bhoomi`,
       description,
-      url: `${siteUrl}/properties/${id}`,
+      url: `${siteUrl}/properties/${generatePropertySlug(dbProp)}`,
       images: dbProp.imageUrl ? [{ url: dbProp.imageUrl, alt: dbProp.title }] : [],
     },
   }
@@ -119,146 +121,221 @@ export default async function PropertyDetailPage({
     )
   }
 
-  // Build WhatsApp message
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210"
-  const whatsappText = encodeURIComponent(
-    `Hi! I'm interested in the property: ${property.title} in ${property.location}. Could you please share more details?`
-  )
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappText}`
+  const allImages = [...(property.image ? [property.image] : []), ...(property.imageUrls || [])];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8 lg:px-8">
-      <Link
-        href="/properties"
-        className="group mb-4 sm:mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> Back to listings
-      </Link>
+    <div className="min-h-screen bg-gray-50/50 pb-20">
+      {/* ── Top Bar ──────────────────────────────────────────────────────── */}
+      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <Link
+          href="/properties"
+          className="group inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+          Back to all properties
+        </Link>
+      </div>
 
-      <div className="grid gap-6 sm:gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          {/* Image Carousel */}
-          <div className="relative h-56 sm:h-64 overflow-hidden rounded-xl bg-secondary lg:h-96 shadow-sm border border-border">
-            <ImageCarousel
-              images={[...(property.image ? [property.image] : []), ...(property.imageUrls || [])]}
-              title={property.title}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* ── Cinematic Hero Gallery ────────────────────────────────────────── */}
+        <div className="mb-8 grid h-[400px] gap-4 sm:h-[500px] md:grid-cols-4 md:grid-rows-2">
+          {/* Main Large Image */}
+          <div className="relative col-span-1 row-span-1 overflow-hidden rounded-2xl md:col-span-3 md:row-span-2 group">
+            <Image
+              src={allImages[0] || "/placeholder-property.jpg"}
+              alt={property.title}
+              fill
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              priority
             />
-            {property.verified && (
-              <Badge className="absolute left-4 top-4 gap-1 bg-primary text-primary-foreground">
-                <CheckCircle className="h-3 w-3" /> Raj Verified
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
+            
+            {/* Badges Overlay */}
+            <div className="absolute left-6 top-6 flex flex-wrap gap-2">
+              <Badge className="bg-white/90 text-black backdrop-blur-sm hover:bg-white border-none shadow-sm text-sm px-3 py-1">
+                For {property.purpose}
               </Badge>
-            )}
+              {property.verified && (
+                <Badge className="bg-primary/90 text-white backdrop-blur-sm hover:bg-primary border-none shadow-sm gap-1 text-sm px-3 py-1">
+                  <ShieldCheck className="h-4 w-4" /> Raj Verified
+                </Badge>
+              )}
+            </div>
+
+            {/* Bookmark Wishlist Button */}
+            <div className="absolute right-6 top-6 z-10">
+              <SavePropertyBookmark propertyId={property.id} />
+            </div>
+            
+            <div className="absolute bottom-6 left-6 text-white text-shadow-sm">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl mb-2 drop-shadow-md">
+                {property.title}
+              </h1>
+              <div className="flex items-center gap-2 text-white/90 font-medium">
+                <MapPin className="h-5 w-5" />
+                <span className="text-lg">{property.location}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-4 sm:mt-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl sm:text-2xl font-bold text-foreground lg:text-3xl">{property.title}</h1>
-                <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4 shrink-0" /> {property.location}
-                </div>
+          {/* Side Images */}
+          <div className="relative hidden overflow-hidden rounded-2xl md:block group">
+            {allImages[1] ? (
+              <Image src={allImages[1]} alt="Interior 1" fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+            ) : (
+              <div className="h-full w-full bg-secondary/50 flex items-center justify-center">
+                <Home className="h-8 w-8 text-muted-foreground/50" />
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-2xl sm:text-3xl font-bold text-primary">{formatINR(property.price)}</p>
-                <Badge variant="secondary" className="capitalize">{property.type}</Badge>
-              </div>
-            </div>
-
-            <Separator className="my-6" />
-
-            {/* Property Details */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-              {property.bedrooms > 0 && (
-                <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/20 p-4 transition-colors hover:bg-secondary/40">
-                  <Bed className="h-6 w-6 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{property.bedrooms} Bedrooms</p>
+            )}
+          </div>
+          <div className="relative hidden overflow-hidden rounded-2xl md:block group">
+            {allImages[2] ? (
+              <>
+                <Image src={allImages[2]} alt="Interior 2" fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                {allImages.length > 3 && (
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px] transition-colors hover:bg-black/50 cursor-pointer">
+                    <span className="text-white font-semibold text-lg">+{allImages.length - 3} Photos</span>
                   </div>
-                </div>
-              )}
-              {property.bathrooms > 0 && (
-                <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/20 p-4 transition-colors hover:bg-secondary/40">
-                  <Bath className="h-6 w-6 text-primary" />
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{property.bathrooms} Bathrooms</p>
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-secondary/20 p-4 transition-colors hover:bg-secondary/40">
-                <Maximize className="h-6 w-6 text-primary" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{property.area}</p>
-                </div>
+                )}
+              </>
+            ) : (
+              <div className="h-full w-full bg-secondary/50 flex items-center justify-center">
+                <Home className="h-8 w-8 text-muted-foreground/50" />
               </div>
-            </div>
-
-            <Separator className="my-6" />
-
-            <h2 className="mb-3 text-lg font-semibold text-foreground">Description</h2>
-            <p className="leading-relaxed text-muted-foreground">{property.description}</p>
+            )}
           </div>
         </div>
 
-        {/* Sidebar */}
-        <div className="flex flex-col gap-4">
-          {/* Seller Info */}
-          <Card className="rounded-xl border border-border shadow-sm overflow-hidden">
-            <CardHeader>
-              <CardTitle className="text-base">Seller Information</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <User className="h-5 w-5 text-primary" />
-                </div>
+        {/* ── Two Column Layout ────────────────────────────────────────────── */}
+        <div className="grid gap-8 lg:grid-cols-3">
+          
+          {/* Main Content Area (Left) */}
+          <div className="lg:col-span-2 space-y-8">
+            
+            {/* Price & Core Specs Mobile (Hidden on Desktop) */}
+            <div className="lg:hidden p-6 bg-white rounded-2xl border border-gray-100 shadow-sm">
+              <div className="flex justify-between items-start mb-6">
                 <div>
-                  <p className="text-sm font-medium text-foreground">{property.seller}</p>
-                  <p className="text-xs text-muted-foreground">Property Owner</p>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">Asking Price</p>
+                  <p className="text-4xl font-bold text-primary tracking-tight">{formatINR(property.price)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Calendar className="h-3 w-3" /> Listed on {property.listedDate}
+              <div className="flex gap-4">
+                <Button className="flex-1 h-12 text-base rounded-xl shadow-md">Contact Agent</Button>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Trust Score */}
-          {property.trustScore > 0 && (
-            <div className="rounded-xl border border-border overflow-hidden">
-              <TrustScoreGauge score={property.trustScore} />
             </div>
-          )}
 
-          {/* Book Tour / Inquire / Save */}
-          <Card className="rounded-xl border border-border shadow-sm overflow-hidden">
-            <PropertyInteraction propertyId={property.id} sellerId={sellerId} />
-          </Card>
+            {/* Key Amenities Glass Grid */}
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-6">Property Overview</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {property.bedrooms > 0 && (
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] transition-all hover:shadow-md hover:border-primary/20">
+                    <div className="rounded-full bg-primary/10 p-3 text-primary">
+                      <Bed className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-medium text-gray-600">{property.bedrooms} Beds</p>
+                  </div>
+                )}
+                {property.bathrooms > 0 && (
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] transition-all hover:shadow-md hover:border-primary/20">
+                    <div className="rounded-full bg-primary/10 p-3 text-primary">
+                      <Bath className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-medium text-gray-600">{property.bathrooms} Baths</p>
+                  </div>
+                )}
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] transition-all hover:shadow-md hover:border-primary/20">
+                  <div className="rounded-full bg-primary/10 p-3 text-primary">
+                    <Maximize className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium text-gray-600">{property.area}</p>
+                </div>
+                <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.05)] transition-all hover:shadow-md hover:border-primary/20">
+                  <div className="rounded-full bg-primary/10 p-3 text-primary">
+                    <Home className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium text-gray-600 capitalize">{property.type}</p>
+                </div>
+              </div>
+            </section>
 
-          {/* WhatsApp CTA */}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#25D366] bg-[#25D366]/10 px-4 py-3 text-sm font-semibold text-[#128C7E] transition-all hover:bg-[#25D366] hover:text-white"
-          >
-            <MessageCircle className="h-4 w-4" />
-            Chat on WhatsApp
-          </a>
+            <Separator className="bg-gray-100" />
 
-          {/* Need Help */}
-          <Card className="rounded-xl border border-border shadow-sm overflow-hidden">
-            <CardContent className="p-6">
-              <h3 className="mb-2 text-sm font-semibold text-foreground">Need Help?</h3>
-              <p className="text-xs text-muted-foreground">
-                Our team can help you with property verification, legal documentation, and more.
-              </p>
-              <Link href="/contact">
-                <Button variant="outline" size="sm" className="mt-3 w-full">
-                  Book Consultation
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
+            {/* Description */}
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-4">About this property</h2>
+              <div className="prose prose-gray max-w-none text-gray-600">
+                <p className="leading-loose whitespace-pre-wrap">{property.description}</p>
+              </div>
+            </section>
+            
+            <Separator className="bg-gray-100" />
+            
+            {/* Location Map Placeholder */}
+            <section className="pb-8">
+               <h2 className="text-2xl font-semibold tracking-tight text-gray-900 mb-4">Location</h2>
+               <div className="h-64 w-full rounded-2xl bg-gray-100 flex items-center justify-center border border-gray-200 shadow-inner overflow-hidden relative group cursor-pointer">
+                  <div className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-multiply" style={{backgroundImage: 'url("https://maps.googleapis.com/maps/api/staticmap?center=India&zoom=4&size=800x400")'}} />
+                  <div className="z-10 flex flex-col items-center gap-2 bg-white/90 p-4 rounded-xl shadow-sm backdrop-blur-sm">
+                    <MapPin className="h-8 w-8 text-primary" />
+                    <span className="font-semibold text-gray-900">{property.location}</span>
+                  </div>
+               </div>
+            </section>
+          </div>
+
+          {/* Sticky Sidebar Widget (Right) */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 space-y-6">
+              
+              {/* Main Interaction Card */}
+              <Card className="rounded-2xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+                <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-white p-6 border-b border-primary/10">
+                  <p className="text-sm font-semibold tracking-wide text-primary uppercase mb-1">Asking Price</p>
+                  <p className="text-4xl font-bold text-gray-900 tracking-tight">{formatINR(property.price)}</p>
+                  <p className="text-sm text-gray-500 mt-2">EMI starts at ~{formatINR(property.price * 0.007)}/month</p>
+                </div>
+                <CardContent className="p-6">
+                  
+                  {/* Seller Info Mini */}
+                  <div className="flex items-center gap-4 mb-6 p-4 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-tr from-primary to-primary/60 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                      {property.seller.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Listed by</p>
+                      <p className="font-semibold text-gray-900">{property.seller}</p>
+                    </div>
+                  </div>
+
+                  <PropertyInteraction 
+                    propertyId={property.id.toString()}
+                    sellerId={sellerId}
+                  />
+
+                </CardContent>
+              </Card>
+
+              {/* Trust Score Card */}
+              <Card className="rounded-2xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+                <CardContent className="p-6">
+                  <h3 className="font-semibold text-gray-900 flex items-center gap-2 mb-4">
+                    <ShieldCheck className="h-5 w-5 text-primary" /> 
+                    Verification Status
+                  </h3>
+                  <div className="mb-2">
+                    <TrustScoreGauge score={property.trustScore} />
+                  </div>
+                  <p className="text-xs text-center text-gray-500 mt-4 leading-relaxed">
+                    This score is calculated based on document verification, owner history, and legal checks.
+                  </p>
+                </CardContent>
+              </Card>
+
+            </div>
+          </div>
+          
         </div>
       </div>
     </div>
