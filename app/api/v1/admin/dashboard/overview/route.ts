@@ -3,34 +3,134 @@ import { prisma } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    // 1. Fetch Top Level Stats
-    const totalLeads = await prisma.inquiry.count();
-    const siteVisits = await prisma.tourBooking.count();
-    const dealsInProgress = await prisma.inquiry.count({
-      where: { leadStatus: { in: ['proposal', 'negotiation'] } }
-    });
-    // Let's assume closed deals are inquiries with leadStatus 'closedWon' OR actual Transactions. 
-    // We'll use Inquiry 'closedWon' for simplicity here.
-    const dealsClosed = await prisma.inquiry.count({
-      where: { leadStatus: 'closedWon' }
-    });
+    const { searchParams } = new URL(req.url);
+    const period = searchParams.get('period') || 'this-month';
+    const customStart = searchParams.get('start');
+    const customEnd = searchParams.get('end');
     
-    // Revenue - sum of CommissionRecords for this month
+    // Determine date range
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    let startDate: Date | undefined;
+    let prevStartDate: Date | undefined;
+    let prevEndDate: Date | undefined;
+    let trendLabel = 'vs previous';
     
-    const revenueThisMonthRaw = await prisma.commissionRecord.aggregate({
-      where: { createdAt: { gte: startOfMonth } },
+    if (customStart && customEnd) {
+      startDate = new Date(customStart);
+      const end = new Date(customEnd);
+      end.setHours(23, 59, 59, 999);
+      
+      const diff = end.getTime() - startDate.getTime();
+      prevStartDate = new Date(startDate.getTime() - diff);
+      prevEndDate = new Date(startDate);
+      trendLabel = 'vs previous period';
+    } else if (period === 'today') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      prevStartDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      prevEndDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      trendLabel = 'vs yesterday';
+    } else if (period === 'this-week') {
+      startDate = new Date(now);
+      startDate.setDate(now.getDate() - now.getDay()); // Start of week (Sunday)
+      startDate.setHours(0, 0, 0, 0);
+      prevStartDate = new Date(startDate);
+      prevStartDate.setDate(prevStartDate.getDate() - 7);
+      prevEndDate = new Date(startDate);
+      trendLabel = 'vs last week';
+    } else if (period === 'this-month') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      prevStartDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      prevEndDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      trendLabel = 'vs last month';
+    } // 'all' means undefined start date
+    
+    const dateFilter = startDate ? { createdAt: { gte: startDate } } : {};
+    const prevDateFilter = prevStartDate ? { createdAt: { gte: prevStartDate, lt: prevEndDate } } : { createdAt: { lt: new Date(0) } };
+
+    // 1. Fetch Top Level Stats with dateFilter
+    const totalLeads = await prisma.inquiry.count({ where: dateFilter });
+    const siteVisits = await prisma.tourBooking.count({ where: dateFilter });
+    const dealsInProgress = await prisma.inquiry.count({
+      where: { ...dateFilter, leadStatus: { in: ['proposal', 'negotiation'] } }
+    });
+    
+    const dealsClosed = await prisma.inquiry.count({
+      where: { ...dateFilter, leadStatus: 'closedWon' }
+    });
+    
+    const revenueRaw = await prisma.commissionRecord.aggregate({
+      where: dateFilter,
       _sum: { amount: true }
     });
-    const revenueThisMonth = revenueThisMonthRaw._sum.amount || 0;
+    const revenueThisPeriod = revenueRaw._sum.amount || 0;
+
+    // Previous period stats
+    const prevTotalLeads = await prisma.inquiry.count({ where: prevDateFilter });
+    const prevSiteVisits = await prisma.tourBooking.count({ where: prevDateFilter });
+    const prevDealsInProgress = await prisma.inquiry.count({
+      where: { ...prevDateFilter, leadStatus: { in: ['proposal', 'negotiation'] } }
+    });
+    const prevDealsClosed = await prisma.inquiry.count({
+      where: { ...prevDateFilter, leadStatus: 'closedWon' }
+    });
+    const prevRevenueRaw = await prisma.commissionRecord.aggregate({
+      where: prevDateFilter,
+      _sum: { amount: true }
+    });
+    const prevRevenue = prevRevenueRaw._sum.amount || 0;
+
+    const calcTrend = (current: number, previous: number) => {
+      if (previous === 0) return { value: current > 0 ? 100 : 0, isPositive: current >= 0, label: trendLabel };
+      const percent = ((current - previous) / previous) * 100;
+      return { value: Math.round(Math.abs(percent)), isPositive: percent >= 0, label: trendLabel };
+    };
+
+    const statsData = {
+      totalLeads: { value: totalLeads, trend: calcTrend(totalLeads, prevTotalLeads) },
+      siteVisits: { value: siteVisits, trend: calcTrend(siteVisits, prevSiteVisits) },
+      dealsInProgress: { value: dealsInProgress, trend: calcTrend(dealsInProgress, prevDealsInProgress) },
+      dealsClosed: { value: dealsClosed, trend: calcTrend(dealsClosed, prevDealsClosed) },
+      revenueThisMonth: { value: revenueThisPeriod, trend: calcTrend(revenueThisPeriod, prevRevenue) }
+    };
+
+    // Generate real Revenue Chart Data (last 30 days or based on period)
+    const recentCommissions = await prisma.commissionRecord.findMany({
+      where: dateFilter,
+      select: { amount: true, createdAt: true },
+      orderBy: { createdAt: 'asc' }
+    });
+    
+    // Group commissions by day (1, 5, 10, etc for Recharts or just every active day)
+    // For a cleaner chart, we'll group by DD format
+    const revenueMap = new Map<string, { revenue: number, deals: number }>();
+    recentCommissions.forEach(record => {
+      const day = record.createdAt.getDate().toString();
+      const existing = revenueMap.get(day) || { revenue: 0, deals: 0 };
+      revenueMap.set(day, {
+        revenue: existing.revenue + (record.amount || 0),
+        deals: existing.deals + 1
+      });
+    });
+    
+    // Build array and scale revenue to "Lakhs" (L) for the chart if it's large
+    const revenueData = Array.from(revenueMap.entries()).map(([date, data]) => ({
+      date,
+      revenue: data.revenue > 0 ? Number((data.revenue / 100000).toFixed(2)) : 0, // In Lakhs
+      deals: data.deals
+    }));
+    
+    // If empty, provide a flatline so the chart doesn't break
+    if (revenueData.length === 0) {
+      revenueData.push({ date: now.getDate().toString(), revenue: 0, deals: 0 });
+    }
 
     // 2. Lead Pipeline (Counts by status)
     const pipelineGroups = await prisma.inquiry.groupBy({
       by: ['leadStatus'],
-      _count: { _all: true }
+      _count: { _all: true },
+      where: dateFilter
     });
     const pipeline = {
       new: 0, contacted: 0, qualified: 0, proposal: 0, negotiation: 0, closedWon: 0, closedLost: 0
@@ -61,11 +161,10 @@ export async function GET() {
     const completedDocs = await prisma.document.count({ where: { status: 'verified' } });
 
     // 5. Agent Performance
-    // Find top 5 agents with most assigned leads
     const topAgentsRaw = await prisma.inquiry.groupBy({
       by: ['assignedAgentId'],
       _count: { _all: true },
-      where: { assignedAgentId: { not: null } },
+      where: { assignedAgentId: { not: null }, ...dateFilter },
       orderBy: { _count: { assignedAgentId: 'desc' } },
       take: 5
     });
@@ -78,10 +177,10 @@ export async function GET() {
       return {
         name: `${agentUser?.firstName || 'Unknown'} ${agentUser?.lastName || ''}`.trim(),
         leads: a._count._all,
-        visits: await prisma.tourBooking.count({ where: { property: { ownerId: a.assignedAgentId! } } }),
-        deals: await prisma.inquiry.count({ where: { assignedAgentId: a.assignedAgentId, leadStatus: 'closedWon' } }),
+        visits: await prisma.tourBooking.count({ where: { property: { ownerId: a.assignedAgentId! }, ...dateFilter } }),
+        deals: await prisma.inquiry.count({ where: { assignedAgentId: a.assignedAgentId, leadStatus: 'closedWon', ...dateFilter } }),
         rev: await prisma.commissionRecord.aggregate({
-          where: { agentId: a.assignedAgentId! },
+          where: { agentId: a.assignedAgentId!, ...dateFilter },
           _sum: { amount: true }
         }).then(res => res._sum.amount || 0)
       };
@@ -93,9 +192,9 @@ export async function GET() {
       orderBy: { createdAt: 'desc' }
     });
 
-    const todaysTasks = await prisma.surveyTask.findMany({
+    const todaysTasks = await prisma.adminTask.findMany({
       take: 5,
-      where: { status: 'assigned' },
+      where: { status: 'pending' },
       orderBy: { priority: 'desc' }
     });
 
@@ -115,7 +214,8 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
-        stats: { totalLeads, siteVisits, dealsInProgress, dealsClosed, revenueThisMonth },
+        stats: statsData,
+        revenueData,
         pipeline,
         recentLeads: recentLeads.map(l => ({
           name: `${l.user?.firstName || ''} ${l.user?.lastName || ''}`.trim() || 'Unknown',
