@@ -110,6 +110,44 @@ export async function GET(req: NextRequest) {
     growthData[i].listings = cumulativeListings;
   }
 
+  // Calculate Trends for Properties Tab (vs last 30 days)
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(now.getDate() - 30);
+  
+  const [
+    addedTotalThisMonth,
+    addedActiveThisMonth,
+    addedPendingThisMonth,
+    addedSoldThisMonth,
+    addedSuspendedThisMonth,
+    valueAddedThisMonthResult
+  ] = await Promise.all([
+    db.property.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+    db.property.count({ where: { status: 'approved', createdAt: { gte: thirtyDaysAgo } } }),
+    db.property.count({ where: { status: 'pending', createdAt: { gte: thirtyDaysAgo } } }),
+    db.property.count({ where: { status: 'sold', createdAt: { gte: thirtyDaysAgo } } }),
+    db.property.count({ where: { status: 'suspended', createdAt: { gte: thirtyDaysAgo } } }),
+    db.property.aggregate({ where: { createdAt: { gte: thirtyDaysAgo } }, _sum: { price: true } }),
+  ]);
+
+  const valueAddedThisMonth = valueAddedThisMonthResult._sum.price || 0;
+  const totalValueNum = totalValueResult._sum.price || 0;
+
+  const calculateTrend = (current: number, addedThisMonth: number) => {
+    const lastMonthTotal = current - addedThisMonth;
+    if (lastMonthTotal === 0) return addedThisMonth > 0 ? 100 : 0;
+    return Math.round((addedThisMonth / lastMonthTotal) * 100);
+  };
+
+  const trends = {
+    totalProperties: calculateTrend(totalPropertiesCount, addedTotalThisMonth),
+    activeListings: calculateTrend(activeListings, addedActiveThisMonth),
+    pendingProperties: calculateTrend(pendingProperties, addedPendingThisMonth),
+    soldProperties: calculateTrend(soldProperties, addedSoldThisMonth),
+    suspendedProperties: calculateTrend(suspendedProperties, addedSuspendedThisMonth),
+    totalValue: calculateTrend(totalValueNum, valueAddedThisMonth)
+  };
+
   return NextResponse.json({
     success: true,
     data: {
@@ -119,7 +157,7 @@ export async function GET(req: NextRequest) {
       soldProperties,
       suspendedProperties,
       totalPropertiesCount,
-      totalValue: totalValueResult._sum.price || 0,
+      totalValue: totalValueNum,
       totalDocuments,
       pendingDocuments,
       pendingCommissions,
@@ -131,6 +169,7 @@ export async function GET(req: NextRequest) {
       propertyTypeData,
       growthData,
       pendingPropertiesList,
+      trends, // Provide real trends for the frontend
     },
   });
 }
