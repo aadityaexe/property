@@ -23,7 +23,8 @@ import {
   AlertTriangle,
   Shield,
   FolderOpen,
-  TrendingUp
+  TrendingUp,
+  ShieldCheck
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -56,6 +57,7 @@ export function getNavGroups(role: string): NavGroup[] {
             { label: "Properties", href: "/dashboard/admin?tab=properties", icon: Building2 },
             { label: "Leads Pipeline", href: "/dashboard/admin?tab=leads", icon: Inbox },
             { label: "Lead Assignment", href: "/dashboard/admin?tab=assignments", icon: Users },
+            { label: "Task Management", href: "/dashboard/admin?tab=tasks", icon: ClipboardList },
             { label: "Tours", href: "/dashboard/admin?tab=tours", icon: Calendar },
             { label: "Surveys", href: "/dashboard/admin?tab=surveys", icon: ClipboardList },
             { label: "Govt Requests", href: "/dashboard/admin?tab=govt-requests", icon: FileCheck },
@@ -167,12 +169,14 @@ export function getNavGroups(role: string): NavGroup[] {
         {
           label: "Overview",
           items: [
-            { label: "Dashboard", href: "/dashboard/admin", icon: Home },
+            { label: "Dashboard", href: "/dashboard/team", icon: Home },
           ],
         },
         {
           label: "Operations",
           items: [
+            { label: "Pending Properties", href: "/dashboard/team?tab=properties", icon: ShieldCheck },
+            { label: "Active Listings", href: "/dashboard/team?tab=listings", icon: Building2 },
             { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },
@@ -363,7 +367,8 @@ export function getNavGroups(role: string): NavGroup[] {
         {
           label: "Services",
           items: [
-            { label: "Govt Services", href: "/dashboard/user?tab=govt-requests", icon: FileCheck },
+            { label: "Govt Services", href: "/dashboard/user/govt-services", icon: FileCheck },
+            { label: "My Requests", href: "/dashboard/user/govt-requests", icon: ClipboardList },
           ],
         },
         {

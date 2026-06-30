@@ -9,7 +9,7 @@ if (!JWT_SECRET) {
   console.warn('[WARNING] JWT_SECRET is not set. Using an insecure default — DO NOT use in production!');
 }
 const JWT_SECRET_RESOLVED = JWT_SECRET || 'super-secret-key-change-in-production';
-const JWT_EXPIRES_IN = '7d';
+const JWT_EXPIRES_IN = '1h';
 
 export interface TokenPayload {
   userId: string;
@@ -26,12 +26,12 @@ export const comparePassword = async (password: string, hash: string): Promise<b
 };
 
 export const generateToken = (payload: TokenPayload): string => {
-  return jwt.sign(payload, JWT_SECRET_RESOLVED, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, JWT_SECRET_RESOLVED, { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS512' });
 };
 
 export const verifyToken = (token: string): TokenPayload | null => {
   try {
-    return jwt.verify(token, JWT_SECRET_RESOLVED) as TokenPayload;
+    return jwt.verify(token, JWT_SECRET_RESOLVED, { algorithms: ['HS512'] }) as TokenPayload;
   } catch (error) {
     return null;
   }

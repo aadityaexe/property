@@ -97,6 +97,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push("/auth/login")
   }, [router])
 
+  // Listen for auth:logout events dispatched by axios interceptor on 401
+  useEffect(() => {
+    const handleForceLogout = () => {
+      setUser(null)
+      router.push("/auth/login")
+    }
+    window.addEventListener('auth:logout', handleForceLogout)
+    return () => window.removeEventListener('auth:logout', handleForceLogout)
+  }, [router])
+
   return (
     <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, loginAsRole, logout }}>
       {children}
