@@ -17,6 +17,9 @@ const ALLOWED_MIME_TYPES = [
 
 const VALID_FOLDERS = ['properties', 'avatars', 'documents', 'verification', 'images', 'settings'];
 
+// Allow up to 60 seconds for uploads to prevent Vercel Serverless timeouts
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   try {
     const auth = await requireRole(req, ['admin', 'user', 'agent', 'seller', 'buyer', 'surveyor', 'government', 'renter']);
@@ -74,6 +77,10 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error('File upload error:', error);
-    return NextResponse.json({ success: false, message: 'Internal server error during file upload' }, { status: 500 });
+    return NextResponse.json({ 
+      success: false, 
+      message: 'Internal server error during file upload',
+      error: error?.message || String(error)
+    }, { status: 500 });
   }
 }
