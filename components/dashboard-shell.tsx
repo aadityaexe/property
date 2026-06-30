@@ -5,7 +5,7 @@ import React from "react"
 import Link from "next/link"
 import Image from "next/image"
 import logo from "@/images/logo.jpeg"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams, useRouter } from "next/navigation"
 import { Suspense } from "react"
 import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee, TrendingUp, CreditCard, Wallet, FileCheck, Award, Phone } from "lucide-react"
 import { useAuth, type UserRole } from "@/lib/auth-context"
@@ -128,7 +128,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
             </Button>
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-3 sm:p-4 lg:p-6 bg-background/95">
+        <div className="flex-1 overflow-auto p-3 sm:p-4 lg:p-6 bg-gradient-to-br from-gray-50 to-gray-100/50">
           {children}
         </div>
       </SidebarInset>
@@ -163,11 +163,26 @@ export function getDashboardPath(role: UserRole): string {
 // ── Shared nav item renderer ──────────────────────────────────────────────────
 
 function NavItemLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
+  const currentPathname = usePathname()
+  const router = useRouter()
+
+  // Detect if this is a same-page tab link (same pathname, different query params)
+  const [itemPath, itemQuery] = item.href.split('?')
+  const isSamePageTabLink = itemPath === currentPathname && !!itemQuery
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (isSamePageTabLink) {
+      e.preventDefault()
+      router.replace(item.href, { scroll: false })
+    }
+  }
+
   return (
     <SidebarMenuItem key={item.label}>
       <SidebarMenuButton asChild isActive={isActive}>
         <Link
           href={item.href}
+          onClick={handleClick}
           className={`group/item relative flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${
             isActive
               ? "bg-white/10 text-white font-semibold"

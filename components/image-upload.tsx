@@ -43,7 +43,7 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
       const json = await res.json()
 
       if (json.success) {
-        onChange(json.data.url)
+        onChange(json.url)
       } else {
         setError(json.message || "Upload failed")
       }

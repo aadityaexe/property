@@ -34,32 +34,7 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
     }
   }, [isAuthenticated, propertyId])
 
-  const handleSave = async () => {
-    if (!isAuthenticated) {
-      router.push(`/auth/login?redirect=/properties/${propertyId}`)
-      return
-    }
-    
-    setSaving(true)
-    try {
-      const token = localStorage.getItem("token")
-      const res = await fetch("/api/v1/user/saved-properties", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ propertyId })
-      })
-      if (res.ok) {
-        setSaved(true)
-        fetch("/api/v1/user-activity", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ propertyId, action: "save" })
-        }).catch(console.error)
-      }
-    } finally {
-      setSaving(false)
-    }
-  }
+
 
   const handleInquireClick = () => {
     if (!isAuthenticated) {
@@ -145,14 +120,7 @@ export function PropertyInteraction({ propertyId, sellerId }: { propertyId: stri
         >
           Contact Seller
         </Button>
-        <Button 
-          variant={saved ? "default" : "secondary"} 
-          className={`w-full transition-transform hover:scale-[1.02] active:scale-[0.98] ${saved ? "bg-red-500 hover:bg-red-600 text-white" : ""}`}
-          onClick={handleSave}
-          disabled={saving || saved}
-        >
-          {saving ? "Saving..." : saved ? "Saved!" : "Save Property"}
-        </Button>
+
       </div>
 
       <Dialog open={showInquire} onOpenChange={setShowInquire}>

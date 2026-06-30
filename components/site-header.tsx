@@ -188,7 +188,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           <div className="hidden sm:block w-px h-6 bg-border/60 mx-1"></div>
 
           {isAuthenticated ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2">
               <NotificationsDropdown user={user} />
               <Link href={`/dashboard/${user?.role}`}>
                 <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Dashboard</Button>
@@ -196,7 +196,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
               <Button variant="ghost" size="sm" onClick={logout} className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-3 text-muted-foreground hover:text-destructive">Logout</Button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2">
               <Link href="/auth/login">
                 <Button variant="ghost" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Login</Button>
               </Link>

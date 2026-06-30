@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FileCheck, Plus, Clock, FileText, ArrowRight, CheckCircle2, AlertCircle, FileSearch, HelpCircle, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { ImageUpload } from '@/components/image-upload';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 // A modern timeline stepper
 function StatusTimeline({ status }: { status: string }) {
@@ -19,12 +20,10 @@ function StatusTimeline({ status }: { status: string }) {
     { key: 'completed', label: 'Completed' }
   ];
 
-  // Map rejected to a different visual or just show it instead of completed
   const isRejected = status === 'rejected';
-  
   let currentIndex = steps.findIndex(s => s.key === status);
-  if (currentIndex === -1) currentIndex = 0; // Default to first step if unknown
-  if (isRejected) currentIndex = 2; // Show at the end for rejected
+  if (currentIndex === -1) currentIndex = 0;
+  if (isRejected) currentIndex = 2;
 
   return (
     <div className="relative mt-4">
@@ -64,15 +63,24 @@ function StatusTimeline({ status }: { status: string }) {
           );
         })}
       </div>
-      <div className="h-8" /> {/* Spacer for absolute labels */}
+      <div className="h-8" />
     </div>
   );
 }
 
-export function UserGovtRequestsTab() {
+const getIconForService = (name: string) => {
+  const lName = name.toLowerCase();
+  if (lName.includes('property') || lName.includes('registry')) return <FileCheck className="h-6 w-6" />;
+  if (lName.includes('tax')) return <FileText className="h-6 w-6" />;
+  if (lName.includes('survey') || lName.includes('check')) return <FileSearch className="h-6 w-6" />;
+  return <HelpCircle className="h-6 w-6" />;
+};
+
+
+// ─── COMPONENT: SERVICES CATALOGUE ──────────────────────────────────────────────
+export function UserGovtServicesCatalogue() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [requests, setRequests] = useState<any[]>([]);
   const [availableServices, setAvailableServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -82,28 +90,19 @@ export function UserGovtRequestsTab() {
   const [form, setForm] = useState({
     serviceType: '',
     notes: '',
-    documentUrl: '', // New field for document attachment
+    documentUrl: '',
   });
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const [reqsRes, srvsRes] = await Promise.all([
-        fetch('/api/v1/user/govt-requests', { headers: { 'Authorization': `Bearer ${token}` } }),
-        fetch('/api/v1/govt-services?catalogue=true')
-      ]);
-      
-      if (reqsRes.ok) {
-        const json = await reqsRes.json();
-        setRequests(json.data || []);
-      }
-      if (srvsRes.ok) {
-        const json = await srvsRes.json();
+      const res = await fetch('/api/v1/govt-services?catalogue=true');
+      if (res.ok) {
+        const json = await res.json();
         setAvailableServices(json.data || []);
       }
     } catch (err) {
-      toast.error('Failed to load data');
+      toast.error('Failed to load services');
     } finally {
       setLoading(false);
     }
@@ -118,8 +117,7 @@ export function UserGovtRequestsTab() {
     if (serviceFromQuery) {
       setForm(prev => ({ ...prev, serviceType: serviceFromQuery }));
       setIsModalOpen(true);
-      // Clean up the URL so it doesn't reopen on refresh
-      router.replace('/dashboard/user?tab=govt-requests', { scroll: false });
+      router.replace('/dashboard/user/govt-services', { scroll: false });
     }
   }, [searchParams, router]);
 
@@ -138,8 +136,6 @@ export function UserGovtRequestsTab() {
     setSubmitting(true);
     try {
       const token = localStorage.getItem('token');
-      
-      // Construct metadata if a document was uploaded
       const metadata = form.documentUrl ? { documentUrl: form.documentUrl } : null;
       
       const res = await fetch('/api/v1/user/govt-requests', {
@@ -160,7 +156,8 @@ export function UserGovtRequestsTab() {
         toast.success('Service request submitted successfully!');
         setIsModalOpen(false);
         setForm({ serviceType: '', notes: '', documentUrl: '' });
-        loadData();
+        // Redirect to their requests page
+        router.push('/dashboard/user/govt-requests');
       } else {
         toast.error(json.message || 'Failed to submit request');
       }
@@ -171,24 +168,13 @@ export function UserGovtRequestsTab() {
     }
   };
 
-  // Pre-defined rich content for standard services to display beautiful cards
-  const getIconForService = (name: string) => {
-    const lName = name.toLowerCase();
-    if (lName.includes('property') || lName.includes('registry')) return <FileCheck className="h-6 w-6" />;
-    if (lName.includes('tax')) return <FileText className="h-6 w-6" />;
-    if (lName.includes('survey') || lName.includes('check')) return <FileSearch className="h-6 w-6" />;
-    return <HelpCircle className="h-6 w-6" />;
-  };
-
   return (
     <div className="space-y-8 animate-fade-in pb-10">
-      
-      {/* ── Header ─────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-primary/5 p-6 rounded-2xl border border-primary/10">
         <div>
-          <h2 className="text-xl font-bold text-foreground">Government Services</h2>
+          <h2 className="text-xl font-bold text-foreground">Government Services Catalogue</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-            Streamline your official property tasks. Request document verification, mutation certificates, tax payments, and official property registrations right from your dashboard.
+            Streamline your official property tasks. Request document verification, mutation certificates, tax payments, and official property registrations.
           </p>
         </div>
         <Button className="gap-2 shrink-0 shadow-md" onClick={() => openServiceModal('General Inquiry')}>
@@ -196,7 +182,6 @@ export function UserGovtRequestsTab() {
         </Button>
       </div>
 
-      {/* ── Service Catalog ────────────────────────────────── */}
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Available Services</h3>
         {loading && availableServices.length === 0 ? (
@@ -246,87 +231,6 @@ export function UserGovtRequestsTab() {
         )}
       </div>
 
-      {/* ── Active & Past Requests ──────────────────────────── */}
-      <div>
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Your Requests</h3>
-        
-        {loading && requests.length === 0 ? (
-           <div className="space-y-4">
-             {[1, 2].map(i => <div key={i} className="h-40 bg-secondary/50 animate-pulse rounded-xl" />)}
-           </div>
-        ) : requests.length === 0 ? (
-          <div className="bg-secondary/20 rounded-xl p-10 flex flex-col items-center justify-center text-center border border-dashed border-secondary">
-            <div className="w-16 h-16 bg-background rounded-full flex items-center justify-center shadow-sm mb-4">
-              <FileCheck className="h-8 w-8 text-muted-foreground/50" />
-            </div>
-            <h4 className="font-semibold text-foreground mb-1">No requests found</h4>
-            <p className="text-sm text-muted-foreground max-w-sm mb-6">
-              You haven't applied for any government services yet. Browse the catalog above to get started.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {requests.map((req) => (
-              <Card key={req.id} className="border-0 shadow-sm ring-1 ring-border/50 overflow-hidden">
-                <CardHeader className="bg-secondary/10 border-b pb-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-base font-bold">{req.serviceType}</CardTitle>
-                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5" />
-                        Submitted on {new Date(req.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
-                        {req.id && <span className="text-muted-foreground/50">· ID: #{req.id.slice(-6).toUpperCase()}</span>}
-                      </p>
-                    </div>
-                    {req.assignedTo && (
-                      <div className="bg-background border rounded-lg px-3 py-1.5 flex flex-col sm:items-end">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Assigned Official</span>
-                        <span className="text-xs font-medium">{req.assignedTo.firstName} {req.assignedTo.lastName}</span>
-                      </div>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-6 pb-8">
-                  <div className="max-w-3xl mx-auto px-4">
-                    <StatusTimeline status={req.status || 'pending'} />
-                  </div>
-                  
-                  {req.notes && (
-                    <div className="mt-8 bg-secondary/20 p-4 rounded-xl border border-secondary">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Your Notes</p>
-                      <p className="text-sm text-foreground/90 whitespace-pre-wrap">{req.notes}</p>
-                    </div>
-                  )}
-
-                  {req.metadata && (() => {
-                    try {
-                      const meta = JSON.parse(req.metadata);
-                      if (meta.documentUrl) {
-                        return (
-                          <div className="mt-4 flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium">Attached Document</p>
-                              <a href={meta.documentUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
-                                View File
-                              </a>
-                            </div>
-                          </div>
-                        );
-                      }
-                    } catch(e) {}
-                    return null;
-                  })()}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── New Request Modal ─────────────────────────────── */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -349,7 +253,7 @@ export function UserGovtRequestsTab() {
                   value={form.documentUrl} 
                   onChange={(url) => setForm({ ...form, documentUrl: url })} 
                   folder="documents"
-                  label="" // label handled above
+                  label="" 
                 />
               </div>
               <p className="text-[11px] text-muted-foreground">Upload a clear photo of your document (e.g. Aadhar, Property Deed, Receipt).</p>
@@ -374,6 +278,224 @@ export function UserGovtRequestsTab() {
           </form>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// ─── COMPONENT: USER REQUESTS LIST ──────────────────────────────────────────────
+export function UserGovtRequestsList() {
+  const [requests, setRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedReq, setSelectedReq] = useState<any>(null);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/v1/user/govt-requests', { headers: { 'Authorization': `Bearer ${token}` } });
+      if (res.ok) {
+        const json = await res.json();
+        setRequests(json.data || []);
+      }
+    } catch (err) {
+      toast.error('Failed to load requests');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  return (
+    <div className="space-y-8 animate-fade-in pb-10">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-primary/5 p-6 rounded-2xl border border-primary/10">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Your Government Requests</h2>
+          <p className="text-sm text-muted-foreground mt-1 max-w-xl">
+            Track the progress of your submitted government service requests and verifications.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        {loading && requests.length === 0 ? (
+           <div className="space-y-4">
+             {[1, 2].map(i => <div key={i} className="h-40 bg-secondary/50 animate-pulse rounded-xl" />)}
+           </div>
+        ) : requests.length === 0 ? (
+          <div className="bg-secondary/20 rounded-xl p-10 flex flex-col items-center justify-center text-center border border-dashed border-secondary">
+            <div className="w-16 h-16 bg-background rounded-full flex items-center justify-center shadow-sm mb-4">
+              <FileCheck className="h-8 w-8 text-muted-foreground/50" />
+            </div>
+            <h4 className="font-semibold text-foreground mb-1">No requests found</h4>
+            <p className="text-sm text-muted-foreground max-w-sm mb-6">
+              You haven't applied for any government services yet.
+            </p>
+          </div>
+        ) : (
+          <div className="relative flex h-[calc(100vh-250px)] w-full overflow-hidden bg-[#f8fcf9] animate-fade-in rounded-2xl border border-gray-100 shadow-sm">
+            
+            {/* ─── MAIN TABLE SECTION ─── */}
+            <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ease-in-out ${selectedReq ? 'md:mr-[400px]' : ''}`}>
+              <div className="flex-1 overflow-auto bg-white/50">
+                {/* Mobile Cards View */}
+                <div className="md:hidden flex flex-col divide-y divide-gray-100">
+                  {requests.map((req) => (
+                    <div 
+                      key={req.id} 
+                      className={`p-4 flex flex-col gap-3 cursor-pointer transition-colors hover:bg-gray-50 ${selectedReq?.id === req.id ? 'bg-primary/5' : ''}`}
+                      onClick={() => setSelectedReq(req)}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-gray-900">{req.serviceType}</p>
+                          <p className="text-xs text-muted-foreground font-mono mt-0.5">#{req.id.slice(-6).toUpperCase()}</p>
+                        </div>
+                        <ArrowRight className="h-5 w-5 text-gray-300 shrink-0 self-center" />
+                      </div>
+                      
+                      <div className="flex items-center justify-between mt-1">
+                        <div className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 bg-gray-50 px-2 py-1 rounded-md border border-gray-100">
+                          <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                          {new Date(req.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
+                        </div>
+                        <Badge variant="outline" className={`capitalize ${req.status === 'completed' ? 'text-emerald-600 border-emerald-200 bg-emerald-50' : req.status === 'rejected' ? 'text-red-600 border-red-200 bg-red-50' : 'text-blue-600 border-blue-200 bg-blue-50'}`}>
+                          {req.status?.replace(/_/g, ' ') || 'Pending'}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block w-full">
+                  <Table>
+                  <TableHeader className="bg-gray-50/80 sticky top-0 z-10 backdrop-blur-sm border-b border-gray-100">
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3 px-6">Service Request</TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3">Submitted On</TableHead>
+                      <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3">Status</TableHead>
+                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wider text-gray-500 py-3 px-6"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {requests.map((req) => (
+                      <TableRow 
+                        key={req.id} 
+                        className={`cursor-pointer transition-colors border-b border-gray-50 hover:bg-gray-50/80 ${selectedReq?.id === req.id ? 'bg-primary/5 hover:bg-primary/5' : ''}`}
+                        onClick={() => setSelectedReq(req)}
+                      >
+                        <TableCell className="px-6 py-4">
+                          <div className="font-bold text-sm text-gray-900">{req.serviceType}</div>
+                          <div className="text-xs text-muted-foreground font-mono mt-0.5">#{req.id.slice(-6).toUpperCase()}</div>
+                        </TableCell>
+                        <TableCell className="py-4">
+                          <div className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                            {new Date(req.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-4">
+                          <Badge variant="outline" className={`capitalize ${req.status === 'completed' ? 'text-emerald-600 border-emerald-200 bg-emerald-50' : req.status === 'rejected' ? 'text-red-600 border-red-200 bg-red-50' : 'text-blue-600 border-blue-200 bg-blue-50'}`}>
+                            {req.status?.replace(/_/g, ' ') || 'Pending'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right py-4 px-6">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
+                            <ArrowRight className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                </div>
+              </div>
+            </div>
+
+            {/* ─── SLIDE-OVER DETAIL PANEL ─── */}
+            <div 
+              className={`absolute inset-y-0 right-0 w-full sm:w-[400px] bg-white border-l border-gray-100 shadow-2xl transform transition-transform duration-300 ease-in-out z-20 flex flex-col ${selectedReq ? 'translate-x-0' : 'translate-x-full'}`}
+            >
+              {selectedReq && (
+                <>
+                  <div className="flex-none flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/50">
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedReq(null)}>
+                        X
+                      </Button>
+                      <h3 className="font-bold text-gray-900 text-sm">Request Details</h3>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-0">
+                    <div className="p-6 space-y-6">
+                      
+                      <div>
+                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Service</h4>
+                        <div className="bg-white p-3 border border-gray-100 rounded-xl shadow-sm">
+                          <p className="font-bold text-sm text-gray-900">{selectedReq.serviceType}</p>
+                          <p className="text-xs text-gray-500 mt-1 font-mono">ID: #{selectedReq.id.slice(-6).toUpperCase()}</p>
+                        </div>
+                      </div>
+
+                      {selectedReq.assignedTo && (
+                        <div>
+                          <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Assigned Official</h4>
+                          <div className="bg-secondary/20 p-3 border border-gray-100 rounded-xl">
+                            <p className="font-bold text-sm text-gray-900 flex items-center gap-1.5">{selectedReq.assignedTo.firstName} {selectedReq.assignedTo.lastName}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="pt-2">
+                        <StatusTimeline status={selectedReq.status || 'pending'} />
+                      </div>
+
+                      {selectedReq.notes && (
+                        <div>
+                          <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Notes</h4>
+                          <div className="bg-white p-3 border border-gray-100 rounded-xl shadow-sm">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap">{selectedReq.notes}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedReq.metadata && (() => {
+                        try {
+                          const meta = JSON.parse(selectedReq.metadata);
+                          if (meta.documentUrl) {
+                            return (
+                              <div>
+                                <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Attached Document</h4>
+                                <a href={meta.documentUrl} target="_blank" rel="noopener noreferrer" className="block">
+                                  <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-xl border border-primary/20 hover:border-primary/50 transition-colors">
+                                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                      <FileText className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-bold text-primary">View File</p>
+                                      <p className="text-[10px] text-primary/70">Click to open</p>
+                                    </div>
+                                  </div>
+                                </a>
+                              </div>
+                            );
+                          }
+                        } catch(e) {}
+                        return null;
+                      })()}
+
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
