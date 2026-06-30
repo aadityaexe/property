@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { serviceType, propertyId, notes, metadata, propertyAddress } = body;
+  const { serviceType, propertyId, notes, metadata, propertyAddress } = body || {};
 
   if (!serviceType) {
     return NextResponse.json({ success: false, message: 'serviceType is required' }, { status: 400 });

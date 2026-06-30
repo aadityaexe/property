@@ -166,174 +166,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Service Cards */}
-      <section className="py-16 sm:py-24 lg:py-32 bg-secondary/30 relative overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 relative z-10">
-          <AnimatedSection className="mb-12 sm:mb-16 text-center">
-            <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">Our Services</h2>
-            <p className="mt-4 text-lg text-muted-foreground font-medium">Everything you need for secure property transactions</p>
-          </AnimatedSection>
-
-          <StaggerChildren
-            className="grid gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3"
-            variant="fade-up"
-            staggerMs={150}
-          >
-            {displayServices.map((s, idx) => {
-              const Icon = [ShieldCheck, Landmark, Home][idx % 3]
-              const colorTheme = {
-                bg: "bg-primary/10",
-                text: "text-primary",
-                border: "group-hover:border-primary/50",
-                shadow: "group-hover:shadow-primary/20",
-                gradient: "from-primary/10"
-              };
-              const href = (s as any).href || `/services/${(s as any).slug || s.id}`
-              
-              return (
-                <Link key={s.id} href={href} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
-                  <Card className={`group h-full rounded-xl bg-background border border-border/80 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 flex flex-col ${colorTheme.border}`}>
-                    <div className={`absolute inset-0 bg-gradient-to-br ${colorTheme.gradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}></div>
-                    <CardHeader className="relative z-10 p-6 pb-2">
-                      <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${colorTheme.bg}`}>
-                        <Icon className={`h-6 w-6 ${colorTheme.text}`} />
-                      </div>
-                      <CardTitle className="text-xl font-bold">{s.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="relative z-10 p-6 pt-2 flex flex-col flex-1">
-                      <p className="text-sm leading-relaxed text-muted-foreground font-medium mb-6">{s.description}</p>
-                      <div className="mt-auto flex items-center">
-                        <div className={`flex items-center justify-center w-8 h-8 rounded-full bg-background border border-border group-hover:w-[100px] group-hover:gap-2 transition-all duration-500 overflow-hidden ${colorTheme.text} group-hover:bg-primary/5 group-hover:border-primary/20 group-hover:shadow-sm`}>
-                          <span className="whitespace-nowrap opacity-0 w-0 overflow-hidden group-hover:opacity-100 group-hover:w-auto transition-all duration-300 font-bold text-xs">Explore</span>
-                          <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              )
-            })}
-          </StaggerChildren>
-        </div>
-      </section>
-
-      {/* Trust Section */}
-      <section className="bg-slate-50 py-16 sm:py-24 lg:py-32 relative border-y border-border/40">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-24 items-center">
-            <AnimatedSection variant="fade-right">
-              <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight mb-6">Why Trust<br/><span className="text-primary">Bharat Bhoomi?</span></h2>
-              <p className="text-lg text-muted-foreground leading-relaxed font-medium mb-8">
-                We combine physical on-ground verification with rigorous legal checks to bring you 100% authentic properties. Zero fraud, zero hidden costs, complete transparency.
-              </p>
-              <div className="flex gap-6">
-                <div className="flex flex-col">
-                  <span className="text-3xl font-black text-foreground">100%</span>
-                  <span className="text-sm font-bold text-muted-foreground">Legal Accuracy</span>
-                </div>
-                <div className="w-px bg-border"></div>
-                <div className="flex flex-col">
-                  <span className="text-3xl font-black text-foreground">0</span>
-                  <span className="text-sm font-bold text-muted-foreground">Hidden Fees</span>
-                </div>
-              </div>
-            </AnimatedSection>
-
-            <StaggerChildren className="grid gap-6" variant="fade-left" staggerMs={200}>
-              <div className="group flex gap-5 rounded-xl border border-border bg-background p-6 sm:p-8 shadow-sm hover:shadow-md transition-all duration-300">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
-                  <ShieldCheck className="h-7 w-7" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">Raj Verified Standard</h3>
-                  <p className="text-base leading-relaxed text-muted-foreground font-medium">
-                    Every property undergoes our proprietary verification process before getting the Raj Verified badge.
-                  </p>
-                </div>
-              </div>
-              <div className="group flex gap-5 rounded-xl border border-border bg-background p-6 sm:p-8 shadow-sm hover:shadow-md transition-all duration-300">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors duration-300">
-                  <FileCheck className="h-7 w-7" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">On-Ground + Legal Check</h3>
-                  <p className="text-base leading-relaxed text-muted-foreground font-medium">
-                    Our team physically visits every site and matches physical dimensions with official government land records.
-                  </p>
-                </div>
-              </div>
-            </StaggerChildren>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="py-16 sm:py-24 lg:py-32 bg-secondary/20">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
-          <AnimatedSection className="mb-16 sm:mb-24 text-center">
-            <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">How It Works</h2>
-            <p className="mt-4 text-lg text-muted-foreground font-medium">A simple, transparent process for your peace of mind</p>
-          </AnimatedSection>
-
-          <div className="relative">
-            {/* Connector Line */}
-            <div className="absolute top-10 left-[10%] right-[10%] h-1 bg-gradient-to-r from-primary/10 via-primary/50 to-primary/10 hidden lg:block rounded-full"></div>
-
-            <StaggerChildren
-              className="grid gap-12 lg:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 relative z-10"
-              variant="fade-up"
-              staggerMs={150}
-            >
-              {displayHowItWorks.map((item, i) => (
-                <div key={item.stepNumber} className="group text-center relative">
-                  <div className="relative mx-auto mb-6 w-16 h-16 sm:w-20 sm:h-20">
-                    <div className="relative flex h-full w-full items-center justify-center rounded-xl bg-white border border-border shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md group-hover:border-primary/50">
-                      <span className="text-xl sm:text-2xl font-extrabold text-primary">{item.stepNumber}</span>
-                    </div>
-                  </div>
-                  <h3 className="text-lg font-bold text-foreground mb-2">{item.title}</h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground font-medium px-4">{item.description}</p>
-                </div>
-              ))}
-            </StaggerChildren>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Counter */}
-      <section className="relative py-20 sm:py-24 bg-[#002a1b] overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
-        
-        <div className="relative z-10 mx-auto max-w-7xl px-4 lg:px-8">
-          <div className="grid gap-x-8 gap-y-12 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 items-start justify-items-center">
-            {[
-              { end: adminStats.properties, suffix: "+", label: "Properties Listed", icon: Home },
-              { end: adminStats.owners, suffix: "+", label: "Verified Owners", icon: Users },
-              { end: adminStats.documents, suffix: "+", label: "Documents Checked", icon: FileCheck },
-              { end: adminStats.rating, suffix: "/5", label: "Customer Rating", icon: Star },
-              { end: adminStats.support, suffix: "/7", label: "Expert Support", icon: Phone },
-            ].map((stat, i) => (
-              <AnimatedSection key={stat.label} variant="scale-up" delay={i * 100} className="flex flex-col items-center text-center group">
-                <div className="mb-5 p-4 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 group-hover:bg-white/10 transition-all duration-300 group-hover:-translate-y-1">
-                  <stat.icon className="h-8 w-8 text-white" />
-                </div>
-                <div>
-                  <CountUp
-                    end={stat.end}
-                    suffix={stat.suffix}
-                    className="text-4xl sm:text-5xl font-extrabold text-white leading-none tracking-tight"
-                    decimals={stat.end % 1 !== 0 ? 1 : 0}
-                  />
-                  <p className="mt-3 text-xs sm:text-sm text-white/80 font-bold uppercase tracking-widest">{stat.label}</p>
-                </div>
-              </AnimatedSection>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Featured Properties */}
-      <section className="py-16 sm:py-24 lg:py-32 bg-background">
+      <section className="py-16 sm:py-20 lg:py-28 bg-secondary/20 border-t border-border/50">
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <AnimatedSection variant="fade-right">
             <div className="mb-10 sm:mb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -402,8 +236,176 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* How It Works */}
+      <section className="py-16 sm:py-24 lg:py-28 bg-slate-50 border-t border-border/40">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <AnimatedSection className="mb-12 sm:mb-16 text-center">
+            <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">How It Works</h2>
+            <p className="mt-4 text-lg text-muted-foreground font-medium">A simple, transparent process for your peace of mind</p>
+          </AnimatedSection>
+
+          <div className="relative">
+            {/* Connector Line */}
+            <div className="absolute top-10 left-[10%] right-[10%] h-1 bg-gradient-to-r from-primary/10 via-primary/50 to-primary/10 hidden lg:block rounded-full"></div>
+
+            <StaggerChildren
+              className="grid gap-12 lg:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 relative z-10"
+              variant="fade-up"
+              staggerMs={150}
+            >
+              {displayHowItWorks.map((item, i) => (
+                <div key={item.stepNumber} className="group text-center relative">
+                  <div className="relative mx-auto mb-6 w-16 h-16 sm:w-20 sm:h-20">
+                    <div className="relative flex h-full w-full items-center justify-center rounded-xl bg-white border border-border shadow-sm transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-md group-hover:border-primary/50">
+                      <span className="text-xl sm:text-2xl font-extrabold text-primary">{item.stepNumber}</span>
+                    </div>
+                  </div>
+                  <h3 className="text-lg font-bold text-foreground mb-2">{item.title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground font-medium px-4">{item.description}</p>
+                </div>
+              ))}
+            </StaggerChildren>
+          </div>
+        </div>
+      </section>
+
+      {/* Trust Section */}
+      <section className="bg-background py-16 sm:py-24 lg:py-28 relative">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-24 items-center">
+            <AnimatedSection variant="fade-right">
+              <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight mb-6">Why Trust<br/><span className="text-primary">Bharat Bhoomi?</span></h2>
+              <p className="text-lg text-muted-foreground leading-relaxed font-medium mb-8">
+                We combine physical on-ground verification with rigorous legal checks to bring you 100% authentic properties. Zero fraud, zero hidden costs, complete transparency.
+              </p>
+              <div className="flex gap-6">
+                <div className="flex flex-col">
+                  <span className="text-3xl font-black text-foreground">100%</span>
+                  <span className="text-sm font-bold text-muted-foreground">Legal Accuracy</span>
+                </div>
+                <div className="w-px bg-border"></div>
+                <div className="flex flex-col">
+                  <span className="text-3xl font-black text-foreground">0</span>
+                  <span className="text-sm font-bold text-muted-foreground">Hidden Fees</span>
+                </div>
+              </div>
+            </AnimatedSection>
+
+            <StaggerChildren className="grid gap-6" variant="fade-left" staggerMs={200}>
+              <div className="group flex gap-5 rounded-xl border border-border bg-background p-6 sm:p-8 shadow-sm hover:shadow-md transition-all duration-300">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+                  <ShieldCheck className="h-7 w-7" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-foreground mb-2">Raj Verified Standard</h3>
+                  <p className="text-base leading-relaxed text-muted-foreground font-medium">
+                    Every property undergoes our proprietary verification process before getting the Raj Verified badge.
+                  </p>
+                </div>
+              </div>
+              <div className="group flex gap-5 rounded-xl border border-border bg-background p-6 sm:p-8 shadow-sm hover:shadow-md transition-all duration-300">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent group-hover:bg-accent group-hover:text-white transition-colors duration-300">
+                  <FileCheck className="h-7 w-7" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-foreground mb-2">On-Ground + Legal Check</h3>
+                  <p className="text-base leading-relaxed text-muted-foreground font-medium">
+                    Our team physically visits every site and matches physical dimensions with official government land records.
+                  </p>
+                </div>
+              </div>
+            </StaggerChildren>
+          </div>
+        </div>
+      </section>
+
+
+
+      {/* Stats Counter */}
+      <section className="relative py-20 sm:py-24 bg-[#002a1b] overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
+        
+        <div className="relative z-10 mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="grid gap-x-8 gap-y-12 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 items-start justify-items-center">
+            {[
+              { end: adminStats.properties, suffix: "+", label: "Properties Listed", icon: Home },
+              { end: adminStats.owners, suffix: "+", label: "Verified Owners", icon: Users },
+              { end: adminStats.documents, suffix: "+", label: "Documents Checked", icon: FileCheck },
+              { end: adminStats.rating, suffix: "/5", label: "Customer Rating", icon: Star },
+              { end: adminStats.support, suffix: "/7", label: "Expert Support", icon: Phone },
+            ].map((stat, i) => (
+              <AnimatedSection key={stat.label} variant="scale-up" delay={i * 100} className="flex flex-col items-center text-center group">
+                <div className="mb-5 p-4 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 group-hover:bg-white/10 transition-all duration-300 group-hover:-translate-y-1">
+                  <stat.icon className="h-8 w-8 text-white" />
+                </div>
+                <div>
+                  <CountUp
+                    end={stat.end}
+                    suffix={stat.suffix}
+                    className="text-4xl sm:text-5xl font-extrabold text-white leading-none tracking-tight"
+                    decimals={stat.end % 1 !== 0 ? 1 : 0}
+                  />
+                  <p className="mt-3 text-xs sm:text-sm text-white/80 font-bold uppercase tracking-widest">{stat.label}</p>
+                </div>
+              </AnimatedSection>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Service Cards */}
+      <section className="py-16 sm:py-20 lg:py-28 bg-background relative overflow-hidden">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8 relative z-10">
+          <AnimatedSection className="mb-12 sm:mb-16 text-center">
+            <h2 className="text-balance text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">Our Services</h2>
+            <p className="mt-4 text-lg text-muted-foreground font-medium">Everything you need for secure property transactions</p>
+          </AnimatedSection>
+
+          <StaggerChildren
+            className="grid gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3"
+            variant="fade-up"
+            staggerMs={150}
+          >
+            {displayServices.map((s, idx) => {
+              const Icon = [ShieldCheck, Landmark, Home][idx % 3]
+              const colorTheme = {
+                bg: "bg-primary/10",
+                text: "text-primary",
+                border: "group-hover:border-primary/50",
+                shadow: "group-hover:shadow-primary/20",
+                gradient: "from-primary/10"
+              };
+              const href = (s as any).href || `/services/${(s as any).slug || s.id}`
+              
+              return (
+                <Link key={s.id} href={href} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
+                  <Card className={`group h-full rounded-xl bg-background border border-border/80 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 flex flex-col ${colorTheme.border}`}>
+                    <div className={`absolute inset-0 bg-gradient-to-br ${colorTheme.gradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}></div>
+                    <CardHeader className="relative z-10 p-6 pb-2">
+                      <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${colorTheme.bg}`}>
+                        <Icon className={`h-6 w-6 ${colorTheme.text}`} />
+                      </div>
+                      <CardTitle className="text-xl font-bold">{s.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="relative z-10 p-6 pt-2 flex flex-col flex-1">
+                      <p className="text-sm leading-relaxed text-muted-foreground font-medium mb-6">{s.description}</p>
+                      <div className="mt-auto flex items-center">
+                        <div className={`flex items-center justify-center w-8 h-8 rounded-full bg-background border border-border group-hover:w-[100px] group-hover:gap-2 transition-all duration-500 overflow-hidden ${colorTheme.text} group-hover:bg-primary/5 group-hover:border-primary/20 group-hover:shadow-sm`}>
+                          <span className="whitespace-nowrap opacity-0 w-0 overflow-hidden group-hover:opacity-100 group-hover:w-auto transition-all duration-300 font-bold text-xs">Explore</span>
+                          <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              )
+            })}
+          </StaggerChildren>
+        </div>
+      </section>
+
       {/* Testimonials */}
-      <section className="bg-secondary/20 py-16 sm:py-24 lg:py-32 relative overflow-hidden border-t border-border/50">
+      <section className="bg-secondary/20 py-16 sm:py-20 lg:py-28 relative overflow-hidden border-t border-border/50">
         <div className="absolute right-0 top-0 w-1/3 h-full bg-gradient-to-l from-background to-transparent z-10 pointer-events-none hidden lg:block"></div>
         <div className="absolute left-0 top-0 w-1/3 h-full bg-gradient-to-r from-background to-transparent z-10 pointer-events-none hidden lg:block"></div>
         

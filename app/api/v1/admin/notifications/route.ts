@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { userId, title, message } = body;
+    const { userId, title, message } = body || {};
 
     if (!title || !message) {
       return NextResponse.json({ success: false, message: 'Title and message are required' }, { status: 400 });

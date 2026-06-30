@@ -67,7 +67,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { userId, permissions } = body;
+  const { userId, permissions } = body || {};
 
   if (!userId || !Array.isArray(permissions)) {
     return NextResponse.json(
@@ -100,7 +100,7 @@ export async function DELETE(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { userId } = body;
+  const { userId } = body || {};
 
   if (!userId) {
     return NextResponse.json({ success: false, message: 'userId is required' }, { status: 400 });

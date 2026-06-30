@@ -5,46 +5,19 @@ import { ThemeSpinner } from "@/components/ui/skeleton-loaders"
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { DashboardShell } from '@/components/dashboard-shell';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ImageUpload } from '@/components/image-upload';
 import { toast } from 'sonner';
-import {
-  Users,
-  Building,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  FileText,
-  Search,
-  Shield,
-  Ban,
-  Trash2,
-  Edit,
-  RefreshCw,
-  UserCheck,
-  XCircle,
-  MoreHorizontal,
-  Plus,
-  MessageSquare,
-  ArrowRight,
-  TrendingUp,
-  Zap,
-  User,
-  Eye,
-  Phone,
-} from 'lucide-react';
+import { Building, Users, Search, FileText } from 'lucide-react';
 
+/* ─── Extracted Components ─── */
 import { ServicesTab } from '@/components/admin/ServicesTab';
 import { GovtServicesTab } from '@/components/admin/GovtServicesTab';
 import { BlogTab } from '@/components/admin/BlogTab';
@@ -61,158 +34,46 @@ import { ContactsTab } from '@/components/admin/ContactsTab';
 import { PerformanceTab } from '@/components/admin/PerformanceTab';
 import { AdminGovtRequestsTab } from '@/components/admin/AdminGovtRequestsTab';
 import { SettingsTab } from '@/components/admin/SettingsTab';
-import { AnimatedSection, StaggerChildren } from '@/components/animated';
 import { PropertiesTab } from '@/components/admin/PropertiesTab';
 import { OverviewTab } from '@/components/admin/OverviewTab';
 import { UsersTab } from '@/components/admin/UsersTab';
 import { ToursTab } from '@/components/admin/ToursTab';
 import { NotificationsTab } from '@/components/admin/NotificationsTab';
 import { TasksTab } from '@/components/admin/TasksTab';
+import { PropertyFormFields } from '@/components/admin/PropertyFormFields';
 
-/* ─── Types ─── */
+/* ─── Extracted Helpers, Types, Constants ─── */
+import { apiFetch, roleCls, statusCls, userName } from '@/lib/admin-helpers';
+import type { DashboardStats, AdminUser, AdminProperty } from '@/types/admin';
+import { ROLES, STATUSES, EMPTY_PROP_FORM, PAGE_SIZE } from '@/lib/constants/admin';
 
-interface DashboardStats {
-  totalUsers: number;
-  activeListings: number;
-  pendingProperties: number;
-  totalDocuments: number;
-  pendingDocuments: number;
-  pendingCommissions: number;
-  userRoleData?: any[];
-  propertyTypeData?: any[];
-  growthData?: any[];
-  pendingPropertiesList?: any[];
-}
-
-interface AdminUser {
-  id: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  phone: string | null;
-  role: string;
-  status: string;
-  createdAt: string;
-  profile?: { avatarUrl: string | null };
-}
-
-interface AdminProperty {
-  id: string;
-  title: string;
-  description: string | null;
-  location: string;
-  price: number;
-  status: string;
-  listingType: string;
-  purpose: string;
-  beds: number;
-  baths: number;
-  area: number;
-  imageUrl: string | null;
-  createdAt: string;
-  isVerified?: boolean;
-  owner: {
-    id: string;
-    firstName: string | null;
-    lastName: string | null;
-    email: string;
-  };
-  surveyTasks?: { id: string; status: string; surveyorId: string }[];
-  documents?: { id: string; url: string; type: string }[];
-}
-
-/* ─── Constants ─── */
-
-const ROLES = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
-const STATUSES = ['active', 'suspended', 'banned'];
-const PROP_STATUSES = ['pending', 'surveyor_assigned', 'admin_review', 'approved', 'rejected', 'sold', 'draft'];
-const LISTING_TYPES = ['villa', 'apartment', 'land', 'commercial', 'duplex'];
-const PURPOSE_TYPES = ['sale', 'rent', 'lease'];
-const PAGE_SIZE = 15;
-
-const EMPTY_PROP_FORM = {
-  title: '', location: '', price: '', listingType: 'apartment', purpose: 'sale',
-  area: '', beds: '', baths: '', description: '', imageUrl: '', ownerId: '',
+/* ─── Section Titles ─── */
+const sectionTitles: Record<string, { label: string }> = {
+  'users': { label: 'User Management' },
+  'properties': { label: 'Properties' },
+  'leads': { label: 'Leads' },
+  'assignments': { label: 'Lead Assignments' },
+  'permissions': { label: 'Team Permissions' },
+  'audit-logs': { label: 'System Audit Logs' },
+  'tours': { label: 'Tours' },
+  'surveys': { label: 'Surveys' },
+  'govt-requests': { label: 'Govt Requests' },
+  'documents': { label: 'Documents' },
+  'notifications': { label: 'Send Notification' },
+  'services': { label: 'Services' },
+  'govt-services': { label: 'Govt Services' },
+  'blog': { label: 'Blog' },
+  'testimonials': { label: 'Testimonials' },
+  'how-it-works': { label: 'How It Works' },
+  'contacts': { label: 'Callback Requests' },
+  'settings': { label: 'Settings' },
+  'performance': { label: 'Performance' },
+  'tasks': { label: 'Task Management' },
 };
 
-/* ─── Helpers ─── */
+const validTabs = ['overview', ...Object.keys(sectionTitles)];
 
-function getToken(): string {
-  if (typeof window === 'undefined') return '';
-  return localStorage.getItem('token') || '';
-}
-
-async function apiFetch(url: string, options: RequestInit = {}) {
-  const token = getToken();
-  return fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers as Record<string, string> | undefined),
-    },
-  });
-}
-
-function formatINR(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  return `₹${n.toLocaleString('en-IN')}`;
-}
-
-function roleCls(role: string): string {
-  const m: Record<string, string> = {
-    seller: 'bg-blue-100 text-blue-700',
-    buyer: 'bg-green-100 text-green-700',
-    agent: 'bg-purple-100 text-purple-700',
-    surveyor: 'bg-orange-100 text-orange-700',
-    admin: 'bg-red-100 text-red-700',
-    government: 'bg-yellow-100 text-yellow-700',
-    renter: 'bg-teal-100 text-teal-700',
-  };
-  return m[role] ?? 'bg-gray-100 text-gray-700';
-}
-
-function statusCls(status: string): string {
-  const m: Record<string, string> = {
-    active: 'bg-green-100 text-green-700',
-    approved: 'bg-green-100 text-green-700',
-    pending: 'bg-yellow-100 text-yellow-700',
-    pending_verification: 'bg-yellow-100 text-yellow-700',
-    surveyor_assigned: 'bg-blue-100 text-blue-700',
-    admin_review: 'bg-fuchsia-100 text-fuchsia-700',
-    suspended: 'bg-red-100 text-red-700',
-    banned: 'bg-red-200 text-red-800',
-    rejected: 'bg-red-100 text-red-700',
-    flagged: 'bg-orange-100 text-orange-700',
-    sold: 'bg-blue-100 text-blue-700',
-    draft: 'bg-gray-100 text-gray-600',
-  };
-  return m[status] ?? 'bg-gray-100 text-gray-700';
-}
-
-function userName(u: Pick<AdminUser, 'firstName' | 'lastName' | 'email'>): string {
-  const full = `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim();
-  return full || u.email;
-}
-
-function SkeletonRows({ cols, rows = 8 }: { cols: number; rows?: number }) {
-  return (
-    <>
-      {Array.from({ length: rows }).map((_, i) => (
-        <TableRow key={i}>
-          {Array.from({ length: cols }).map((__, j) => (
-            <TableCell key={j}>
-              <div className="h-4 rounded bg-muted animate-pulse" />
-            </TableCell>
-          ))}
-        </TableRow>
-      ))}
-    </>
-  );
-}
-
-/* ─── Component ─── */
+/* ─── Main Component ─── */
 
 function AdminDashboardContent() {
   const router = useRouter();
@@ -223,16 +84,11 @@ function AdminDashboardContent() {
   const [activeTab, setActiveTab] = useState('overview');
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
-    if (tabParam) {
-      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works', 'contacts', 'settings', 'performance', 'tasks'];
-      if (validTabs.includes(tabParam)) {
-        setActiveTab(tabParam);
-      }
+    if (tabParam && validTabs.includes(tabParam)) {
+      setActiveTab(tabParam);
     } else {
       setActiveTab('overview');
     }
@@ -247,38 +103,11 @@ function AdminDashboardContent() {
     }
   }, [actionParam, pathname, router, searchParams]);
 
-  /* ─── View mode ─── */
-  const isOverview = !tabParam
-
-  const sectionTitles: Record<string, { label: string }> = {
-    'users': { label: 'User Management' },
-    'properties': { label: 'Properties' },
-    'leads': { label: 'Leads' },
-    'assignments': { label: 'Lead Assignments' },
-    'permissions': { label: 'Team Permissions' },
-    'audit-logs': { label: 'System Audit Logs' },
-    'tours': { label: 'Tours' },
-    'surveys': { label: 'Surveys' },
-    'govt-requests': { label: 'Govt Requests' },
-    'documents': { label: 'Documents' },
-    'notifications': { label: 'Send Notification' },
-    'services': { label: 'Services' },
-    'govt-services': { label: 'Govt Services' },
-    'blog': { label: 'Blog' },
-    'testimonials': { label: 'Testimonials' },
-    'how-it-works': { label: 'How It Works' },
-    'contacts': { label: 'Callback Requests' },
-    'settings': { label: 'Settings' },
-    'performance': { label: 'Performance' },
-    'tasks': { label: 'Task Management' },
-  }
-  const currentSection = sectionTitles[activeTab]
-
-  /* Stats */
+  /* ─── Stats ─── */
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
 
-  /* Users */
+  /* ─── Users State ─── */
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -287,7 +116,7 @@ function AdminDashboardContent() {
   const [userStatus, setUserStatus] = useState('all');
   const [userPage, setUserPage] = useState(1);
 
-  /* Properties */
+  /* ─── Properties State ─── */
   const [properties, setProperties] = useState<AdminProperty[]>([]);
   const [propsTotal, setPropsTotal] = useState(0);
   const [propsLoading, setPropsLoading] = useState(false);
@@ -295,38 +124,35 @@ function AdminDashboardContent() {
   const [propStatus, setPropStatus] = useState('all');
   const [propPage, setPropPage] = useState(1);
 
-
-
-
-  /* Add User Dialog */
+  /* ─── User Dialogs ─── */
   const [showAddUser, setShowAddUser] = useState(false);
   const [addUserForm, setAddUserForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', role: 'user', status: 'active' });
   const [addUserLoading, setAddUserLoading] = useState(false);
-
-  /* Edit User Dialog */
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [viewUserDetails, setViewUserDetails] = useState<AdminUser | null>(null);
   const [editRole, setEditRole] = useState('');
   const [editStatus, setEditStatus] = useState('');
   const [editLoading, setEditLoading] = useState(false);
-
-  /* Delete User Dialog */
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  /* Add Property Dialog */
+  /* ─── Property Dialogs ─── */
   const [showAddProp, setShowAddProp] = useState(false);
   const [addPropForm, setAddPropForm] = useState({ ...EMPTY_PROP_FORM });
   const [addPropLoading, setAddPropLoading] = useState(false);
-
-  /* Edit Property Dialog */
   const [editProp, setEditProp] = useState<AdminProperty | null>(null);
   const [editPropForm, setEditPropForm] = useState({ ...EMPTY_PROP_FORM });
   const [editPropLoading, setEditPropLoading] = useState(false);
-
-  /* Delete Property Dialog */
   const [deletePropId, setDeletePropId] = useState<string | null>(null);
   const [deletePropLoading, setDeletePropLoading] = useState(false);
+  const [rejectReasonDialog, setRejectReasonDialog] = useState<string | null>(null);
+  const [rejectReasonText, setRejectReasonText] = useState('');
+
+  /* ─── Surveyor Assignment ─── */
+  const [assignPropId, setAssignPropId] = useState<string | null>(null);
+  const [assigningLoading, setAssigningLoading] = useState(false);
+  const [surveyors, setSurveyors] = useState<{ id: string; firstName?: string; lastName?: string; email: string }[]>([]);
+  const [selectedSurveyor, setSelectedSurveyor] = useState('');
 
   /* ─── Data Loaders ─── */
 
@@ -378,8 +204,6 @@ function AdminDashboardContent() {
     }
   }, [propPage, propSearch, propStatus]);
 
-
-
   useEffect(() => {
     if (activeTab === 'overview') loadStats();
   }, [activeTab, loadStats]);
@@ -392,7 +216,7 @@ function AdminDashboardContent() {
     if (activeTab === 'properties' || activeTab === 'overview') loadProperties();
   }, [activeTab, loadProperties]);
 
-
+  /* ─── User Actions ─── */
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -412,7 +236,7 @@ function AdminDashboardContent() {
       } else {
         toast.error(json.message || 'Failed to create user');
       }
-    } catch (err) {
+    } catch {
       toast.error('Network error');
     } finally {
       setAddUserLoading(false);
@@ -430,8 +254,6 @@ function AdminDashboardContent() {
       toast.error('Failed to initiate chat');
     }
   };
-
-  /* ─── User Actions ─── */
 
   const quickUpdateUser = async (id: string, data: Partial<{ role: string; status: string }>) => {
     await apiFetch(`/api/v1/admin/users/${id}`, {
@@ -476,12 +298,10 @@ function AdminDashboardContent() {
   };
 
   /* ─── Property Actions ─── */
-  const [rejectReasonDialog, setRejectReasonDialog] = useState<string | null>(null);
-  const [rejectReasonText, setRejectReasonText] = useState('');
 
   const handlePropertyStatus = async (id: string, status: string, isVerified?: boolean, rejectionReason?: string) => {
     try {
-      const body: any = {};
+      const body: Record<string, unknown> = {};
       if (status) body.status = status;
       if (isVerified !== undefined) body.isVerified = isVerified;
       if (rejectionReason !== undefined) body.rejectionReason = rejectionReason;
@@ -496,7 +316,7 @@ function AdminDashboardContent() {
         loadStats();
       }
     } catch (e) {
-      console.error(e);
+      // Silently handled — toast could be added here
     }
   };
 
@@ -555,11 +375,6 @@ function AdminDashboardContent() {
     }
   };
 
-  const [assignPropId, setAssignPropId] = useState<string | null>(null);
-  const [assigningLoading, setAssigningLoading] = useState(false);
-  const [surveyors, setSurveyors] = useState<any[]>([]);
-  const [selectedSurveyor, setSelectedSurveyor] = useState('');
-
   const handleOpenAssign = async (propertyId: string) => {
     setAssignPropId(propertyId);
     setSelectedSurveyor('');
@@ -569,8 +384,8 @@ function AdminDashboardContent() {
         const json = await res.json();
         setSurveyors(json.data || []);
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      // Silently handled
     }
   };
 
@@ -594,13 +409,12 @@ function AdminDashboardContent() {
       } else {
         toast.error('Failed to assign surveyor');
       }
-    } catch (err) {
+    } catch {
       toast.error('Network error - could not assign surveyor');
     } finally {
       setAssigningLoading(false);
     }
   };
-
 
   const handleDeleteProperty = async () => {
     if (!deletePropId) return;
@@ -620,139 +434,6 @@ function AdminDashboardContent() {
     }
   };
 
-  /* ─── Stat Cards ─── */
-
-  const statCards = [
-    { label: 'Total Properties', value: stats?.activeListings ?? 0, icon: Building },
-    { label: 'Total Users', value: stats?.totalUsers ?? 0, icon: Users },
-    { label: 'Pending Verifications', value: stats?.pendingProperties ?? 0, icon: Search },
-    { label: 'Active Service Requests', value: (stats?.pendingDocuments ?? 0) + (stats?.pendingCommissions ?? 0), icon: FileText },
-  ];
-
-  /* ─── Property Form JSX (shared between Add/Edit) ─── */
-
-  function PropertyFormFields({
-    form,
-    setForm,
-    showOwner = false,
-  }: {
-    form: typeof EMPTY_PROP_FORM;
-    setForm: (f: typeof EMPTY_PROP_FORM) => void;
-    showOwner?: boolean;
-  }) {
-    return (
-      <div className="grid gap-4">
-        <div className="flex flex-col gap-2">
-          <Label>Property Title *</Label>
-          <Input
-            placeholder="e.g. 3BHK Villa in Ranchi"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            required
-          />
-        </div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-2">
-            <Label>Location *</Label>
-            <Input
-              placeholder="City, State"
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-              required
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Price (INR) *</Label>
-            <Input
-              type="number"
-              placeholder="0"
-              value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              required
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex flex-col gap-2">
-            <Label>Beds</Label>
-            <Input
-              type="number"
-              placeholder="0"
-              value={form.beds}
-              onChange={(e) => setForm({ ...form, beds: e.target.value })}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Baths</Label>
-            <Input
-              type="number"
-              placeholder="0"
-              value={form.baths}
-              onChange={(e) => setForm({ ...form, baths: e.target.value })}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Area (sq ft)</Label>
-            <Input
-              type="number"
-              placeholder="0"
-              value={form.area}
-              onChange={(e) => setForm({ ...form, area: e.target.value })}
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-2">
-            <Label>Listing Type *</Label>
-            <Select value={form.listingType} onValueChange={(v) => setForm({ ...form, listingType: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {LISTING_TYPES.map((t) => (
-                  <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label>Purpose *</Label>
-            <Select value={form.purpose} onValueChange={(v) => setForm({ ...form, purpose: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {PURPOSE_TYPES.map((t) => (
-                  <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {showOwner && (
-            <div className="flex flex-col gap-2">
-              <Label>Owner ID (optional)</Label>
-              <Input
-                placeholder="Leave blank for admin"
-                value={form.ownerId}
-                onChange={(e) => setForm({ ...form, ownerId: e.target.value })}
-              />
-            </div>
-          )}
-        </div>
-        <ImageUpload
-          value={form.imageUrl}
-          onChange={(url) => setForm({ ...form, imageUrl: url })}
-          folder="properties"
-        />
-        <div className="flex flex-col gap-2">
-          <Label>Description</Label>
-          <Textarea
-            placeholder="Describe the property..."
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            rows={3}
-          />
-        </div>
-      </div>
-    );
-  }
-
   /* ─── Render ─── */
 
   return (
@@ -761,111 +442,42 @@ function AdminDashboardContent() {
       description="Manage your entire platform from this unified dashboard."
     >
 
-
       <Tabs value={activeTab} onValueChange={(value) => {
         setActiveTab(value);
         router.replace(`/dashboard/admin?tab=${value}`, { scroll: false });
       }}>
 
-
-        {/* ═══════════ Overview Tab ═══════════ */}
+        {/* ═══════════ Tab Contents ═══════════ */}
         <TabsContent value="overview" className="space-y-4 sm:space-y-6 animate-fade-in">
           <OverviewTab />
         </TabsContent>
 
-        {/* ═══════════ Users Tab ═══════════ */}
         <TabsContent value="users" className="space-y-0 p-0 animate-fade-in">
           <UsersTab setShowAddUser={setShowAddUser} />
         </TabsContent>
 
-        {/* ═══════════ Properties Tab ═══════════ */}
         <TabsContent value="properties" className="space-y-0 p-0">
           <PropertiesTab />
         </TabsContent>
 
-        {/* ═══════════ Leads & Assignments ═══════════ */}
-        <TabsContent value="leads">
-          <LeadsTab />
-        </TabsContent>
-
-        <TabsContent value="govt-requests">
-          <AdminGovtRequestsTab />
-        </TabsContent>
-
-        <TabsContent value="assignments">
-          <AssignmentsTab />
-        </TabsContent>
-
-        {/* ═══════════ Audit Logs & Permissions ═══════════ */}
-        <TabsContent value="audit-logs">
-          <AuditLogsTab />
-        </TabsContent>
-
-        <TabsContent value="permissions">
-          <PermissionsTab />
-        </TabsContent>
-
-
-        {/* ═══════════ Tours Tab ═══════════ */}
-        <TabsContent value="tours" className="space-y-0 p-0 animate-fade-in">
-          <ToursTab />
-        </TabsContent>
-
-        {/* ═══════════ Performance Tab ═══════════ */}
-        <TabsContent value="performance" className="m-0 mt-4 outline-none focus:ring-0">
-          <PerformanceTab />
-        </TabsContent>
-
-        {/* ═══════════ Tasks Tab ═══════════ */}
-        <TabsContent value="tasks" className="m-0 mt-4 outline-none focus:ring-0">
-          <TasksTab />
-        </TabsContent>
-
-        {/* ═══════════ Contacts Tab ═══════════ */}
-        <TabsContent value="contacts">
-          <ContactsTab />
-        </TabsContent>
-
-        {/* ═══════════ Surveys Tab ═══════════ */}
-        <TabsContent value="surveys">
-          <SurveysTab />
-        </TabsContent>
-
-
-
-        {/* ═══════════ Documents Tab ═══════════ */}
-        <TabsContent value="documents">
-          <DocumentsTab />
-        </TabsContent>
-
-        {/* ═══════════ Send Notification Tab ═══════════ */}
-        <TabsContent value="notifications" className="space-y-0 p-0 animate-fade-in">
-          <NotificationsTab />
-        </TabsContent>
-
-        <TabsContent value="services">
-          <ServicesTab />
-        </TabsContent>
-
-        <TabsContent value="govt-services">
-          <GovtServicesTab />
-        </TabsContent>
-
-        <TabsContent value="blog">
-          <BlogTab />
-        </TabsContent>
-
-        <TabsContent value="testimonials">
-          <TestimonialsTab />
-        </TabsContent>
-
-        <TabsContent value="how-it-works">
-          <HowItWorksTab />
-        </TabsContent>
-
-        <TabsContent value="settings">
-          <SettingsTab />
-        </TabsContent>
+        <TabsContent value="leads"><LeadsTab /></TabsContent>
+        <TabsContent value="govt-requests"><AdminGovtRequestsTab /></TabsContent>
+        <TabsContent value="assignments"><AssignmentsTab /></TabsContent>
+        <TabsContent value="audit-logs"><AuditLogsTab /></TabsContent>
+        <TabsContent value="permissions"><PermissionsTab /></TabsContent>
+        <TabsContent value="tours" className="space-y-0 p-0 animate-fade-in"><ToursTab /></TabsContent>
+        <TabsContent value="performance" className="m-0 mt-4 outline-none focus:ring-0"><PerformanceTab /></TabsContent>
+        <TabsContent value="tasks" className="m-0 mt-4 outline-none focus:ring-0"><TasksTab /></TabsContent>
+        <TabsContent value="contacts"><ContactsTab /></TabsContent>
+        <TabsContent value="surveys"><SurveysTab /></TabsContent>
+        <TabsContent value="documents"><DocumentsTab /></TabsContent>
+        <TabsContent value="notifications" className="space-y-0 p-0 animate-fade-in"><NotificationsTab /></TabsContent>
+        <TabsContent value="services"><ServicesTab /></TabsContent>
+        <TabsContent value="govt-services"><GovtServicesTab /></TabsContent>
+        <TabsContent value="blog"><BlogTab /></TabsContent>
+        <TabsContent value="testimonials"><TestimonialsTab /></TabsContent>
+        <TabsContent value="how-it-works"><HowItWorksTab /></TabsContent>
+        <TabsContent value="settings"><SettingsTab /></TabsContent>
       </Tabs>
 
       {/* ═══════════ Add User Dialog ═══════════ */}

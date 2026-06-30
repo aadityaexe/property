@@ -11,7 +11,7 @@ export async function POST(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const { type, scheduledAt, notes } = await req.json();
+  const { type, scheduledAt, notes } = (await req.json()) || {};
 
   if (!type || !scheduledAt) {
     return NextResponse.json({ success: false, message: 'Type and scheduled time are required' }, { status: 400 });

@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { slug, title, description, icon, features, href, color } = body;
+    const { slug, title, description, icon, features, href, color } = body || {};
 
     if (!slug || !title || !description) {
       return NextResponse.json(

@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { action, propertyId, details } = body;
+    const { action, propertyId, details } = body || {};
 
     if (!action) {
       return NextResponse.json({ success: false, message: 'Action is required' }, { status: 400 });

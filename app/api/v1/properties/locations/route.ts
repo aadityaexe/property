@@ -24,7 +24,7 @@ export async function GET() {
   } catch (error) {
     console.error('Error fetching locations:', error);
     return NextResponse.json(
-      { error: 'Failed to fetch locations' },
+      { success: false, message: 'Failed to fetch locations'  },
       { status: 500 }
     );
   }

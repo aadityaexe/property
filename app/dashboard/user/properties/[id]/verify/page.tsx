@@ -25,7 +25,7 @@ export default function PropertyVerificationPage() {
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`/api/properties/${propertyId}/analytics`)
+      const res = await fetch(`/api/v1/properties/${propertyId}/analytics`)
       const json = await res.json()
       if (json.success) {
         setData(json.data)
@@ -40,7 +40,7 @@ export default function PropertyVerificationPage() {
   const handleSubmit = async () => {
     setSubmitting(true)
     try {
-      const res = await fetch(`/api/properties/${propertyId}/verify`, { method: 'POST' })
+      const res = await fetch(`/api/v1/properties/${propertyId}/verify`, { method: 'POST' })
       const json = await res.json()
       if (json.success) {
         toast.success("Property submitted for verification!")

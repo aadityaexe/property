@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, url, type, propertyId } = body;
+  const { title, url, type, propertyId } = body || {};
 
   if (!title || !url || !type) {
     return NextResponse.json(

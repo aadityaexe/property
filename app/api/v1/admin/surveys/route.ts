@@ -94,7 +94,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body;
+    const { id, ...data } = body || {};
     
     if (data.dueDate) data.dueDate = new Date(data.dueDate);
     if (data.compensation !== undefined) data.compensation = data.compensation ? parseFloat(data.compensation) : null;
@@ -123,7 +123,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const { id } = await req.json();
+    const { id } = (await req.json()) || {};
     await db.surveyTask.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {

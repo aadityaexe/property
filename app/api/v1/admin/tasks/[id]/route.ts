@@ -19,11 +19,11 @@ export async function PATCH(
     });
 
     if (!existingTask) {
-      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+      return NextResponse.json({ success: false, message: "Task not found"  }, { status: 404 });
     }
 
     if (existingTask.assignedToId !== session.user.userId && session.user.role !== 'admin') {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      return NextResponse.json({ success: false, message: "Unauthorized"  }, { status: 403 });
     }
 
     const task = await prisma.adminTask.update({
@@ -40,7 +40,7 @@ export async function PATCH(
     return NextResponse.json({ data: task });
   } catch (error) {
     console.error("[ADMIN_TASKS_PATCH]", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ success: false, message: "Internal Server Error"  }, { status: 500 });
   }
 }
 
@@ -60,11 +60,11 @@ export async function DELETE(
     });
 
     if (!existingTask) {
-      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+      return NextResponse.json({ success: false, message: "Task not found"  }, { status: 404 });
     }
 
     if (existingTask.assignedToId !== session.user.userId && session.user.role !== 'admin') {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      return NextResponse.json({ success: false, message: "Unauthorized"  }, { status: 403 });
     }
 
     await prisma.adminTask.delete({
@@ -74,6 +74,6 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[ADMIN_TASKS_DELETE]", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ success: false, message: "Internal Server Error"  }, { status: 500 });
   }
 }

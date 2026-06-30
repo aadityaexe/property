@@ -15,7 +15,7 @@ export async function POST(
   const { id: propertyId } = await params;
 
   try {
-    const { date, time } = await req.json();
+    const { date, time } = (await req.json()) || {};
 
     if (!date || !time) {
       return NextResponse.json({ success: false, message: 'Date and time are required' }, { status: 400 });

@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest, context: any) {
 
   const inquiryId = context.params.id;
   const body = await req.json();
-  const { leadStatus, priority, notes } = body;
+  const { leadStatus, priority, notes } = body || {};
 
   // Verify assignment
   const assignment = await db.leadAssignment.findFirst({

@@ -11,7 +11,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const resolvedParams = await params;
     const { id } = resolvedParams;
     const body = await req.json();
-    const { remarks } = body;
+    const { remarks } = body || {};
 
     const updatedCase = await CaseTransferService.approveCase(id, user.userId, remarks);
 
@@ -19,6 +19,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error: any) {
     console.error('Approve case error:', error);
     const status = error.message?.includes('Unauthorized') ? 403 : 500;
-    return NextResponse.json({ error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error' }, { status });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error'  }, { status });
   }
 }

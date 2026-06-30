@@ -59,7 +59,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, status } = body;
+    const { id, status } = body || {};
     
     const document = await db.document.update({
       where: { id },
@@ -91,7 +91,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const { id } = await req.json();
+    const { id } = (await req.json()) || {};
     await db.document.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {

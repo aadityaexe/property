@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { propertyId } = body;
+  const { propertyId } = body || {};
 
   if (!propertyId) {
     return NextResponse.json({ success: false, message: 'propertyId is required' }, { status: 400 });

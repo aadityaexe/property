@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { govtServiceId, serviceType, propertyRef, propertyId, notes } = body;
+    const { govtServiceId, serviceType, propertyRef, propertyId, notes } = body || {};
 
     // Resolve service name & fee from the catalogue if govtServiceId is provided
     let resolvedServiceType = serviceType || 'General Service';

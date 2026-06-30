@@ -15,6 +15,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ success: true, data: timeline });
   } catch (error: any) {
     console.error('Timeline fetch error:', error);
-    return NextResponse.json({ error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error'  }, { status: 500 });
   }
 }

@@ -15,7 +15,7 @@ export async function POST(
   const { id: propertyId } = await params;
 
   try {
-    const { content } = await req.json();
+    const { content } = (await req.json()) || {};
 
     if (!content) {
       return NextResponse.json({ success: false, message: 'Content is required' }, { status: 400 });

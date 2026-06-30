@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: tasks });
   } catch (error) {
     console.error("[ADMIN_TASKS_GET]", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ success: false, message: "Internal Server Error"  }, { status: 500 });
   }
 }
 
@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
     const session = { user: auth.user };
 
     const body = await req.json();
-    const { title, description, priority, dueDate, assignedToId } = body;
+    const { title, description, priority, dueDate, assignedToId } = body || {};
 
     if (!title) {
-      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+      return NextResponse.json({ success: false, message: "Title is required"  }, { status: 400 });
     }
 
     const task = await prisma.adminTask.create({
@@ -88,6 +88,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data: task });
   } catch (error) {
     console.error("[ADMIN_TASKS_POST]", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ success: false, message: "Internal Server Error"  }, { status: 500 });
   }
 }

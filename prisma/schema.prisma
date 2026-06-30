@@ -633,5 +633,8 @@ model CaseActivityLog {
   metadata  String?  // Stored as JSON string
   
   createdAt DateTime @default(now())
+
+  @@index([caseId])
+  @@index([userId])
 }
 

@@ -35,8 +35,7 @@ export async function PUT(
   }
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, purpose, description, status, features, imageUrl, imageUrls } =
-    body;
+  const { title, location, price, beds, baths, area, listingType, purpose, description, status, features, imageUrl, imageUrls } = body || {};
 
   try {
     const data: any = {};

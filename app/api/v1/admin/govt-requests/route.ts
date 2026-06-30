@@ -26,7 +26,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, assignedToId, status, fee, notes } = body;
+    const { id, assignedToId, status, fee, notes } = body || {};
 
     if (!id) {
       return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });

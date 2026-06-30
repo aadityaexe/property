@@ -56,7 +56,7 @@ export function PropertiesTable({
                   <TableSkeleton columns={8} />
                 ) : properties.length === 0 ? (
                   <TableRow><TableCell colSpan={8} className="h-32 text-center text-gray-500">No properties found.</TableCell></TableRow>
-                ) : properties.map((p, index) => {
+                ) : properties.map((p: any, index: number) => {
                   const isSelected = selectedIds.has(p.id);
                   const isPanelOpenForThis = selectedProperty?.id === p.id;
                   const displayId = `PBC-${p.listingType === 'apartment' ? 'APT' : p.listingType === 'plot' || p.listingType === 'land' ? 'LND' : 'VIL'}-2025-${String(index + 12).padStart(5, '0')}`;
@@ -132,7 +132,7 @@ export function PropertiesTable({
               <CardSkeleton />
             ) : properties.length === 0 ? (
               <div className="p-4 text-center text-gray-500">No properties found.</div>
-            ) : properties.map((p, index) => {
+            ) : properties.map((p: any, index: number) => {
               const isSelected = selectedIds.has(p.id);
               const isPanelOpenForThis = selectedProperty?.id === p.id;
               const displayId = `PBC-${p.listingType === 'apartment' ? 'APT' : p.listingType === 'plot' || p.listingType === 'land' ? 'LND' : 'VIL'}-2025-${String(index + 12).padStart(5, '0')}`;
@@ -212,7 +212,7 @@ export function PropertiesTable({
             <CardSkeleton />
           ) : properties.length === 0 ? (
             <div className="col-span-full p-4 text-center text-gray-500">No properties found.</div>
-          ) : properties.map((p, index) => {
+          ) : properties.map((p: any, index: number) => {
             const isSelected = selectedIds.has(p.id);
             const isPanelOpenForThis = selectedProperty?.id === p.id;
             const displayId = `PBC-${p.listingType === 'apartment' ? 'APT' : p.listingType === 'plot' || p.listingType === 'land' ? 'LND' : 'VIL'}-2025-${String(index + 12).padStart(5, '0')}`;
@@ -291,7 +291,7 @@ export function PropertiesTable({
               Showing {total === 0 ? 0 : (page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total} properties
             </span>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled={page === 1} onClick={() => setPage(p => p - 1)}>&lt;</Button>
+              <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled={page === 1} onClick={() => setPage((p: number) => p - 1)}>&lt;</Button>
               {Array.from({ length: Math.min(5, Math.ceil(total / pageSize)) }).map((_, i) => {
                 const pageNum = i + 1;
                 return (
@@ -310,7 +310,7 @@ export function PropertiesTable({
               {Math.ceil(total / pageSize) > 5 && (
                  <Button variant="outline" size="sm" className="h-8 w-8 p-0 text-gray-600" onClick={() => setPage(Math.ceil(total / pageSize))}>{Math.ceil(total / pageSize)}</Button>
               )}
-              <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled={page * pageSize >= total} onClick={() => setPage(p => p + 1)}>&gt;</Button>
+              <Button variant="outline" size="sm" className="h-8 w-8 p-0" disabled={page * pageSize >= total} onClick={() => setPage((p: number) => p + 1)}>&gt;</Button>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-gray-500">Rows per page</span>

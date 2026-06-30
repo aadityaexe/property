@@ -123,7 +123,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, leadStatus, status, priority, isQualified, isConnected, notes, source } = body;
+  const { id, leadStatus, status, priority, isQualified, isConnected, notes, source } = body || {};
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
@@ -159,7 +159,7 @@ export async function DELETE(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id } = body;
+  const { id } = body || {};
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });

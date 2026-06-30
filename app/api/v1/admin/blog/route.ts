@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { title, slug, excerpt, content, category, imageUrl, date } = body;
+    const { title, slug, excerpt, content, category, imageUrl, date } = body || {};
     if (!title || !slug || !excerpt || !category) {
       return NextResponse.json({ success: false, error: 'Title, slug, excerpt and category are required' }, { status: 400 });
     }
@@ -50,7 +50,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body;
+    const { id, ...data } = body || {};
     if (data.date) data.date = new Date(data.date);
     
     const post = await db.blogPost.update({

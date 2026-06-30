@@ -88,7 +88,7 @@ export default function PropertiesPage() {
   }, [search, type, purpose, minPrice, maxPrice, beds, baths])
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 pt-28 pb-8 sm:pt-32 sm:pb-12 lg:px-8">
       <AnimatedSection variant="fade-down" duration={400}>
         <div className="mb-8 sm:mb-10 text-center">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">Property Listings</h1>

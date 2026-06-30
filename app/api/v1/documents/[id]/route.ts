@@ -34,7 +34,7 @@ export async function PUT(
 
   const { id } = await params;
   const body = await req.json();
-  const { status, title } = body;
+  const { status, title } = body || {};
 
   const validStatuses = ['pending', 'verified', 'rejected'];
   if (status && !validStatuses.includes(status)) {

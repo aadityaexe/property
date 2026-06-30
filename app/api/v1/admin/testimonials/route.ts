@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, location, text, rating, isApproved } = body;
+    const { name, location, text, rating, isApproved } = body || {};
     const testimonial = await db.testimonial.create({
       data: { name, location, text, rating: Number(rating), isApproved: Boolean(isApproved) },
     });
@@ -38,7 +38,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body;
+    const { id, ...data } = body || {};
     if (data.rating) data.rating = Number(data.rating);
     const testimonial = await db.testimonial.update({
       where: { id },

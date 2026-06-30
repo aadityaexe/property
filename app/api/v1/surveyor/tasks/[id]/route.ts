@@ -40,7 +40,7 @@ export async function PUT(
   if (!existing) return NextResponse.json({ success: false, message: 'Task not found' }, { status: 404 });
 
   const body = await req.json();
-  const { status, notes, rating } = body;
+  const { status, notes, rating } = body || {};
 
   const validStatuses = ['assigned', 'in_progress', 'completed', 'cancelled'];
   if (status && !validStatuses.includes(status)) {

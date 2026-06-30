@@ -396,7 +396,6 @@ export function PropertiesTab() {
         setVisitDate={setVisitDate}
         visitTime={visitTime}
         setVisitTime={setVisitTime}
-        setShowVisitModal={setShowVisitModal}
         handleScheduleVisit={handleScheduleVisit}
       />
     </div>

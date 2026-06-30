@@ -32,7 +32,7 @@ export async function PUT(
 
   const { id } = await params;
   const body = await req.json();
-  const { role, status, firstName, lastName, email, phone } = body;
+  const { role, status, firstName, lastName, email, phone } = body || {};
 
   const validRoles = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
   const validStatuses = ['active', 'suspended', 'banned'];

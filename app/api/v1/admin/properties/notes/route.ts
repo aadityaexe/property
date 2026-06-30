@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { propertyId, content } = body;
+    const { propertyId, content } = body || {};
 
     if (!propertyId || !content) {
       return NextResponse.json(

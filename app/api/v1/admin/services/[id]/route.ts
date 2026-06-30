@@ -15,7 +15,7 @@ export async function PUT(
 
   try {
     const body = await req.json();
-    const { slug, title, description, icon, features, href, color } = body;
+    const { slug, title, description, icon, features, href, color } = body || {};
 
     const updatedService = await db.service.update({
       where: { id },

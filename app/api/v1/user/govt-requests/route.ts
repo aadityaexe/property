@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { serviceType, propertyId, notes } = body;
+    const { serviceType, propertyId, notes } = body || {};
 
     if (!serviceType) {
       return NextResponse.json({ success: false, message: 'serviceType is required' }, { status: 400 });

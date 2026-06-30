@@ -22,7 +22,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   try {
-    const { id, status } = await req.json();
+    const { id, status } = (await req.json()) || {};
     if (!id || !status) {
       return NextResponse.json({ success: false, message: 'Missing fields' }, { status: 400 });
     }

@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { slug, name, description, fee, estimatedDays, category } = body;
+    const { slug, name, description, fee, estimatedDays, category } = body || {};
 
     if (!slug || !name || !description || fee === undefined || !estimatedDays || !category) {
       return NextResponse.json(

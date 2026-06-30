@@ -30,6 +30,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, ...result });
   } catch (error: any) {
     console.error('List cases error:', error);
-    return NextResponse.json({ error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message || 'Internal Server Error'  }, { status: 500 });
   }
 }

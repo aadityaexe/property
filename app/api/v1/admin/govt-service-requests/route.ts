@@ -50,7 +50,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, status, notes } = body;
+    const { id, status, notes } = body || {};
     
     // Check if status actually changed
     const oldRequest = await db.govtServiceRequest.findUnique({ where: { id } });
@@ -80,7 +80,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    const { id } = await req.json();
+    const { id } = (await req.json()) || {};
     await db.govtServiceRequest.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error: any) {

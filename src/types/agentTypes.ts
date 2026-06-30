@@ -47,6 +47,9 @@ export interface AgentDashboardStats {
   activeListings: number;
   pendingListings: number;
   clientsSatisfactionScore: number;
+  totalLeads?: number;
+  dealsInProgress?: number;
+  dealsClosed?: number;
 }
 
 export interface Listing {

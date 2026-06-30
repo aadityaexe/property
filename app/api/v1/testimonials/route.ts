@@ -17,7 +17,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, location, text, rating } = body;
+    const { name, location, text, rating } = body || {};
 
     if (!name || !location || !text || !rating) {
       return NextResponse.json({ success: false, error: 'Name, location, text, and rating are required' }, { status: 400 });

@@ -30,7 +30,8 @@
         "./src/api/*"
       ],
       "@/types/*": [
-        "./src/types/*"
+        "./src/types/*",
+        "./types/*"
       ],
       "@/services/*": [
         "./src/services/*"

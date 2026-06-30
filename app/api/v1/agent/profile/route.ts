@@ -27,7 +27,7 @@ export async function PUT(req: NextRequest) {
     firstName, lastName, phone,
     address, city, state, zipCode, country,
     bio, brokerageName, licenseNumber,
-  } = body;
+  } = body || {};
 
   const updated = await db.user.update({
     where: { id: auth.user.userId },

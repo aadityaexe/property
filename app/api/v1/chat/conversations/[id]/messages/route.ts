@@ -55,7 +55,7 @@ export async function POST(
   }
 
   const body = await req.json();
-  const { content, type } = body;
+  const { content, type } = body || {};
 
   if (!content) {
     return NextResponse.json({ success: false, message: 'content is required' }, { status: 400 });

@@ -32,7 +32,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { id, read } = body;
+    const { id, read } = body || {};
 
     if (id === 'all') {
       await db.notification.updateMany({

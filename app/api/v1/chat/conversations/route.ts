@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { type, title, participantIds } = body;
+  const { type, title, participantIds } = body || {};
 
   if (!participantIds || !Array.isArray(participantIds) || participantIds.length === 0) {
     return NextResponse.json(

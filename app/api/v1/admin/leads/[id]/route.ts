@@ -67,7 +67,7 @@ export async function PUT(
 
   const { id } = await params;
   const body = await req.json();
-  const { leadStatus, status, priority, isQualified, isConnected, notes, source } = body;
+  const { leadStatus, status, priority, isQualified, isConnected, notes, source } = body || {};
 
   const existing = await db.inquiry.findUnique({ where: { id } });
   if (!existing) {

@@ -9,10 +9,10 @@ export async function POST(req: Request) {
     const { user } = authResult;
 
     const body = await req.json();
-    const { title, description, caseType, priority } = body;
+    const { title, description, caseType, priority } = body || {};
 
     if (!title) {
-      return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+      return NextResponse.json({ success: false, message: 'Title is required'  }, { status: 400 });
     }
 
     const newCase = await db.case.create({
@@ -40,6 +40,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, data: newCase }, { status: 201 });
   } catch (error) {
     console.error('Case creation error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, message: 'Internal Server Error'  }, { status: 500 });
   }
 }

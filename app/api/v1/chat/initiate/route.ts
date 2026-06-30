@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { targetUserId, targetRole } = body;
+    const { targetUserId, targetRole } = body || {};
 
     let targetUser = null;
 

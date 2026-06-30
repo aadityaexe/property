@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { inquiryId, assignedToId, type, scheduledAt, notes } = body;
+  const { inquiryId, assignedToId, type, scheduledAt, notes } = body || {};
 
   if (!scheduledAt || !inquiryId) {
     return NextResponse.json(
@@ -90,7 +90,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, status, outcome, notes, completedAt, type, scheduledAt } = body;
+  const { id, status, outcome, notes, completedAt, type, scheduledAt } = body || {};
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });

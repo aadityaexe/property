@@ -36,6 +36,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ success: true, data: formatted });
   } catch (error: any) {
     console.error('Fetch users error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, message: 'Internal Server Error'  }, { status: 500 });
   }
 }

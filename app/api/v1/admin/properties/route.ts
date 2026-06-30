@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, ownerId } = body;
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, ownerId } = body || {};
 
   if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(
@@ -101,7 +101,7 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id, status, title, location, price, beds, baths, area, listingType, purpose, description, imageUrl, ownerId } = body;
+  const { id, status, title, location, price, beds, baths, area, listingType, purpose, description, imageUrl, ownerId } = body || {};
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'Property ID is required' }, { status: 400 });
@@ -153,7 +153,7 @@ export async function DELETE(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { id } = body;
+  const { id } = body || {};
 
   if (!id) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });

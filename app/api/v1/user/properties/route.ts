@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, imageUrls } = body;
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, imageUrls } = body || {};
 
   if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(

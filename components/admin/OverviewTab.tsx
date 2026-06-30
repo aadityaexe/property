@@ -16,7 +16,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { DateRange } from "react-day-picker";
-import { PropertyCard } from '@/components/dashboard/agent/shared';
+
 import { LEAD_STATUSES, getLeadStatusDetails } from '@/lib/constants/lead-statuses';
 
 export function OverviewTab() {

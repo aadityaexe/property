@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { currentPassword, newPassword } = body;
+  const { currentPassword, newPassword } = body || {};
 
   if (!currentPassword || !newPassword) {
     return NextResponse.json(

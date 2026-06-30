@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { stepNumber, title, description } = body;
+    const { stepNumber, title, description } = body || {};
     const step = await db.howItWorksStep.create({
       data: { stepNumber: Number(stepNumber), title, description },
     });
@@ -38,7 +38,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body;
+    const { id, ...data } = body || {};
     if (data.stepNumber) data.stepNumber = Number(data.stepNumber);
     
     const step = await db.howItWorksStep.update({

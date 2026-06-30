@@ -11,7 +11,7 @@ export async function POST(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const { notes } = await req.json();
+  const { notes } = (await req.json()) || {};
 
   if (!notes?.trim()) {
     return NextResponse.json({ success: false, message: 'Notes are required' }, { status: 400 });

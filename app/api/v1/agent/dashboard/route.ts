@@ -8,13 +8,14 @@ export async function GET(req: NextRequest) {
 
   const agentId = auth.user.userId;
 
-  const [totalListings, activeListings, pendingListings, totalInquiries, closedInquiries, commissions] =
+  const [totalListings, activeListings, pendingListings, totalInquiries, closedInquiries, activeInquiries, commissions] =
     await Promise.all([
       db.property.count({ where: { ownerId: agentId } }),
       db.property.count({ where: { ownerId: agentId, status: 'approved' } }),
       db.property.count({ where: { ownerId: agentId, status: { in: ['pending_verification', 'surveyor_assigned', 'verification_in_progress', 'verification_submitted', 'admin_review'] } } }),
       db.inquiry.count({ where: { agentId } }),
       db.inquiry.count({ where: { agentId, status: 'closed' } }),
+      db.inquiry.count({ where: { agentId, status: { notIn: ['closed', 'rejected'] } } }),
       db.commissionRecord.findMany({
         where: { agentId },
         select: { amount: true, status: true },
@@ -42,6 +43,9 @@ export async function GET(req: NextRequest) {
       activeListings,
       pendingListings,
       clientsSatisfactionScore: 0,
+      totalLeads: totalInquiries,
+      dealsInProgress: activeInquiries,
+      dealsClosed: closedInquiries,
     },
   });
 }

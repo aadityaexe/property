@@ -27,11 +27,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       }
     });
 
-    if (!caseItem) return NextResponse.json({ error: 'Case not found' }, { status: 404 });
+    if (!caseItem) return NextResponse.json({ success: false, message: 'Case not found'  }, { status: 404 });
 
     return NextResponse.json({ success: true, data: caseItem });
   } catch (error) {
     console.error('Fetch case error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, message: 'Internal Server Error'  }, { status: 500 });
   }
 }

@@ -54,7 +54,7 @@ export async function PUT(
   }
 
   const body = await req.json();
-  const { status, notes, nextFollowUp, priority } = body;
+  const { status, notes, nextFollowUp, priority } = body || {};
 
   const updated = await db.inquiry.update({
     where: { id },

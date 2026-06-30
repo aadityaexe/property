@@ -15,7 +15,7 @@ export async function PUT(
 
   try {
     const body = await req.json();
-    const { slug, name, description, fee, estimatedDays, category } = body;
+    const { slug, name, description, fee, estimatedDays, category } = body || {};
 
     const updatedService = await db.govtService.update({
       where: { id },

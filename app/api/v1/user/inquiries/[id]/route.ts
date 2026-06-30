@@ -11,7 +11,7 @@ export async function PUT(
 
   const { id } = await params;
   const body = await req.json();
-  const { status, notes, priority } = body;
+  const { status, notes, priority } = body || {};
 
   const isAdmin = auth.user.role === 'admin' || auth.user.role === 'agent';
 

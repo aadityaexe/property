@@ -4,7 +4,7 @@ import db from '@/lib/db';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, phone, email, message, type } = body;
+    const { name, phone, email, message, type } = body || {};
 
     if (!name || !phone) {
       return NextResponse.json({ success: false, message: 'Name and phone are required' }, { status: 400 });

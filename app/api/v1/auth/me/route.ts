@@ -33,7 +33,7 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { firstName, lastName, phone, address, city, state, zipCode, country, bio, avatarUrl } = body;
+  const { firstName, lastName, phone, address, city, state, zipCode, country, bio, avatarUrl } = body || {};
 
   const updated = await db.user.update({
     where: { id: auth.user.userId },
