@@ -4,9 +4,11 @@ import { useState, useEffect, Suspense, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { 
   ClipboardList, Clock, CheckCircle, FileCheck, Search, FileText, 
-  MapPin, Phone, Mail, User as UserIcon, Calendar, Filter
+  MapPin, Phone, Mail, User as UserIcon, Calendar, Filter,
+  ChevronRight, Landmark
 } from "lucide-react"
 import { DashboardShell } from "@/components/dashboard-shell"
+import { PremiumStatCard } from "@/components/dashboard/premium-stat-card"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,6 +26,11 @@ function GovernmentDashboardContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get("tab") || "dashboard"
+  const [activeTab, setActiveTab] = useState(tabParam)
+
+  useEffect(() => {
+    setActiveTab(tabParam)
+  }, [tabParam])
 
   const [requests, setRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -128,7 +135,10 @@ function GovernmentDashboardContent() {
 
   return (
     <DashboardShell title="Official Dashboard">
-      <Tabs value={tabParam} onValueChange={(v) => router.push(`/dashboard/government?tab=${v}`)} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={(v) => {
+        setActiveTab(v)
+        router.replace(`/dashboard/government?tab=${v}`, { scroll: false })
+      }} className="space-y-4">
         
         <TabsList>
           <TabsTrigger value="dashboard">Overview</TabsTrigger>
@@ -137,57 +147,31 @@ function GovernmentDashboardContent() {
 
         <TabsContent value="dashboard">
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <Card className="border-0 shadow-sm bg-primary/5">
-              <CardContent className="p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2"><ClipboardList className="w-3.5 h-3.5" /> Total Assigned</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-                  {loading ? <Skeleton className="h-8 w-16 mt-1" /> : kpis.total}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm">
-              <CardContent className="p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> Pending</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-600">
-                  {loading ? <Skeleton className="h-8 w-16 mt-1" /> : kpis.pending}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm">
-              <CardContent className="p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2"><FileCheck className="w-3.5 h-3.5" /> In Progress</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-blue-600">
-                  {loading ? <Skeleton className="h-8 w-16 mt-1" /> : kpis.inProgress}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm ring-1 ring-amber-500/20">
-              <CardContent className="p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 flex items-center gap-2"><Search className="w-3.5 h-3.5" /> Action Required</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-amber-600">
-                  {loading ? <Skeleton className="h-8 w-16 mt-1" /> : kpis.actionRequired}
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-0 shadow-sm">
-              <CardContent className="p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5" /> Completed</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-600">
-                  {loading ? <Skeleton className="h-8 w-16 mt-1" /> : kpis.completed}
-                </p>
-              </CardContent>
-            </Card>
+            <PremiumStatCard label="Total Assigned" value={kpis.total} icon={ClipboardList} colorClass="bg-primary/10 text-primary" loading={loading} />
+            <PremiumStatCard label="Pending" value={kpis.pending} icon={Clock} colorClass="bg-slate-500/10 text-slate-600" loading={loading} />
+            <PremiumStatCard label="In Progress" value={kpis.inProgress} icon={FileCheck} colorClass="bg-blue-500/10 text-blue-600" loading={loading} />
+            <PremiumStatCard label="Action Required" value={kpis.actionRequired} icon={Search} colorClass="bg-amber-500/10 text-amber-600" loading={loading} />
+            <PremiumStatCard label="Completed" value={kpis.completed} icon={CheckCircle} colorClass="bg-emerald-500/10 text-emerald-600" loading={loading} />
           </div>
           
-          <Card className="border-0 shadow-sm p-8 text-center bg-secondary/20">
-            <h3 className="font-semibold text-lg mb-2">Welcome to your workspace</h3>
-            <p className="text-muted-foreground text-sm max-w-md mx-auto mb-6">
-              Review assigned citizen requests, verify documents, and process applications seamlessly.
-            </p>
-            <Button onClick={() => router.push('/dashboard/government?tab=assigned-requests')}>
-              View Request Queue
-            </Button>
-          </Card>
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/10 shadow-sm p-8 sm:p-10 text-center sm:text-left flex flex-col sm:flex-row items-center gap-6 md:gap-10">
+            <div className="flex-1">
+              <h3 className="font-bold text-2xl mb-3 text-gray-900">Welcome to your workspace</h3>
+              <p className="text-muted-foreground text-sm max-w-xl mb-6 leading-relaxed">
+                Review assigned citizen requests, verify documents, and process applications seamlessly. Keep track of your queue and ensure timely resolution of all official tasks to serve the community better.
+              </p>
+              <Button 
+                onClick={() => router.replace('/dashboard/government?tab=assigned-requests', { scroll: false })}
+                className="w-full sm:w-auto shadow-sm gap-2"
+                size="lg"
+              >
+                View Request Queue <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="hidden sm:flex items-center justify-center p-6 bg-white rounded-full shadow-sm border border-gray-100">
+              <Landmark className="w-16 h-16 text-primary/80" />
+            </div>
+          </div>
         </TabsContent>
 
         <TabsContent value="assigned-requests" className="space-y-4">
@@ -221,218 +205,259 @@ function GovernmentDashboardContent() {
             </div>
           </div>
 
-          <Card className="border-0 shadow-sm overflow-hidden">
-            <Table>
-              <TableHeader className="bg-secondary/30">
-                <TableRow>
-                  <TableHead>Service & ID</TableHead>
-                  <TableHead>Applicant</TableHead>
-                  <TableHead>Submitted On</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="relative flex h-[calc(100vh-280px)] w-full overflow-hidden bg-[#f8fcf9] animate-fade-in rounded-2xl border border-gray-100 shadow-sm">
+            
+            {/* ─── MAIN TABLE SECTION ─── */}
+            <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ease-in-out ${selectedReq ? 'md:mr-[400px]' : ''}`}>
+              <div className="flex-1 overflow-auto bg-white/50">
                 {loading ? (
-                  <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground">Loading queue...</TableCell></TableRow>
+                  <div className="h-32 flex items-center justify-center text-muted-foreground">Loading queue...</div>
                 ) : filteredRequests.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center">
-                        <FileCheck className="w-8 h-8 text-muted-foreground/30 mb-2" />
-                        <p>No requests match your filters.</p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <div className="h-48 flex flex-col items-center justify-center text-muted-foreground">
+                    <FileCheck className="w-8 h-8 text-muted-foreground/30 mb-2" />
+                    <p>No requests match your filters.</p>
+                  </div>
                 ) : (
-                  filteredRequests.map(req => (
-                    <TableRow key={req.id} className="hover:bg-secondary/10 transition-colors group cursor-pointer" onClick={() => {
-                      setSelectedReq(req);
-                      setEditStatus(req.status);
-                      setEditNotes(req.notes || "");
-                    }}>
-                      <TableCell>
-                        <div className="font-medium">{req.serviceType}</div>
-                        <div className="text-xs text-muted-foreground font-mono mt-0.5">#{req.id.slice(-6).toUpperCase()}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm font-medium">{req.user?.firstName} {req.user?.lastName}</div>
-                        <div className="text-xs text-muted-foreground">{req.user?.email}</div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {new Date(req.createdAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>
-                        {getStatusBadge(req.status)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                          Review
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <>
+                    {/* Mobile Cards View */}
+                    <div className="md:hidden flex flex-col divide-y divide-gray-100">
+                      {filteredRequests.map(req => (
+                        <div 
+                          key={req.id} 
+                          className={`p-4 flex flex-col gap-3 cursor-pointer transition-colors hover:bg-gray-50 ${selectedReq?.id === req.id ? 'bg-primary/5' : ''}`}
+                          onClick={() => {
+                            setSelectedReq(req);
+                            setEditStatus(req.status);
+                            setEditNotes(req.notes || "");
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-gray-900">{req.serviceType}</div>
+                              <div className="text-xs text-muted-foreground font-mono mt-0.5">#{req.id.slice(-6).toUpperCase()}</div>
+                            </div>
+                            {getStatusBadge(req.status)}
+                          </div>
+                          
+                          <div className="flex flex-col gap-1 mt-1 border-t border-gray-50 pt-2">
+                            <div className="flex justify-between items-center">
+                              <div className="text-sm font-bold text-gray-900">{req.user?.firstName} {req.user?.lastName}</div>
+                              <div className="text-xs text-gray-500">{new Date(req.createdAt).toLocaleDateString()}</div>
+                            </div>
+                            <div className="text-xs text-gray-500">{req.user?.email}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block w-full">
+                      <Table>
+                        <TableHeader className="bg-gray-50/80 sticky top-0 z-10 backdrop-blur-sm border-b border-gray-100">
+                          <TableRow className="hover:bg-transparent">
+                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3 px-6">Service & ID</TableHead>
+                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3">Applicant</TableHead>
+                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3">Submitted On</TableHead>
+                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-gray-500 py-3">Status</TableHead>
+                            <TableHead className="text-right text-xs font-semibold uppercase tracking-wider text-gray-500 py-3 px-6"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {filteredRequests.map(req => (
+                            <TableRow 
+                              key={req.id} 
+                              className={`cursor-pointer transition-colors border-b border-gray-50 hover:bg-gray-50/80 ${selectedReq?.id === req.id ? 'bg-primary/5 hover:bg-primary/5' : ''}`}
+                              onClick={() => {
+                                setSelectedReq(req);
+                                setEditStatus(req.status);
+                                setEditNotes(req.notes || "");
+                              }}
+                            >
+                              <TableCell className="px-6 py-4">
+                                <div className="font-bold text-sm text-gray-900">{req.serviceType}</div>
+                                <div className="text-xs text-muted-foreground font-mono mt-0.5">#{req.id.slice(-6).toUpperCase()}</div>
+                              </TableCell>
+                              <TableCell className="py-4">
+                                <div className="text-sm font-bold text-gray-900">{req.user?.firstName} {req.user?.lastName}</div>
+                                <div className="text-xs text-gray-500">{req.user?.email}</div>
+                              </TableCell>
+                              <TableCell className="text-sm text-gray-500 py-4">
+                                {new Date(req.createdAt).toLocaleDateString()}
+                              </TableCell>
+                              <TableCell className="py-4">
+                                {getStatusBadge(req.status)}
+                              </TableCell>
+                              <TableCell className="text-right py-4 px-6">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
+                                  <Search className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </>
                 )}
-              </TableBody>
-            </Table>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* ── Request Details / Action Drawer ──────────────── */}
-      <Dialog open={!!selectedReq} onOpenChange={(open) => !open && setSelectedReq(null)}>
-        <DialogContent className="sm:max-w-3xl p-0 overflow-hidden bg-background">
-          {selectedReq && (
-            <div className="flex flex-col h-[85vh] sm:h-[600px]">
-              
-              {/* Header */}
-              <div className="px-6 py-4 border-b bg-secondary/30 flex items-center justify-between">
-                <div>
-                  <DialogTitle className="text-lg">Review Request</DialogTitle>
-                  <DialogDescription className="text-xs mt-1 font-mono uppercase tracking-widest">
-                    ID: {selectedReq.id}
-                  </DialogDescription>
-                </div>
-                {getStatusBadge(selectedReq.status)}
               </div>
+            </div>
 
-              {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-8">
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                  {/* Left Column: Details */}
-                  <div className="space-y-6">
-                    <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5"><FileCheck className="w-3.5 h-3.5" /> Service Details</h4>
-                      <Card className="border shadow-sm p-4 space-y-3">
-                        <div>
-                          <p className="text-xs text-muted-foreground">Service Type</p>
-                          <p className="font-semibold text-sm">{selectedReq.serviceType}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Date Submitted</p>
-                          <p className="font-medium text-sm flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                            {new Date(selectedReq.createdAt).toLocaleString()}
-                          </p>
-                        </div>
-                      </Card>
+            {/* ─── SLIDE-OVER DETAIL PANEL ─── */}
+            <div 
+              className={`absolute inset-y-0 right-0 w-full sm:w-[400px] bg-white border-l border-gray-100 shadow-2xl transform transition-transform duration-300 ease-in-out z-20 flex flex-col ${selectedReq ? 'translate-x-0' : 'translate-x-full'}`}
+            >
+              {selectedReq && (
+                <>
+                  {/* Panel Header */}
+                  <div className="flex-none flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/50">
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedReq(null)}>
+                        X
+                      </Button>
+                      <div>
+                        <h3 className="font-bold text-gray-900 text-sm">Review Request</h3>
+                        <p className="text-[10px] uppercase font-mono tracking-widest text-muted-foreground">ID: {selectedReq.id}</p>
+                      </div>
                     </div>
-
-                    <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5"><UserIcon className="w-3.5 h-3.5" /> Applicant Info</h4>
-                      <Card className="border shadow-sm p-4 space-y-3">
-                        <div>
-                          <p className="font-semibold text-sm">{selectedReq.user?.firstName} {selectedReq.user?.lastName}</p>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Mail className="w-3.5 h-3.5" /> {selectedReq.user?.email || 'N/A'}
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Phone className="w-3.5 h-3.5" /> {selectedReq.user?.phone || 'N/A'}
-                        </div>
-                      </Card>
-                    </div>
+                    {getStatusBadge(selectedReq.status)}
                   </div>
 
-                  {/* Right Column: Context & Documents */}
-                  <div className="space-y-6">
-                    {selectedReq.property && (
+                  {/* Panel Body */}
+                  <div className="flex-1 overflow-y-auto p-0">
+                    <div className="p-6 space-y-6">
+                      
+                      {/* Service Details */}
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> Linked Property</h4>
-                        <Card className="border shadow-sm p-4 bg-primary/5">
-                          <p className="font-semibold text-sm">{selectedReq.property.title}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{selectedReq.property.location}</p>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5"><FileCheck className="w-3.5 h-3.5" /> Service Details</h4>
+                        <Card className="border border-gray-100 shadow-sm p-4 space-y-3 bg-white">
+                          <div>
+                            <p className="text-xs text-muted-foreground">Service Type</p>
+                            <p className="font-semibold text-sm text-gray-900">{selectedReq.serviceType}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">Date Submitted</p>
+                            <p className="font-medium text-sm flex items-center gap-1.5 text-gray-900">
+                              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                              {new Date(selectedReq.createdAt).toLocaleString()}
+                            </p>
+                          </div>
                         </Card>
                       </div>
-                    )}
 
-                    <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Applicant Notes</h4>
-                      <div className="bg-secondary/30 p-4 rounded-xl text-sm border">
-                        {selectedReq.notes ? (
-                          <p className="whitespace-pre-wrap">{selectedReq.notes}</p>
-                        ) : (
-                          <p className="italic text-muted-foreground">No notes provided.</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {selectedReq.metadata && (() => {
-                      const meta = parseMetadata(selectedReq.metadata);
-                      if (meta && meta.documentUrl) {
-                        return (
+                      {/* Applicant Info */}
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5"><UserIcon className="w-3.5 h-3.5" /> Applicant Info</h4>
+                        <Card className="border border-gray-100 shadow-sm p-4 space-y-3 bg-white">
                           <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Attached Documents</h4>
-                            <a href={meta.documentUrl} target="_blank" rel="noopener noreferrer" className="block">
-                              <Card className="border border-primary/20 hover:border-primary/50 transition-colors shadow-sm p-4 flex items-center gap-4 bg-primary/5">
-                                <div className="w-10 h-10 rounded-lg bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                                  <FileText className="w-5 h-5" />
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-sm text-primary">Applicant Document</p>
-                                  <p className="text-xs text-muted-foreground mt-0.5">Click to view in new tab</p>
-                                </div>
-                              </Card>
-                            </a>
+                            <p className="font-bold text-sm text-gray-900">{selectedReq.user?.firstName} {selectedReq.user?.lastName}</p>
                           </div>
-                        );
-                      }
-                      return null;
-                    })()}
-                  </div>
-                </div>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Mail className="w-3.5 h-3.5" /> {selectedReq.user?.email || 'N/A'}
+                          </div>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Phone className="w-3.5 h-3.5" /> {selectedReq.user?.phone || 'N/A'}
+                          </div>
+                        </Card>
+                      </div>
 
-                <hr />
+                      {/* Linked Property */}
+                      {selectedReq.property && (
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> Linked Property</h4>
+                          <Card className="border border-gray-100 shadow-sm p-4 bg-primary/5">
+                            <p className="font-bold text-sm text-gray-900">{selectedReq.property.title}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{selectedReq.property.location}</p>
+                          </Card>
+                        </div>
+                      )}
 
-                {/* Processing Actions */}
-                <div className="bg-secondary/20 p-5 rounded-xl border space-y-4">
-                  <h4 className="text-sm font-semibold flex items-center gap-2"><CheckCircle className="w-4 h-4 text-primary" /> Update Status & Resolution</h4>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label>Set Status</Label>
-                      <Select value={editStatus} onValueChange={setEditStatus}>
-                        <SelectTrigger className="bg-background">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="in_progress">In Progress</SelectItem>
-                          <SelectItem value="action_required">Action Required (Needs Info)</SelectItem>
-                          <SelectItem value="completed">Completed (Approved)</SelectItem>
-                          <SelectItem value="rejected">Rejected</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {/* Applicant Notes */}
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Applicant Notes</h4>
+                        <div className="bg-secondary/30 p-4 rounded-xl text-sm border border-gray-100">
+                          {selectedReq.notes ? (
+                            <p className="whitespace-pre-wrap text-gray-700">{selectedReq.notes}</p>
+                          ) : (
+                            <p className="italic text-muted-foreground">No notes provided.</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Documents */}
+                      {selectedReq.metadata && (() => {
+                        const meta = parseMetadata(selectedReq.metadata);
+                        if (meta && meta.documentUrl) {
+                          return (
+                            <div>
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Attached Documents</h4>
+                              <a href={meta.documentUrl} target="_blank" rel="noopener noreferrer" className="block">
+                                <Card className="border border-primary/20 hover:border-primary/50 transition-colors shadow-sm p-4 flex items-center gap-4 bg-primary/5">
+                                  <div className="w-10 h-10 rounded-lg bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                                    <FileText className="w-5 h-5" />
+                                  </div>
+                                  <div>
+                                    <p className="font-bold text-sm text-primary">Applicant Document</p>
+                                    <p className="text-[10px] text-primary/70 mt-0.5">Click to view</p>
+                                  </div>
+                                </Card>
+                              </a>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
+
+                      {/* Processing Actions */}
+                      <div className="bg-secondary/20 p-5 rounded-xl border border-gray-100 space-y-4">
+                        <h4 className="text-sm font-bold flex items-center gap-2 text-gray-900"><CheckCircle className="w-4 h-4 text-primary" /> Resolution</h4>
+                        
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Set Status</Label>
+                            <Select value={editStatus} onValueChange={setEditStatus}>
+                              <SelectTrigger className="bg-white">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="in_progress">In Progress</SelectItem>
+                                <SelectItem value="action_required">Action Required (Needs Info)</SelectItem>
+                                <SelectItem value="completed">Completed (Approved)</SelectItem>
+                                <SelectItem value="rejected">Rejected</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Official Remarks</Label>
+                            <Textarea 
+                              value={editNotes} 
+                              onChange={(e) => setEditNotes(e.target.value)} 
+                              placeholder="Add internal notes or instructions..."
+                              className="bg-white resize-none"
+                              rows={3}
+                            />
+                          </div>
+
+                          <Button 
+                            className="w-full" 
+                            onClick={handleUpdateStatus} 
+                            disabled={saving || (editStatus === selectedReq.status && editNotes === (selectedReq.notes || ""))}
+                          >
+                            {saving ? "Saving..." : "Save Changes"}
+                          </Button>
+                        </div>
+                      </div>
+
                     </div>
-                    
-                    <div className="sm:col-span-2 space-y-2">
-                      <Label>Official Remarks / Resolution Notes</Label>
-                      <Textarea 
-                        value={editNotes} 
-                        onChange={(e) => setEditNotes(e.target.value)} 
-                        placeholder="Add internal notes or instructions that will be visible to the applicant..."
-                        className="bg-background resize-none"
-                        rows={3}
-                      />
-                    </div>
                   </div>
-                </div>
-
-              </div>
-
-              {/* Footer */}
-              <div className="px-6 py-4 border-t bg-secondary/10 flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={() => setSelectedReq(null)}>Close</Button>
-                <Button onClick={handleUpdateStatus} disabled={saving || (editStatus === selectedReq.status && editNotes === selectedReq.notes)}>
-                  {saving ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
-
+                </>
+              )}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
+          </div>
+        </TabsContent>
+      </Tabs>
     </DashboardShell>
   )
 }

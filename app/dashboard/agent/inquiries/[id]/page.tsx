@@ -1,3 +1,4 @@
+import { generatePropertySlug } from "@/lib/utils";
 'use client';
 
 import { useState, useEffect } from 'react';

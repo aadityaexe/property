@@ -15,12 +15,12 @@ import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
 const roles: { value: UserRole; label: string; email: string }[] = [
-  { value: "user", label: "User", email: "user@property.com" },
-  { value: "agent", label: "Agent", email: "agent@property.com" },
+  { value: "user", label: "User", email: "demo_user1@bharatbhoomi.com" },
+  { value: "agent", label: "Agent", email: "demo_agent1@bharatbhoomi.com" },
   { value: "admin", label: "Admin", email: "admin@rajrealestate.com" },
-  { value: "surveyor", label: "Surveyor", email: "surveyor@property.com" },
-  { value: "team", label: "Team", email: "team@property.com" },
-  { value: "government", label: "Govt", email: "govt@property.com" },
+  { value: "surveyor", label: "Surveyor", email: "demo_surveyor1@bharatbhoomi.com" },
+  { value: "team", label: "Team", email: "demo_team1@bharatbhoomi.com" },
+  { value: "government", label: "Govt", email: "demo_government1@bharatbhoomi.com" },
 ]
 
 const loginSchema = z.object({
@@ -45,7 +45,7 @@ function LoginForm() {
   const emailForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "user@property.com",
+      email: "demo_user1@bharatbhoomi.com",
       password: "Password@123",
     },
   })
@@ -117,7 +117,7 @@ function LoginForm() {
   }
 
   const handleOtpLogin = async (values: z.infer<typeof otpSchema>) => {
-    handleDemoLogin("user@property.com", "user")
+    handleDemoLogin("demo_user1@bharatbhoomi.com", "user")
   }
 
   return (

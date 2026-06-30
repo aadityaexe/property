@@ -1,5 +1,7 @@
 "use client"
 
+import { ThemeSpinner } from "@/components/ui/skeleton-loaders"
+
 import { useEffect, useState, useMemo, Suspense } from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import Image from "next/image"
@@ -18,7 +20,6 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { UserGovtRequestsTab } from "@/components/user-govt-requests"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -451,7 +452,7 @@ function UserDashboardContent() {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
         setActiveTab(value)
-        router.push(`/dashboard/user?tab=${value}`, { scroll: false })
+        router.replace(`/dashboard/user?tab=${value}`, { scroll: false })
       }}>
 
 
@@ -489,10 +490,6 @@ function UserDashboardContent() {
           <TourBookingsTab loading={loading} tours={tours} />
         </TabsContent>
 
-        {/* ── Govt Services Tab ────────────────────────────────────────── */}
-        <TabsContent value="govt-requests">
-          <UserGovtRequestsTab />
-        </TabsContent>
 
         {/* ── Notifications Tab ────────────────────────────────────── */}
         <TabsContent value="notifications">
@@ -546,8 +543,7 @@ export default function UserDashboard() {
     <Suspense fallback={
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-xs text-muted-foreground font-medium">Loading Dashboard...</p>
+          <ThemeSpinner className="my-8" />
         </div>
       </div>
     }>

@@ -60,7 +60,7 @@ export default function DocumentsDashboard() {
     if (token) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]))
-        if (payload.role === 'admin') setIsAdmin(true)
+        if (payload.role === 'admin' || payload.role === 'team') setIsAdmin(true)
       } catch (e) {}
     }
     load() 
@@ -97,12 +97,13 @@ export default function DocumentsDashboard() {
       toast.error(res.message || "Failed to verify document.");
     }
   }
+  const [statusFilter, setStatusFilter] = useState("all")
 
-  const filtered = documents.filter((d) =>
-    d.title?.toLowerCase().includes(search.toLowerCase()) ||
-    d.type?.toLowerCase().includes(search.toLowerCase())
-  )
-
+  const filtered = documents.filter((d) => {
+    const matchesSearch = d.title?.toLowerCase().includes(search.toLowerCase()) || d.type?.toLowerCase().includes(search.toLowerCase())
+    const matchesStatus = statusFilter === 'all' || d.status === statusFilter
+    return matchesSearch && matchesStatus
+  })
   async function handleDelete(id: string) {
     if (!confirm("Delete this document?")) return
     await apiFetch(`/api/v1/documents/${id}`, { method: "DELETE" })
@@ -135,10 +136,25 @@ export default function DocumentsDashboard() {
         })}
       </div>
 
-      <div className="mb-4 flex gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search documents..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+        <div className="flex gap-1 bg-muted p-1 rounded-lg w-full sm:w-auto overflow-x-auto hide-scrollbar">
+          {['all', 'pending', 'verified', 'rejected'].map(status => (
+            <button
+              key={status}
+              onClick={() => setStatusFilter(status)}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium capitalize whitespace-nowrap transition-colors ${
+                statusFilter === status 
+                  ? 'bg-background text-foreground shadow-sm' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {status === 'all' ? 'All Documents' : status === 'pending' ? 'Pending Review' : status}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-72 shrink-0">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Search documents..." className="pl-10 bg-white" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </div>
 
@@ -202,9 +218,25 @@ export default function DocumentsDashboard() {
                         </div>
                         <div>
                           <p className="font-semibold text-sm text-foreground">{doc.title}</p>
-                          <p className="text-xs text-muted-foreground capitalize">
-                            {doc.type?.replace(/_/g, " ")} · {new Date(doc.createdAt).toLocaleDateString()}
-                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            {doc.user && (
+                              <div className="flex items-center gap-1.5 shrink-0 bg-secondary/50 px-2 py-0.5 rounded-full">
+                                {doc.user.profile?.avatarUrl ? (
+                                  <img src={doc.user.profile.avatarUrl} className="h-4 w-4 rounded-full object-cover" />
+                                ) : (
+                                  <div className="h-4 w-4 rounded-full bg-primary/20 flex items-center justify-center text-[9px] font-bold text-primary">
+                                    {doc.user.firstName?.[0]?.toUpperCase() || 'U'}
+                                  </div>
+                                )}
+                                <span className="text-[10px] font-medium text-muted-foreground capitalize">
+                                  {doc.user.firstName ? `${doc.user.firstName} ${doc.user.lastName || ''}` : 'Unknown User'} • {doc.user.role}
+                                </span>
+                              </div>
+                            )}
+                            <p className="text-xs text-muted-foreground capitalize">
+                              {doc.type?.replace(/_/g, " ")} · {new Date(doc.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 self-end sm:self-auto">

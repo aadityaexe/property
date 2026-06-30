@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { TransferModal } from "@/components/cases/TransferModal"
 import { toast } from "sonner"
+import { ThemeSpinner } from "@/components/ui/skeleton-loaders"
 import {
   FolderOpen, Plus, ArrowRightLeft, ArrowLeft,
   AlertTriangle, CheckCircle, X, Clock, User,
@@ -536,7 +537,7 @@ function CaseDetailDialog({
           </h4>
           {timelineLoading ? (
             <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+              <ThemeSpinner /> Loading...
             </div>
           ) : timeline.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4">No transfers yet</p>

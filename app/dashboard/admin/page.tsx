@@ -1,5 +1,7 @@
 'use client';
 
+import { ThemeSpinner } from "@/components/ui/skeleton-loaders"
+
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { DashboardShell } from '@/components/dashboard-shell';
@@ -65,6 +67,7 @@ import { OverviewTab } from '@/components/admin/OverviewTab';
 import { UsersTab } from '@/components/admin/UsersTab';
 import { ToursTab } from '@/components/admin/ToursTab';
 import { NotificationsTab } from '@/components/admin/NotificationsTab';
+import { TasksTab } from '@/components/admin/TasksTab';
 
 /* ─── Types ─── */
 
@@ -226,7 +229,7 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works', 'contacts', 'settings', 'performance'];
+      const validTabs = ['overview', 'users', 'properties', 'leads', 'assignments', 'permissions', 'audit-logs', 'tours', 'surveys', 'govt-requests', 'documents', 'notifications', 'services', 'govt-services', 'blog', 'testimonials', 'how-it-works', 'contacts', 'settings', 'performance', 'tasks'];
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam);
       }
@@ -267,6 +270,7 @@ function AdminDashboardContent() {
     'contacts': { label: 'Callback Requests' },
     'settings': { label: 'Settings' },
     'performance': { label: 'Performance' },
+    'tasks': { label: 'Task Management' },
   }
   const currentSection = sectionTitles[activeTab]
 
@@ -760,7 +764,7 @@ function AdminDashboardContent() {
 
       <Tabs value={activeTab} onValueChange={(value) => {
         setActiveTab(value);
-        router.push(`/dashboard/admin?tab=${value}`, { scroll: false });
+        router.replace(`/dashboard/admin?tab=${value}`, { scroll: false });
       }}>
 
 
@@ -810,6 +814,11 @@ function AdminDashboardContent() {
         {/* ═══════════ Performance Tab ═══════════ */}
         <TabsContent value="performance" className="m-0 mt-4 outline-none focus:ring-0">
           <PerformanceTab />
+        </TabsContent>
+
+        {/* ═══════════ Tasks Tab ═══════════ */}
+        <TabsContent value="tasks" className="m-0 mt-4 outline-none focus:ring-0">
+          <TasksTab />
         </TabsContent>
 
         {/* ═══════════ Contacts Tab ═══════════ */}
@@ -1161,8 +1170,7 @@ export default function AdminDashboard() {
     <Suspense fallback={
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-xs text-muted-foreground font-medium">Loading Admin Panel...</p>
+          <ThemeSpinner className="my-8" />
         </div>
       </div>
     }>

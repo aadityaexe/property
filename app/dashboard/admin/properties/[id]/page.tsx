@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
+import { DashboardShell } from "@/components/dashboard-shell";
 import { 
   ArrowLeft, CheckCircle2, XCircle, Home, MapPin, 
   Bed, Bath, Square, User, Phone, Mail, FileText, IndianRupee, Image as ImageIcon,
@@ -190,9 +191,11 @@ export default function AdminPropertyDetailsPage() {
   const features = property.features ? JSON.parse(property.features) : [];
 
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-8 space-y-6 bg-gray-50/30 min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+    <DashboardShell title="Property Details" description="Review and manage property information">
+      <div className="max-w-6xl mx-auto space-y-6 pb-12">
+        
+        {/* HEADER */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
         <div className="flex items-start gap-4">
           <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 mt-1" onClick={() => router.push("/dashboard/admin?tab=properties")}>
             <ArrowLeft className="h-4 w-4" />
@@ -537,6 +540,7 @@ export default function AdminPropertyDetailsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </DashboardShell>
   );
 }
