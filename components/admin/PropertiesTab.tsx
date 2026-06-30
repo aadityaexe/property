@@ -136,8 +136,8 @@ export function PropertiesTab() {
     }
   };
 
-    const handleAddNote = async () => {
-    if (!noteContent || !selectedProperty) return;
+  const handleAddNote = async () => {
+    if (!noteContent.trim() || !selectedProperty) return;
     try {
       const res = await fetch(`/api/v1/admin/properties/${selectedProperty.id}/notes`, {
         method: 'POST',
@@ -148,13 +148,10 @@ export function PropertiesTab() {
         toast.success('Note added successfully');
         setNoteContent('');
         setShowNoteModal(false);
-        loadProperties(); // Refresh to get the new note
-        // Wait a bit, then refresh selected property
-        setTimeout(() => {
-           // We re-select the property to update the sidebar
-           setSelectedProperty(null);
-           setTimeout(() => loadProperties(), 500);
-        }, 500);
+        loadProperties(); // Refresh the list
+        // Update the selected property in the sidebar immediately without closing it
+        const data = await res.json();
+        if (data.property) setSelectedProperty(data.property);
       } else {
         toast.error('Failed to add note');
       }
@@ -183,8 +180,11 @@ export function PropertiesTab() {
         setShowDocModal(false);
         setDocFile(null);
         setDocTitle('');
-        setSelectedProperty(null);
-        loadProperties();
+        loadProperties(); // Refresh the list
+        
+        // Try to update the sidebar with new data
+        const data = await res.json();
+        if (data.property) setSelectedProperty(data.property);
       } else {
         toast.error('Failed to upload document');
       }
@@ -209,8 +209,10 @@ export function PropertiesTab() {
         setShowVisitModal(false);
         setVisitDate('');
         setVisitTime('');
-        setSelectedProperty(null);
-        loadProperties();
+        loadProperties(); // Refresh the list
+        
+        const data = await res.json();
+        if (data.property) setSelectedProperty(data.property);
       } else {
         toast.error('Failed to schedule visit');
       }
