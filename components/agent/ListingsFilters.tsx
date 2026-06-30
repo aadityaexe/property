@@ -71,8 +71,8 @@ export function ListingsFilters() {
         </SelectContent>
       </Select>
 
-      <Link href="/dashboard/agent/listings/new" className="justify-self-end">
-        <Button className="gap-2">
+      <Link href="/dashboard/agent/listings/new" className="block w-full md:w-auto md:justify-self-end">
+        <Button className="gap-2 w-full md:w-auto">
           <Plus className="h-4 w-4" />
           New Listing
         </Button>
