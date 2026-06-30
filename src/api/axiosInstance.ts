@@ -39,8 +39,9 @@ axiosInstance.interceptors.response.use(
         localStorage.removeItem('token');
         localStorage.removeItem('authToken');
         localStorage.removeItem('user');
-        // Optionally redirect to login
-        window.location.href = '/auth/login';
+        // Dispatch a custom event so AuthProvider can handle the redirect
+        // via Next.js router instead of a hard browser reload
+        window.dispatchEvent(new CustomEvent('auth:logout'));
       }
     }
 
