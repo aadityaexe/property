@@ -16,6 +16,7 @@ import { LeadAssignmentModal } from './LeadAssignmentModal';
 import { AddNoteModal } from './AddNoteModal';
 import { AddFollowUpModal } from './AddFollowUpModal';
 import { TableSkeleton, CardSkeleton } from '@/components/ui/skeleton-loaders';
+import { LEAD_STATUSES, getLeadStatusDetails } from '@/lib/constants/lead-statuses';
 
 export function LeadsTab() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -96,15 +97,31 @@ export function LeadsTab() {
     }
   };
 
+  const handleStatusChange = async (id: string, newStatus: string) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/v1/admin/leads/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ leadStatus: newStatus }),
+      });
+      if (res.ok) {
+        toast.success(`Lead status updated to ${newStatus}`);
+        loadLeads();
+        if (selectedLead?.id === id) {
+          loadLeadDetails(id);
+          setSelectedLead({ ...selectedLead, leadStatus: newStatus });
+        }
+      } else {
+        toast.error('Failed to update status');
+      }
+    } catch (e) {
+      toast.error('Error updating status');
+    }
+  };
+
   const statusCls = (s: string) => {
-    const m: Record<string, string> = {
-      new: 'bg-[#e8f0fe] text-[#1a73e8]',
-      contacted: 'bg-[#fef7e0] text-[#f29900]',
-      qualified: 'bg-[#e6f4ea] text-[#1e8e3e]',
-      resolved: 'bg-[#e6f4ea] text-[#1e8e3e]',
-      closed: 'bg-gray-100 text-gray-700',
-    };
-    return m[s] || 'bg-gray-100 text-gray-700';
+    return getLeadStatusDetails(s).color;
   };
 
   const toggleSelectAll = () => {
@@ -269,9 +286,19 @@ export function LeadsTab() {
                         {assignedAgent ? `${assignedAgent.firstName} ${assignedAgent.lastName}` : <span className="text-xs text-gray-400 italic">Unassigned</span>}
                       </TableCell>
                       <TableCell className="py-4">
-                        <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${statusCls(lead.leadStatus || lead.status)}`}>
-                          {lead.leadStatus || lead.status}
-                        </span>
+                        <Select 
+                          value={lead.leadStatus || lead.status || 'new'} 
+                          onValueChange={(val) => handleStatusChange(lead.id, val)}
+                        >
+                          <SelectTrigger className={`h-6 px-2 py-0 border-none rounded text-[10px] font-bold uppercase focus:ring-0 w-fit ${statusCls(lead.leadStatus || lead.status)}`} onClick={(e) => e.stopPropagation()}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {LEAD_STATUSES.map(status => (
+                              <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </TableCell>
                       <TableCell className="py-4">
                         <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${
@@ -358,9 +385,21 @@ export function LeadsTab() {
                   </div>
                   
                   <div className="flex flex-wrap items-center justify-between mt-2 pt-3 border-t border-gray-100 gap-2 pl-7">
-                    <div className="flex gap-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(lead.leadStatus || lead.status)}`}>{lead.leadStatus || lead.status}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Select 
+                        value={lead.leadStatus || lead.status || 'new'} 
+                        onValueChange={(val) => handleStatusChange(lead.id, val)}
+                      >
+                        <SelectTrigger className={`h-6 px-2 py-0 border-none rounded text-[10px] font-bold uppercase focus:ring-0 w-fit ${statusCls(lead.leadStatus || lead.status)}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LEAD_STATUSES.map(status => (
+                            <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide flex items-center ${
                         lead.priority === 'high' ? 'bg-red-100 text-red-700' :
                         lead.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
                       }`}>{lead.priority || 'normal'}</span>
@@ -435,9 +474,21 @@ export function LeadsTab() {
                       <h2 className="text-lg font-bold text-gray-900 leading-tight">
                         {selectedLead.user ? `${selectedLead.user.firstName || ''} ${selectedLead.user.lastName || ''}`.trim() || selectedLead.user.email : 'Guest'}
                       </h2>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-1 inline-block ${statusCls(selectedLead.leadStatus || selectedLead.status)}`}>
-                        {selectedLead.leadStatus || selectedLead.status}
-                      </span>
+                      <div className="mt-1">
+                        <Select 
+                          value={selectedLead.leadStatus || selectedLead.status || 'new'} 
+                          onValueChange={(val) => handleStatusChange(selectedLead.id, val)}
+                        >
+                          <SelectTrigger className={`h-6 px-2 py-0 border-none rounded text-[10px] font-bold uppercase focus:ring-0 w-fit ${statusCls(selectedLead.leadStatus || selectedLead.status)}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {LEAD_STATUSES.map(status => (
+                              <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -8,14 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { LeadActionModal } from "./LeadActionModal"
 import { EmptyState } from "@/components/dashboard/user/shared"
-
-const inquiryStatusColor: Record<string, string> = {
-  new: "bg-blue-100 text-blue-700 border-blue-300",
-  contacted: "bg-purple-100 text-purple-700 border-purple-300",
-  qualified: "bg-indigo-100 text-indigo-700 border-indigo-300",
-  proposal_sent: "bg-yellow-100 text-yellow-700 border-yellow-300",
-  closed: "bg-green-100 text-green-700 border-green-300",
-}
+import { getLeadStatusDetails } from '@/lib/constants/lead-statuses'
 
 interface AgentLeadsTabProps {
   loading: boolean
@@ -123,8 +116,8 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                       </div>
                       <div className="flex justify-between items-center mt-1">
                         <p className="text-[10px] text-gray-500">Assigned: {new Date(lead.assignedAt).toLocaleDateString()}</p>
-                        <Badge variant="outline" className={`capitalize text-[11px] ${inquiryStatusColor[lead.inquiry?.leadStatus] || "bg-gray-100"}`}>
-                          {lead.inquiry?.leadStatus || lead.inquiry?.status || 'new'}
+                        <Badge variant="outline" className={`capitalize text-[11px] ${getLeadStatusDetails(lead.inquiry?.leadStatus).color}`}>
+                          {getLeadStatusDetails(lead.inquiry?.leadStatus || lead.inquiry?.status).label}
                         </Badge>
                       </div>
                     </div>
@@ -182,8 +175,8 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                       </div>
                     </TableCell>
                     <TableCell className="py-4">
-                      <Badge variant="outline" className={`capitalize text-[11px] ${inquiryStatusColor[lead.inquiry?.leadStatus] || "bg-gray-100"}`}>
-                        {lead.inquiry?.leadStatus || lead.inquiry?.status || 'new'}
+                      <Badge variant="outline" className={`capitalize text-[11px] ${getLeadStatusDetails(lead.inquiry?.leadStatus).color}`}>
+                        {getLeadStatusDetails(lead.inquiry?.leadStatus || lead.inquiry?.status).label}
                       </Badge>
                     </TableCell>
                     <TableCell className="py-4">
@@ -251,8 +244,8 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
                   <div>
                     <p className="text-xs font-semibold uppercase text-gray-500 tracking-wider mb-1">Status</p>
-                    <Badge variant="outline" className={`capitalize ${inquiryStatusColor[selectedItem.inquiry?.leadStatus] || "bg-gray-100"}`}>
-                      {selectedItem.inquiry?.leadStatus || selectedItem.inquiry?.status || 'new'}
+                    <Badge variant="outline" className={`capitalize ${getLeadStatusDetails(selectedItem.inquiry?.leadStatus).color}`}>
+                      {getLeadStatusDetails(selectedItem.inquiry?.leadStatus || selectedItem.inquiry?.status).label}
                     </Badge>
                   </div>
                   <div className="text-right">

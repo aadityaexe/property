@@ -136,7 +136,7 @@ model Inquiry {
   nextFollowUp DateTime?
 
   // Lead Pipeline Fields
-  leadStatus      String    @default("new") // new, contacted, qualified, proposal, negotiation, closedWon, closedLost
+  leadStatus      String    @default("new") // new, contacted, qualified, proposal_sent, negotiation, closed, rejected
   assignedAgentId String?   @db.ObjectId
   source          String?   // website, referral, walkIn, phone, social
   isQualified     Boolean   @default(false)

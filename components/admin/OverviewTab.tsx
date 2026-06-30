@@ -16,12 +16,14 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { DateRange } from "react-day-picker";
+import { PropertyCard } from '@/components/dashboard/agent/shared';
+import { LEAD_STATUSES, getLeadStatusDetails } from '@/lib/constants/lead-statuses';
 
 export function OverviewTab() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [period, setPeriod] = useState('this-month');
+  const [period, setPeriod] = useState('all');
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: undefined,
     to: undefined,
@@ -84,11 +86,11 @@ export function OverviewTab() {
 
   // Fallbacks if data is missing
   const stats = data?.stats || { totalLeads: 0, siteVisits: 0, dealsInProgress: 0, dealsClosed: 0, revenueThisMonth: 0 };
-  const pipeline = data?.pipeline || { new: 0, contacted: 0, qualified: 0, proposal: 0, negotiation: 0, closedWon: 0, closedLost: 0 };
-  const maxPipelineValue = Math.max(
-    pipeline.new, pipeline.contacted, pipeline.qualified, pipeline.proposal, 
-    pipeline.negotiation, pipeline.closedWon, pipeline.closedLost, 1
-  );
+  const pipeline = data?.pipeline || {};
+  let maxPipelineValue = 1;
+  if (data?.pipeline) {
+    maxPipelineValue = Math.max(1, ...Object.values(data.pipeline) as number[]);
+  }
   const recentLeads = data?.recentLeads || [];
   const info = data?.infoCards || { properties: {}, verification: {}, govt: {}, docs: {} };
   const agents = data?.agentPerformance || [];
@@ -148,6 +150,7 @@ export function OverviewTab() {
               <SelectItem value="today">Today</SelectItem>
               <SelectItem value="this-week">This Week</SelectItem>
               <SelectItem value="this-month">This Month</SelectItem>
+              <SelectItem value="all">All Time</SelectItem>
             </SelectContent>
           </Select>
           <Button onClick={() => router.push('?tab=properties')} className="h-10 bg-[#005c42] hover:bg-[#004733] text-white shadow-md font-medium rounded-xl px-5">
@@ -193,22 +196,22 @@ export function OverviewTab() {
               </CardHeader>
               <CardContent className="p-4 pt-0">
                 <div className="flex flex-col gap-3">
-                  {[
-                    { label: 'New Leads', val: pipeline.new, color: 'bg-[#a3e4c4]', text: 'text-[#00a85a]' },
-                    { label: 'Contacted', val: pipeline.contacted, color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
-                    { label: 'Qualified', val: pipeline.qualified, color: 'bg-[#aecbfa]', text: 'text-[#1a73e8]' },
-                    { label: 'Proposal', val: pipeline.proposal, color: 'bg-[#d2e3fc]', text: 'text-[#1a73e8]' },
-                    { label: 'Negotiation', val: pipeline.negotiation, color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
-                    { label: 'Closed Won', val: pipeline.closedWon, color: 'bg-[#00a85a]', text: 'text-[#00a85a]' },
-                    { label: 'Closed Lost', val: pipeline.closedLost, color: 'bg-[#f28b82]', text: 'text-[#d93025]' },
-                  ].map((item, idx) => {
-                    const widthPercent = (item.val / maxPipelineValue) * 100;
+                  {LEAD_STATUSES.map((status, idx) => {
+                    const val = pipeline[status.value] || 0;
+                    const widthPercent = maxPipelineValue > 0 ? (val / maxPipelineValue) * 100 : 0;
+                    
+                    // Generate color classes based on the constant
+                    // e.g. "bg-green-100 text-green-700 border-green-300"
+                    const colorParts = status.color.split(' ');
+                    const bgColor = colorParts.find(c => c.startsWith('bg-')) || 'bg-gray-100';
+                    const textColor = colorParts.find(c => c.startsWith('text-')) || 'text-gray-700';
+
                     return (
                     <div key={idx} className="flex items-center justify-between text-xs">
-                      <span className={`w-24 font-medium ${item.text}`}>{item.label}</span>
-                      <span className="w-6 text-right font-bold text-gray-700">{item.val}</span>
+                      <span className={`w-28 font-medium ${textColor}`}>{status.label}</span>
+                      <span className="w-6 text-right font-bold text-gray-700">{val}</span>
                       <div className="flex-1 flex justify-center ml-4">
-                        <div className={`h-5 rounded-sm ${item.color} mx-auto`} style={{ width: `${Math.max(widthPercent, 5)}%` }} />
+                        <div className={`h-5 rounded-sm ${bgColor} mx-auto`} style={{ width: `${Math.max(widthPercent, 5)}%` }} />
                       </div>
                     </div>
                   )})}
@@ -237,16 +240,13 @@ export function OverviewTab() {
                           <TableCell colSpan={3} className="text-center py-6 text-gray-400">No leads found.</TableCell>
                        </TableRow>
                     ) : recentLeads.map((row: any, i: number) => {
-                      let stColor = 'text-gray-500 bg-gray-100';
-                      if(row.status === 'new') stColor = 'text-[#00a85a] bg-[#e6f6ee]';
-                      else if(row.status === 'contacted') stColor = 'text-[#f29900] bg-[#fef4e6]';
-                      else if(row.status === 'qualified') stColor = 'text-[#1a73e8] bg-[#e8f0fe]';
+                      const statusDetails = getLeadStatusDetails(row.status);
                       return (
                       <TableRow key={i} className="border-b border-gray-50 last:border-none hover:bg-gray-50/50 transition-colors">
                         <TableCell className="py-2.5 px-4 font-medium text-gray-800">{row.name}</TableCell>
                         <TableCell className="py-2.5 px-4 text-gray-500">{row.loc}</TableCell>
                         <TableCell className="py-2.5 px-4">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${stColor}`}>{row.status}</span>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold capitalize ${statusDetails.color}`}>{statusDetails.label}</span>
                         </TableCell>
                       </TableRow>
                     )})}

@@ -133,13 +133,20 @@ export function PropertySidebar({
                     <h4 className="text-sm font-bold text-gray-900">Documents ({selectedProperty.documents?.length || 0})</h4>
                     <span className="text-xs text-[#004733] font-semibold cursor-pointer hover:underline" onClick={() => setShowAllDocsModal(true)}>View All</span>
                   </div>
-                  <div className="flex flex-wrap gap-4 px-2">
+                  <div className="flex flex-col gap-2">
                     {selectedProperty.documents && selectedProperty.documents.length > 0 ? (
-                      selectedProperty.documents.map((doc: any, i: number) => (
-                        <a key={i} href={doc.url || '#'} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity">
-                          <FileText className={`h-5 w-5 ${doc.status === 'verified' ? 'text-[#004733]' : 'text-gray-300'}`} />
-                          <span className="text-[9px] font-semibold text-gray-700">{doc.title || doc.type || 'Document'}</span>
-                          <span className={`text-[8px] font-bold ${doc.status === 'verified' ? 'text-[#1e8e3e]' : 'text-[#f29900]'}`}>{doc.status === 'verified' ? 'Verified' : 'Pending'}</span>
+                      selectedProperty.documents.slice(0, 4).map((doc: any, i: number) => (
+                        <a key={i} href={doc.url || '#'} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-2 rounded-lg border border-gray-100 bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer group">
+                          <div className="flex items-center gap-2.5 overflow-hidden">
+                            <div className={`p-1.5 rounded-md shrink-0 ${doc.status === 'verified' ? 'bg-[#e6f4ea] text-[#1e8e3e]' : 'bg-orange-50 text-orange-500'}`}>
+                              <FileText className="h-4 w-4" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-[11px] font-bold text-gray-900 truncate">{doc.title || doc.type || 'Document'}</span>
+                              <span className={`text-[9px] font-semibold ${doc.status === 'verified' ? 'text-[#1e8e3e]' : 'text-[#f29900]'}`}>{doc.status === 'verified' ? 'Verified' : 'Pending'}</span>
+                            </div>
+                          </div>
+                          <svg className="h-3.5 w-3.5 text-gray-400 group-hover:text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                         </a>
                       ))
                     ) : (

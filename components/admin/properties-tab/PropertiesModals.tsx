@@ -109,11 +109,11 @@ export function PropertiesModals({
       
       {/* All Documents Modal */}
       <Dialog open={showAllDocsModal} onOpenChange={setShowAllDocsModal}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>All Documents</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-4 py-2 flex-1 overflow-y-auto">
             {selectedProperty?.documents && selectedProperty.documents.length > 0 ? (
               <div className="grid gap-3">
                 {selectedProperty.documents.map((doc: any, i: number) => (

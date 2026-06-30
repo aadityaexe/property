@@ -53,11 +53,11 @@ export async function GET(req: Request) {
     const totalLeads = await prisma.inquiry.count({ where: dateFilter });
     const siteVisits = await prisma.tourBooking.count({ where: dateFilter });
     const dealsInProgress = await prisma.inquiry.count({
-      where: { ...dateFilter, leadStatus: { in: ['proposal', 'negotiation'] } }
+      where: { ...dateFilter, leadStatus: { in: ['proposal', 'proposal_sent', 'negotiation'] } }
     });
     
     const dealsClosed = await prisma.inquiry.count({
-      where: { ...dateFilter, leadStatus: 'closedWon' }
+      where: { ...dateFilter, leadStatus: { in: ['closedWon', 'closed'] } }
     });
     
     const revenueRaw = await prisma.commissionRecord.aggregate({
@@ -70,10 +70,10 @@ export async function GET(req: Request) {
     const prevTotalLeads = await prisma.inquiry.count({ where: prevDateFilter });
     const prevSiteVisits = await prisma.tourBooking.count({ where: prevDateFilter });
     const prevDealsInProgress = await prisma.inquiry.count({
-      where: { ...prevDateFilter, leadStatus: { in: ['proposal', 'negotiation'] } }
+      where: { ...prevDateFilter, leadStatus: { in: ['proposal', 'proposal_sent', 'negotiation'] } }
     });
     const prevDealsClosed = await prisma.inquiry.count({
-      where: { ...prevDateFilter, leadStatus: 'closedWon' }
+      where: { ...prevDateFilter, leadStatus: { in: ['closedWon', 'closed'] } }
     });
     const prevRevenueRaw = await prisma.commissionRecord.aggregate({
       where: prevDateFilter,
@@ -132,13 +132,15 @@ export async function GET(req: Request) {
       _count: { _all: true },
       where: dateFilter
     });
-    const pipeline = {
-      new: 0, contacted: 0, qualified: 0, proposal: 0, negotiation: 0, closedWon: 0, closedLost: 0
-    };
+    const pipeline: Record<string, number> = {};
     pipelineGroups.forEach(g => {
-      if (g.leadStatus in pipeline) {
-        pipeline[g.leadStatus as keyof typeof pipeline] = g._count._all;
-      }
+      let status = g.leadStatus || 'new';
+      // Map old legacy statuses to new unified statuses
+      if (status === 'proposal') status = 'proposal_sent';
+      if (status === 'closedWon') status = 'closed';
+      if (status === 'closedLost') status = 'rejected';
+      
+      pipeline[status] = (pipeline[status] || 0) + g._count._all;
     });
 
     // 3. Leads Overview (Recent 5)
