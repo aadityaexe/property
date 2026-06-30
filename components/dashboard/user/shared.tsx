@@ -42,12 +42,13 @@ const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> =
   sold:      { bg: "bg-gray-100",  text: "text-gray-500",   dot: "bg-gray-400" },
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const s = STATUS_STYLES[status] ?? { bg: "bg-secondary", text: "text-foreground", dot: "bg-muted-foreground" }
+export function StatusBadge({ status }: { status?: string | null }) {
+  const safeStatus = status || "unknown"
+  const s = STATUS_STYLES[safeStatus.toLowerCase()] ?? { bg: "bg-secondary", text: "text-foreground", dot: "bg-muted-foreground" }
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${s.bg} ${s.text} ring-1 ring-inset ring-${s.text.replace('text-', '')}/10`}>
       <span className={`h-1.5 w-1.5 rounded-full ${s.dot} shadow-sm`} />
-      {status.replace(/_/g, ' ')}
+      {safeStatus.replace(/_/g, ' ')}
     </span>
   )
 }
@@ -57,28 +58,29 @@ export function StatCard({ label, value, icon: Icon, colorClass, loading, sub }:
   label: string; value: string | number; icon: React.ElementType
   colorClass: string; loading: boolean; sub?: string
 }) {
+  const textColor = colorClass.split(' ').find(c => c.startsWith('text-')) || 'text-primary';
+  const bgColor = colorClass.split(' ').find(c => c.startsWith('bg-')) || 'bg-primary/10';
+
   return (
-    <Card className="group overflow-hidden border border-border/50 bg-card/50 backdrop-blur-sm shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:bg-card hover:border-border">
-      <CardContent className="p-5 sm:p-6 relative">
-        <div className={`absolute top-0 right-0 p-4 opacity-5 transition-transform duration-500 group-hover:scale-150 group-hover:opacity-10 ${colorClass.split(' ')[1]}`}>
-          <Icon className="h-24 w-24 -mr-8 -mt-8" />
+    <div className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/60 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/80">
+      <div className={`absolute -right-6 -top-6 h-24 w-24 rounded-full ${bgColor} blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:opacity-70`} />
+      
+      <div className="relative z-10 flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">{label}</p>
+          {loading ? (
+            <div className="mt-1.5 h-8 w-24 rounded-lg bg-muted/60 animate-pulse" />
+          ) : (
+            <p className="mt-1 text-2xl font-black tracking-tight text-slate-800 drop-shadow-sm">{value}</p>
+          )}
+          {sub && !loading && <p className="mt-1 text-xs font-medium text-muted-foreground">{sub}</p>}
         </div>
-        <div className="flex items-start justify-between gap-3 relative z-10">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">{label}</p>
-            {loading ? (
-              <Skeleton className="mt-2 h-8 w-24 rounded-md" />
-            ) : (
-              <p className="mt-1 text-3xl font-black tracking-tight text-foreground">{value}</p>
-            )}
-            {sub && !loading && <p className="mt-1 text-xs font-medium text-muted-foreground">{sub}</p>}
-          </div>
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 ${colorClass}`}>
-            <Icon className="h-5 w-5" />
-          </div>
+        
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${bgColor} ${textColor} border border-white/60 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
+          <Icon className="h-5 w-5 drop-shadow-sm" strokeWidth={2.5} />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
