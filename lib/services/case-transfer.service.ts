@@ -1,6 +1,7 @@
 import db from '../db';
 import { UserRole, CaseStatus, TransferType, CaseType } from '@prisma/client';
 import { PropertyWorkflowService } from './property-workflow.service';
+import { createNotification } from '../notifications';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Transfer Matrix — exact match to the diagram's "WHO CAN TRANSFER TO WHOM?"
@@ -206,6 +207,12 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
+      await createNotification(
+        toUserId,
+        '💼 Case Assigned',
+        `A new case has been assigned to you. Please review it in your dashboard.`
+      );
+      
       return updatedCase;
     });
   }
@@ -282,6 +289,12 @@ export class CaseTransferService {
       if (updatedCase.propertyId) {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
+
+      await createNotification(
+        toUserId,
+        '↩️ Case Returned',
+        `Case has been returned to you for further action.`
+      );
 
       return updatedCase;
     });
@@ -370,6 +383,12 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
+      await createNotification(
+        targetUser.id,
+        '🚨 Case Escalated',
+        `Urgent: A case has been escalated to you.`
+      );
+
       return updatedCase;
     });
   }
@@ -419,6 +438,12 @@ export class CaseTransferService {
       if (updatedCase.propertyId) {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
+
+      await createNotification(
+        caseItem.createdBy,
+        '✅ Case Approved',
+        `Your case has been approved by Admin.`
+      );
 
       return updatedCase;
     });
@@ -509,6 +534,12 @@ export class CaseTransferService {
       if (updatedCase.propertyId) {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
+
+      await createNotification(
+        caseItem.createdBy,
+        '🔒 Case Closed',
+        `Your case has been closed.`
+      );
 
       return updatedCase;
     });

@@ -39,8 +39,8 @@ export async function getProperties(params: PropertySearchParams) {
       { description: { contains: search, mode: 'insensitive' } },
     ];
   }
-  if (type) where.listingType = type;
-  if (purpose) where.purpose = purpose;
+  if (type) where.listingType = { equals: type, mode: 'insensitive' };
+  if (purpose) where.purpose = { equals: purpose, mode: 'insensitive' };
   if (location) where.location = { contains: location, mode: 'insensitive' };
   
   if (minPrice > 0 || maxPrice > 0) {

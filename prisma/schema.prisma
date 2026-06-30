@@ -53,6 +53,7 @@ model User {
   transfersSent       CaseTransfer[]    @relation("TransferFromUser")
   transfersRcvd       CaseTransfer[]    @relation("TransferToUser")
   caseAuditLogs       CaseActivityLog[] @relation("CaseUserAuditLogs")
+  adminTasks          AdminTask[]       @relation("AssignedTasks")
 }
 
 model Profile {
@@ -307,6 +308,21 @@ model HowItWorksStep {
   description String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model AdminTask {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  description String?
+  priority    String    @default("medium") // low, medium, high
+  status      String    @default("pending") // pending, completed
+  dueDate     DateTime?
+  
+  assignedToId String   @db.ObjectId
+  assignedTo   User     @relation("AssignedTasks", fields: [assignedToId], references: [id])
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 model Notification {

@@ -48,6 +48,7 @@ const BLOGS = [
 
 const ROLES_TO_SEED = ['user', 'agent', 'surveyor', 'government', 'govt-partner', 'team']
 const NAMES = ['Ankit', 'Kavita', 'Rajat', 'Pooja', 'Vikram', 'Anjali', 'Manish', 'Suman', 'Rohan', 'Snehal']
+const LAST_NAMES = ['Kumar', 'Sharma', 'Singh', 'Verma', 'Patel', 'Das', 'Gupta', 'Mehta']
 
 async function main() {
   console.log('🌱 Starting database seed (without deleting old data)...')
@@ -68,7 +69,7 @@ async function main() {
           email,
           password: passwordHash,
           firstName: randomName,
-          lastName: 'Dummy',
+          lastName: LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)],
           role: role,
           phone: `+91 9${Math.floor(Math.random() * 900000000) + 100000000}`,
           status: 'active'
@@ -130,7 +131,8 @@ async function main() {
         beds: p.beds,
         baths: p.baths,
         area: p.area,
-        listingType: p.type,
+        listingType: p.title.includes('Villa') ? 'Villa' : p.title.includes('Land') ? 'Land' : p.title.includes('Office') || p.title.includes('Warehouse') || p.title.includes('Shop') ? 'Commercial' : p.title.includes('House') ? 'Duplex' : 'Apartment',
+        purpose: p.type,
         status: i % 4 === 0 ? 'pending' : 'approved',
         imageUrl: p.img,
         imageUrls: [p.img],
