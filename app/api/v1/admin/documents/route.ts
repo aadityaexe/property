@@ -66,6 +66,18 @@ export async function PUT(req: NextRequest) {
       data: { status }
     });
 
+    if ((status === 'verified' || status === 'rejected') && document.userId) {
+      await db.notification.create({
+        data: {
+          userId: document.userId,
+          title: `Document ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+          message: `Your document "${document.title}" has been ${status}.`,
+          type: status === 'verified' ? 'success' : 'error',
+          link: '/dashboard/user?tab=documents'
+        }
+      });
+    }
+
     return NextResponse.json({ success: true, data: document });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : error.message }, { status: 500 });

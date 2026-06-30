@@ -104,6 +104,8 @@ export async function POST(req: NextRequest) {
     await logLeadAction(auth.user.userId, 'lead.reassigned', inquiryId, {
       previousAgentId: existingAssignment.agentId,
       newAgentId: agentId,
+      agentName: `${agent.firstName || ''} ${agent.lastName || ''}`.trim(),
+      notes,
     });
   } else {
     // First assignment — notify agent
@@ -112,6 +114,8 @@ export async function POST(req: NextRequest) {
 
     await logLeadAction(auth.user.userId, 'lead.assigned', inquiryId, {
       agentId,
+      agentName: `${agent.firstName || ''} ${agent.lastName || ''}`.trim(),
+      notes,
     });
   }
 

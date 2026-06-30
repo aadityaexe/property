@@ -43,7 +43,8 @@ export async function GET(req: NextRequest) {
       include: {
         owner: { select: { id: true, firstName: true, lastName: true, email: true } },
         surveyTasks: { select: { id: true, status: true, surveyorId: true } },
-        documents: { select: { id: true, url: true, type: true } },
+        documents: { select: { id: true, title: true, url: true, type: true, status: true, createdAt: true } },
+        notes: { select: { id: true, content: true, createdAt: true, author: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: 'desc' } },
       },
     }),
     db.property.count({ where }),

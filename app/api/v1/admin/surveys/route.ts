@@ -64,6 +64,15 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    await db.notification.create({
+      data: {
+        userId: body.surveyorId,
+        title: 'New Survey Task Assigned',
+        message: `You have been assigned a new survey task for property: ${body.propertyId ? 'See details' : 'General task'}.`,
+        type: 'info',
+        link: '/dashboard/surveyor'
+      }
+    });
     if (body.propertyId && body.propertyId.trim() !== '') {
       await db.property.update({
         where: { id: body.propertyId },

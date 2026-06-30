@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, applySlowDown } from '@/lib/rate-limit';
 import crypto from 'crypto';
 import { z } from 'zod';
 
@@ -23,12 +23,16 @@ export async function POST(req: NextRequest) {
     const { email } = result.data;
 
     // Apply rate limiting: Max 3 requests per 10 minutes per IP
-    if (!(await rateLimit(req, 3, 600000))) {
+    const rateLimitResult = await rateLimit(req, 3, 600000);
+    
+    if (!rateLimitResult.success) {
       return NextResponse.json(
         { success: false, message: 'Too many requests. Please try again later.' },
-        { status: 429 }
+        { status: 429, headers: rateLimitResult.headers }
       );
     }
+
+    await applySlowDown(req, 2, 1000);
 
     const user = await db.user.findUnique({
       where: { email },

@@ -32,7 +32,7 @@ export async function PUT(
 
   const { id } = await params;
   const body = await req.json();
-  const { role, status } = body;
+  const { role, status, firstName, lastName, email, phone } = body;
 
   const validRoles = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
   const validStatuses = ['active', 'suspended', 'banned'];
@@ -44,11 +44,19 @@ export async function PUT(
     return NextResponse.json({ success: false, message: 'Invalid status' }, { status: 400 });
   }
 
+  const updateData: any = {};
+  if (role !== undefined) updateData.role = role;
+  if (status !== undefined) updateData.status = status;
+  if (firstName !== undefined) updateData.firstName = firstName;
+  if (lastName !== undefined) updateData.lastName = lastName;
+  if (email !== undefined) updateData.email = email;
+  if (phone !== undefined) updateData.phone = phone;
+
   const updated = await db.user.update({
     where: { id },
-    data: { role, status },
+    data: updateData,
     select: {
-      id: true, email: true, firstName: true, lastName: true, role: true, status: true,
+      id: true, email: true, firstName: true, lastName: true, phone: true, role: true, status: true, profile: true, createdAt: true
     },
   });
 

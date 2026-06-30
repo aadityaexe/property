@@ -117,7 +117,14 @@ export async function POST(req: NextRequest) {
     },
   });
 
-
-
+  await db.notification.create({
+    data: {
+      userId: property.ownerId,
+      title: 'New Property Inquiry',
+      message: `You have received a new inquiry on your property "${property.title}".`,
+      type: 'info',
+      link: '/dashboard/user?tab=incoming-inquiries'
+    }
+  });
   return NextResponse.json({ success: true, data: inquiry }, { status: 201 });
 }

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get('status') || '';
 
   const where: Record<string, unknown> = {};
-  if (auth.user.role !== 'admin') {
+  if (auth.user.role !== 'admin' && auth.user.role !== 'team') {
     where.userId = auth.user.userId;
   }
   if (type) where.type = type;
@@ -25,7 +25,10 @@ export async function GET(req: NextRequest) {
       skip: (page - 1) * pageSize,
       take: pageSize,
       orderBy: { createdAt: 'desc' },
-      include: { property: { select: { id: true, title: true, location: true, price: true, status: true } } }
+      include: { 
+        property: { select: { id: true, title: true, location: true, price: true, status: true } },
+        user: { select: { id: true, firstName: true, lastName: true, role: true, profile: { select: { avatarUrl: true } } } }
+      }
     }),
     db.document.count({ where }),
   ]);

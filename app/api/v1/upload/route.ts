@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import { existsSync } from 'fs';
-import path from 'path';
-import crypto from 'crypto';
+import cloudinary from '@/lib/cloudinary';
 import { isAuthenticated, requireRole } from '@/lib/api-auth';
 
-// 5MB limit
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+// 10MB limit (Cloudinary free plan supports up to 10MB)
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
+
+const VALID_FOLDERS = ['properties', 'avatars', 'documents', 'verification', 'images', 'settings'];
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,47 +24,52 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
+    const folder = (formData.get('folder') as string) || 'images';
 
     if (!file) {
       return NextResponse.json({ success: false, message: 'No file uploaded' }, { status: 400 });
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ success: false, message: 'File size exceeds 5MB limit' }, { status: 400 });
+      return NextResponse.json({ success: false, message: 'File size exceeds 10MB limit' }, { status: 400 });
     }
 
     if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return NextResponse.json({ success: false, message: 'Invalid file type. Allowed: JPG, PNG, WEBP, PDF, DOC' }, { status: 400 });
+      return NextResponse.json({ success: false, message: 'Invalid file type. Allowed: JPG, PNG, WEBP, GIF, AVIF, PDF, DOC' }, { status: 400 });
     }
 
-    // Convert file to buffer
+    // Validate folder name
+    const safeFolder = VALID_FOLDERS.includes(folder) ? folder : 'images';
+
+    // Convert file to base64 data URI for Cloudinary upload
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+    const dataUri = `data:${file.type};base64,${base64}`;
 
-    // Create unique filename
-    const uuid = crypto.randomUUID();
-    const extension = path.extname(file.name);
-    const filename = `${uuid}${extension}`;
+    // Determine resource type: PDFs and docs are 'raw', images are 'image'
+    const isDocument = file.type === 'application/pdf' ||
+      file.type === 'application/msword' ||
+      file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-    // Ensure upload directory exists
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-    if (!existsSync(uploadDir)) {
-      await mkdir(uploadDir, { recursive: true });
-    }
-
-    // Write file to disk
-    const filePath = path.join(uploadDir, filename);
-    await writeFile(filePath, buffer);
-
-    // Return the public URL path
-    const fileUrl = `/uploads/${filename}`;
+    const result = await cloudinary.uploader.upload(dataUri, {
+      folder: `bharat-bhoomi/${safeFolder}`,
+      resource_type: isDocument ? 'raw' : 'image',
+      // Preserve original filename for documents
+      ...(isDocument ? { use_filename: true, unique_filename: true } : {}),
+    });
 
     return NextResponse.json({
       success: true,
-      url: fileUrl,
+      url: result.secure_url,
+      publicId: result.public_id,
+      format: result.format,
+      width: result.width || null,
+      height: result.height || null,
+      bytes: result.bytes,
       filename: file.name,
       mimetype: file.type,
-      size: file.size
+      size: file.size,
     }, { status: 201 });
 
   } catch (error: any) {

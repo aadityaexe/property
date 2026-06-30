@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, applySlowDown } from '@/lib/rate-limit';
 import { hashPassword, generateToken } from '@/lib/auth';
 import { z } from 'zod';
 
@@ -14,12 +14,16 @@ const registerSchema = z.object({
 
 export async function POST(req: NextRequest) {
   // Allow a maximum of 5 registration attempts per 1 hour per IP
-  if (!(await rateLimit(req, 5, 3600000))) {
+  const rateLimitResult = await rateLimit(req, 5, 3600000);
+  
+  if (!rateLimitResult.success) {
     return NextResponse.json(
       { success: false, message: 'Too many requests. Please try again later.' },
-      { status: 429 }
+      { status: 429, headers: rateLimitResult.headers }
     );
   }
+
+  await applySlowDown(req, 3, 500);
 
   try {
     const body = await req.json();
@@ -87,7 +91,7 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60, // 1 hour
     });
 
     return response;

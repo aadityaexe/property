@@ -7,6 +7,10 @@ export async function GET(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   try {
+    if (!auth.user.userId.match(/^[0-9a-fA-F]{24}$/)) {
+      return NextResponse.json({ success: true, data: [] });
+    }
+
     const notifications = await db.notification.findMany({
       where: { userId: auth.user.userId },
       orderBy: { createdAt: 'desc' },
@@ -23,6 +27,10 @@ export async function PUT(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   try {
+    if (!auth.user.userId.match(/^[0-9a-fA-F]{24}$/)) {
+      return NextResponse.json({ success: true });
+    }
+
     const body = await req.json();
     const { id, read } = body;
 

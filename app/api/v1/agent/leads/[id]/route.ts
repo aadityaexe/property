@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import { logLeadAction } from '@/lib/audit';
+import { notifyLeadStatusChange } from '@/lib/notifications';
 
 /**
  * Agent Scoped Lead Detail API
@@ -91,6 +92,18 @@ export async function PUT(req: NextRequest, context: any) {
     changes: data,
     previousLeadStatus: existing.leadStatus,
   });
+
+  if (leadStatus && leadStatus !== existing.leadStatus) {
+    const leadWithUser = await db.inquiry.findUnique({ where: { id: inquiryId }, include: { property: true } });
+    if (leadWithUser && leadWithUser.userId) {
+      await notifyLeadStatusChange(
+        leadWithUser.userId,
+        leadWithUser.property?.title || 'Property',
+        existing.leadStatus,
+        leadStatus
+      );
+    }
+  }
 
   return NextResponse.json({ success: true, data: updated });
 }

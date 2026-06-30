@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, applySlowDown } from '@/lib/rate-limit';
 import { comparePassword, generateToken } from '@/lib/auth';
 import { z } from 'zod';
 
@@ -10,13 +10,18 @@ const loginSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  // Allow a maximum of 5 login attempts per 1 minute per IP
-  if (!(await rateLimit(req, 5, 60000))) {
+  // Allow a maximum of 5 login attempts per 15 minutes per IP
+  const rateLimitResult = await rateLimit(req, 5, 15 * 60 * 1000);
+  
+  if (!rateLimitResult.success) {
     return NextResponse.json(
       { success: false, message: 'Too many requests. Please try again later.' },
-      { status: 429 }
+      { status: 429, headers: rateLimitResult.headers }
     );
   }
+
+  // Artificial slow-down if attempts > 3
+  await applySlowDown(req, 3, 500);
 
   try {
     const body = await req.json();
@@ -83,7 +88,7 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60, // 1 hour
     });
 
     return response;

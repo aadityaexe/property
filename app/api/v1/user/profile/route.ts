@@ -32,12 +32,39 @@ export async function GET(req: NextRequest) {
   }
 }
 
+import { z } from 'zod';
+
+const profileUpdateSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  phone: z.string().optional(),
+  bio: z.string().optional(),
+  avatarUrl: z.string().url().optional().or(z.literal('')),
+  bankDetails: z.string().optional(),
+  licenseNumber: z.string().optional(),
+  brokerageName: z.string().optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zipCode: z.string().optional(),
+  country: z.string().optional(),
+});
+
 export async function PUT(req: NextRequest) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
   try {
     const body = await req.json();
+    const result = profileUpdateSchema.safeParse(body);
+    
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid input', errors: result.error.errors },
+        { status: 400 }
+      );
+    }
+
     const {
       firstName,
       lastName,
@@ -52,7 +79,7 @@ export async function PUT(req: NextRequest) {
       state,
       zipCode,
       country,
-    } = body;
+    } = result.data;
 
     // Update User model fields
     const updatedUser = await db.user.update({
@@ -62,6 +89,15 @@ export async function PUT(req: NextRequest) {
         lastName,
         phone,
       },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        role: true,
+        createdAt: true,
+      }
     });
 
     // Update or Create Profile model fields
