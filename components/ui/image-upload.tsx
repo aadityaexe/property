@@ -65,7 +65,7 @@ export function ImageUpload({
       const json = await res.json();
 
       if (json.success) {
-        onChange(json.data.url, json.data as UploadResult);
+        onChange(json.url, json as UploadResult);
       } else {
         setError(json.message ?? 'Upload failed');
       }
