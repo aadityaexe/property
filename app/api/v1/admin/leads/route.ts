@@ -73,13 +73,31 @@ export async function GET(req: NextRequest) {
       db.inquiry.count({ where }),
     ]);
 
-    // Get stats
-    const [totalLeads, newLeads, qualifiedLeads, connectedLeads] = await Promise.all([
+    // Get stats with trend vs last month
+    const now = new Date();
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    
+    const [
+      totalLeads, newLeads, qualifiedLeads, connectedLeads,
+      prevTotalLeads, prevNewLeads, prevQualifiedLeads, prevConnectedLeads
+    ] = await Promise.all([
       db.inquiry.count(),
       db.inquiry.count({ where: { leadStatus: 'new' } }),
       db.inquiry.count({ where: { isQualified: true } }),
       db.inquiry.count({ where: { isConnected: true } }),
+      
+      db.inquiry.count({ where: { createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
+      db.inquiry.count({ where: { leadStatus: 'new', createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
+      db.inquiry.count({ where: { isQualified: true, createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
+      db.inquiry.count({ where: { isConnected: true, createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
     ]);
+
+    const calcTrend = (current: number, previous: number) => {
+      if (previous === 0) return { value: current > 0 ? 100 : 0, isPositive: current >= 0, label: 'vs last month' };
+      const percent = ((current - previous) / previous) * 100;
+      return { value: Math.round(Math.abs(percent)), isPositive: percent >= 0, label: 'vs last month' };
+    };
 
     return NextResponse.json({
       success: true,
@@ -87,7 +105,12 @@ export async function GET(req: NextRequest) {
       total,
       page,
       pageSize,
-      stats: { totalLeads, newLeads, qualifiedLeads, connectedLeads },
+      stats: { 
+        totalLeads: { value: totalLeads, trend: calcTrend(totalLeads, prevTotalLeads) },
+        newLeads: { value: newLeads, trend: calcTrend(newLeads, prevNewLeads) },
+        qualifiedLeads: { value: qualifiedLeads, trend: calcTrend(qualifiedLeads, prevQualifiedLeads) },
+        connectedLeads: { value: connectedLeads, trend: calcTrend(connectedLeads, prevConnectedLeads) },
+      },
     });
   } catch (error: any) {
     console.error('Error fetching admin leads:', error);

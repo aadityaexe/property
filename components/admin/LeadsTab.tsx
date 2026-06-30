@@ -159,10 +159,34 @@ export function LeadsTab() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: 'Total Leads', value: stats.totalLeads, iconBg: 'bg-[#e8f0fe]', iconColor: 'text-[#1a73e8]', icon: Users, trend: '+5% vs last month', trendUp: true },
-            { label: 'New Leads', value: stats.newLeads, iconBg: 'bg-[#fef7e0]', iconColor: 'text-[#f29900]', icon: Clock, trend: '+12% vs last month', trendUp: true },
-            { label: 'Qualified', value: stats.qualifiedLeads, iconBg: 'bg-[#e6f4ea]', iconColor: 'text-[#1e8e3e]', icon: CheckCircle, trend: '+8% vs last month', trendUp: true },
-            { label: 'Connected', value: stats.connectedLeads, iconBg: 'bg-[#f3e8fd]', iconColor: 'text-[#9333ea]', icon: Briefcase, trend: '+15% vs last month', trendUp: true },
+            { 
+              label: 'Total Leads', 
+              value: stats.totalLeads?.value ?? stats.totalLeads ?? 0, 
+              iconBg: 'bg-[#e8f0fe]', iconColor: 'text-[#1a73e8]', icon: Users, 
+              trend: stats.totalLeads?.trend ? `${stats.totalLeads.trend.isPositive ? '+' : '-'}${stats.totalLeads.trend.value}% ${stats.totalLeads.trend.label}` : 'N/A', 
+              trendUp: stats.totalLeads?.trend?.isPositive ?? true 
+            },
+            { 
+              label: 'New Leads', 
+              value: stats.newLeads?.value ?? stats.newLeads ?? 0, 
+              iconBg: 'bg-[#fef7e0]', iconColor: 'text-[#f29900]', icon: Clock, 
+              trend: stats.newLeads?.trend ? `${stats.newLeads.trend.isPositive ? '+' : '-'}${stats.newLeads.trend.value}% ${stats.newLeads.trend.label}` : 'N/A', 
+              trendUp: stats.newLeads?.trend?.isPositive ?? true 
+            },
+            { 
+              label: 'Qualified', 
+              value: stats.qualifiedLeads?.value ?? stats.qualifiedLeads ?? 0, 
+              iconBg: 'bg-[#e6f4ea]', iconColor: 'text-[#1e8e3e]', icon: CheckCircle, 
+              trend: stats.qualifiedLeads?.trend ? `${stats.qualifiedLeads.trend.isPositive ? '+' : '-'}${stats.qualifiedLeads.trend.value}% ${stats.qualifiedLeads.trend.label}` : 'N/A', 
+              trendUp: stats.qualifiedLeads?.trend?.isPositive ?? true 
+            },
+            { 
+              label: 'Connected', 
+              value: stats.connectedLeads?.value ?? stats.connectedLeads ?? 0, 
+              iconBg: 'bg-[#f3e8fd]', iconColor: 'text-[#9333ea]', icon: Briefcase, 
+              trend: stats.connectedLeads?.trend ? `${stats.connectedLeads.trend.isPositive ? '+' : '-'}${stats.connectedLeads.trend.value}% ${stats.connectedLeads.trend.label}` : 'N/A', 
+              trendUp: stats.connectedLeads?.trend?.isPositive ?? true 
+            },
           ].map((s, i) => (
             <Card key={i} className="border border-gray-100 shadow-sm bg-white rounded-xl overflow-hidden hover:shadow-md transition-all">
               <CardContent className="p-4 flex flex-col gap-3">
