@@ -1,13 +1,16 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useDebounce } from '@/hooks/use-debounce';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Search, Trash2, RefreshCw, ExternalLink, MoreHorizontal, FileText, User, Building, Calendar, X, FileCheck, FileX, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import { TableSkeleton, CardSkeleton } from '@/components/ui/skeleton-loaders';
 
 function getToken(): string {
   if (typeof window === 'undefined') return '';
@@ -29,22 +32,6 @@ async function apiFetch(url: string, options: RequestInit = {}) {
 const STATUSES = ['pending', 'verified', 'rejected'];
 const TYPES = ['id_proof', 'address_proof', 'property_deed', 'tax_receipt', 'survey_report', 'other'];
 
-function SkeletonRows({ cols, rows = 6 }: { cols: number; rows?: number }) {
-  return (
-    <>
-      {Array.from({ length: rows }).map((_, i) => (
-        <TableRow key={i}>
-          {Array.from({ length: cols }).map((__, j) => (
-            <TableCell key={j}>
-              <div className="h-4 rounded bg-gray-200 animate-pulse" />
-            </TableCell>
-          ))}
-        </TableRow>
-      ))}
-    </>
-  );
-}
-
 function statusCls(status: string): string {
   const m: Record<string, string> = {
     pending: 'bg-[#fef4e6] text-[#f29900]',
@@ -58,23 +45,37 @@ export function DocumentsTab() {
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500);
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+
+  // Selection and Sidebar State
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch(`/api/v1/admin/documents?search=${search}&status=${statusFilter}&type=${typeFilter}`);
+      const res = await apiFetch(`/api/v1/admin/documents?search=${debouncedSearch}&status=${statusFilter}&type=${typeFilter}`);
       if (res.ok) {
         const json = await res.json();
         setDocuments(json.data || []);
+        if (selectedItem) {
+          const updated = (json.data || []).find((i: any) => i.id === selectedItem.id);
+          if (updated) setSelectedItem(updated);
+        }
       }
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, typeFilter]);
+  }, [debouncedSearch, statusFilter, typeFilter, selectedItem]);
 
   useEffect(() => { loadDocuments(); }, [loadDocuments]);
+
+  const filteredDocuments = documents.filter(doc => {
+    const s = search.toLowerCase();
+    return doc.title.toLowerCase().includes(s) || (doc.user && `${doc.user.firstName} ${doc.user.lastName}`.toLowerCase().includes(s)) || doc.user?.email?.toLowerCase().includes(s);
+  });
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     try {
@@ -101,6 +102,7 @@ export function DocumentsTab() {
       const json = await res.json();
       if (res.ok && json.success) {
         toast.success('Document deleted!');
+        if (selectedItem?.id === id) setSelectedItem(null);
         loadDocuments();
       } else {
         toast.error(json.message || 'Failed to delete document');
@@ -110,19 +112,26 @@ export function DocumentsTab() {
     }
   };
 
-  return (
-    <div className="space-y-4 animate-fade-in p-1 lg:p-4 bg-[#f8fcf9] min-h-screen">
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredDocuments.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filteredDocuments.map((i) => i.id)));
+  };
 
-      {/* Header Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-          <Input
-            placeholder="Search user email or title..."
-            className="pl-9 w-full h-10 border-gray-200 bg-white shadow-sm font-medium rounded-xl focus-visible:ring-[#005c42]"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+  const toggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) newSet.delete(id);
+    else newSet.add(id);
+    setSelectedIds(newSet);
+  };
+
+  return (
+    <div className="flex h-full w-full max-w-full flex-col min-w-0 gap-6 p-1 pb-10">
+      
+      {/* ─── Top Header ─── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Document Center</h1>
+          <p className="text-sm text-gray-500 mt-1">Review, verify, and manage user and property documents</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -143,140 +152,286 @@ export function DocumentsTab() {
               {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" className="h-10 w-10 p-0 border-gray-200 text-gray-600 bg-white shadow-sm rounded-xl shrink-0" onClick={loadDocuments} title="Refresh">
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadDocuments()} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>
       </div>
 
-      <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden bg-white">
-
-        {/* Mobile View */}
-        <div className="md:hidden flex flex-col divide-y divide-gray-100">
-          {loading ? (
-            <div className="py-12 text-center text-gray-400">Loading documents...</div>
-          ) : documents.length === 0 ? (
-            <div className="py-12 text-center text-gray-400">No documents found</div>
-          ) : documents.map((doc) => (
-            <div key={doc.id} className="p-4 space-y-3 hover:bg-gray-50/50 transition-colors">
-              <div className="flex justify-between items-start gap-2">
-                <div className="flex flex-col min-w-0">
-                  <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1.5 truncate">
-                    {doc.title} <ExternalLink className="h-3 w-3 shrink-0" />
-                  </a>
-                  <span className="text-[10px] font-bold text-[#005c42] uppercase tracking-wide mt-0.5">{doc.type.replace('_', ' ')}</span>
-                </div>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(doc.status)}`}>
-                  {doc.status}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 p-2.5 rounded-xl border border-gray-100">
-                <div className="min-w-0">
-                  <p className="text-[10px] text-gray-500 font-medium mb-0.5">Owner</p>
-                  <p className="font-bold text-xs text-gray-900 truncate">{doc.user ? `${doc.user.firstName || ''} ${doc.user.lastName || ''}`.trim() || doc.user.email : 'Unknown'}</p>
-                  <p className="text-[10px] text-gray-500 truncate">{doc.user?.email}</p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] text-gray-500 font-medium mb-0.5">Date Uploaded</p>
-                  <p className="font-bold text-xs text-gray-900 truncate">{new Date(doc.createdAt).toLocaleDateString()}</p>
-                </div>
-              </div>
-
-              {doc.property && (
-                <div className="mt-1">
-                  <p className="text-[10px] text-gray-500 font-medium mb-0.5">Property Linked</p>
-                  <p className="text-xs font-bold text-gray-800 truncate">{doc.property.title}</p>
-                  <p className="text-[10px] text-gray-500 truncate">{doc.property.location}</p>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                <Select value={doc.status} onValueChange={(v) => handleUpdateStatus(doc.id, v)}>
-                  <SelectTrigger className="w-[120px] h-8 text-xs bg-white border-gray-200 shadow-sm rounded-lg">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize text-xs">{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" onClick={() => handleDelete(doc.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
+      {/* ─── Main Content Area (Table + Sidebar) ─── */}
+      <div className="flex flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative min-h-[500px]">
+        
+        {/* ─── Table Section ─── */}
+        <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ${selectedItem ? 'lg:mr-[400px]' : ''}`}>
+          
+          {/* Search Bar */}
+          <div className="p-3 flex flex-wrap items-center gap-3 bg-white border-b border-gray-100">
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search documents by title or owner..."
+                className="pl-9 h-9 bg-white border-gray-200 text-sm shadow-sm"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
-          ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-white hover:bg-white border-y border-gray-100">
+                <TableRow className="hover:bg-white">
+                  
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Document</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Owner</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</TableHead>
+                  <TableHead className="py-3 text-right pr-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableSkeleton columns={6} />
+                ) : filteredDocuments.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="h-32 text-center text-gray-500">No documents found.</TableCell></TableRow>
+                ) : filteredDocuments.map((doc) => {
+                  const isSelected = selectedIds.has(doc.id);
+                  const isPanelOpenForThis = selectedItem?.id === doc.id;
+
+                  return (
+                    <TableRow 
+                      key={doc.id} 
+                      className={`cursor-pointer transition-colors hover:bg-gray-50 ${isSelected || isPanelOpenForThis ? 'bg-gray-50' : ''}`}
+                      onClick={() => setSelectedItem(doc)}
+                    >
+                      
+                      <TableCell className="py-4">
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-bold text-sm text-gray-900 leading-tight truncate flex items-center gap-1.5">
+                            <FileText className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                            {doc.title}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#005c42] uppercase tracking-wide mt-1">{doc.type.replace('_', ' ')}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-semibold text-sm text-gray-900 truncate">
+                            {doc.user ? `${doc.user.firstName || ''} ${doc.user.lastName || ''}`.trim() || doc.user.email : 'Unknown'}
+                          </span>
+                          <span className="text-xs text-gray-500 truncate mt-0.5">
+                            {doc.user?.email}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(doc.status)}`}>
+                          {doc.status}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                          <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                          <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-900">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => window.open(doc.url, '_blank')}>View Document <ExternalLink className="ml-2 h-3.5 w-3.5" /></DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setSelectedItem(doc)}>Document Details</DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(doc.id)}>Delete Document</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden flex flex-col space-y-3 p-3 bg-gray-50/50">
+            {loading ? (
+              <CardSkeleton />
+            ) : filteredDocuments.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">No documents found.</div>
+            ) : filteredDocuments.map((doc) => {
+              const isSelected = selectedIds.has(doc.id);
+              const isPanelOpenForThis = selectedItem?.id === doc.id;
+              
+              return (
+                <div 
+                  key={doc.id} 
+                  onClick={() => setSelectedItem(doc)} 
+                  className={`bg-white p-4 rounded-xl shadow-sm border ${isPanelOpenForThis ? 'border-[#005c42] ring-1 ring-[#005c42]' : 'border-gray-200'} flex flex-col gap-3 cursor-pointer`}
+                >
+                  <div className="flex justify-between items-start gap-3">
+                    <div className="flex gap-3">
+                      
+                      <div className="flex flex-col">
+                        <span className="font-bold text-sm text-gray-900 leading-tight flex items-center gap-1.5">
+                          <FileText className="h-4 w-4 text-gray-400 shrink-0" />
+                          <span className="truncate max-w-[180px]">{doc.title}</span>
+                        </span>
+                        <span className="text-[10px] font-bold text-[#005c42] uppercase tracking-wide mt-1">{doc.type.replace('_', ' ')}</span>
+                      </div>
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-gray-400 hover:text-gray-900">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => window.open(doc.url, '_blank')}>View Document <ExternalLink className="ml-2 h-3.5 w-3.5" /></DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setSelectedItem(doc)}>Document Details</DropdownMenuItem>
+                          <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(doc.id)}>Delete Document</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 gap-2 pl-7 mt-1">
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs text-gray-500 uppercase font-semibold mb-0.5">Owner</span>
+                      <span className="font-semibold text-sm text-gray-900 truncate">
+                        {doc.user ? `${doc.user.firstName || ''} ${doc.user.lastName || ''}`.trim() || doc.user.email : 'Unknown'}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center justify-between mt-2 pt-3 border-t border-gray-100 gap-2 pl-7">
+                    <div className="flex gap-2">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(doc.status)}`}>{doc.status}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                      <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                      <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-white">
+            <span className="text-xs text-gray-500">
+              Showing {filteredDocuments.length} document(s)
+            </span>
+          </div>
+
         </div>
 
-        {/* Desktop View */}
-        <div className="hidden md:block overflow-x-auto">
-          <Table className="w-full text-sm">
-            <TableHeader className="bg-gray-50/50">
-              <TableRow className="border-b-gray-100 border-none">
-                <TableHead className="font-semibold text-gray-500 py-3 px-4">Document Info</TableHead>
-                <TableHead className="font-semibold text-gray-500 py-3 px-4">Owner</TableHead>
-                <TableHead className="font-semibold text-gray-500 py-3 px-4">Property</TableHead>
-                <TableHead className="font-semibold text-gray-500 py-3 px-4">Status</TableHead>
-                <TableHead className="font-semibold text-gray-500 py-3 px-4">Date Uploaded</TableHead>
-                <TableHead className="text-right font-semibold text-gray-500 py-3 px-4">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <SkeletonRows cols={6} rows={6} />
-              ) : documents.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center text-gray-400">No documents found</TableCell>
-                </TableRow>
-              ) : documents.map((doc) => (
-                <TableRow key={doc.id} className="border-b border-gray-50 last:border-none hover:bg-gray-50/50 transition-colors">
-                  <TableCell className="py-3 px-4">
-                    <a href={doc.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1.5 truncate max-w-[250px]">
-                      {doc.title} <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
-                    <p className="text-[10px] font-bold text-[#005c42] uppercase tracking-wide mt-1">{doc.type.replace('_', ' ')}</p>
-                  </TableCell>
-                  <TableCell className="py-3 px-4">
-                    <p className="font-medium text-gray-900 truncate max-w-[150px]">{doc.user ? `${doc.user.firstName || ''} ${doc.user.lastName || ''}`.trim() || doc.user.email : 'Unknown'}</p>
-                    <p className="text-xs text-gray-500 truncate max-w-[150px]">{doc.user?.email}</p>
-                  </TableCell>
-                  <TableCell className="py-3 px-4">
-                    {doc.property ? (
-                      <div className="max-w-[200px]">
-                        <p className="font-medium text-gray-900 truncate">{doc.property.title}</p>
-                        <p className="text-xs text-gray-500 truncate">{doc.property.location}</p>
-                      </div>
-                    ) : <span className="text-gray-400 text-xs italic">—</span>}
-                  </TableCell>
-                  <TableCell className="py-3 px-4">
-                    <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(doc.status)}`}>
-                      {doc.status}
+        {/* ─── Right Sidebar: Document Details ─── */}
+        <div 
+          className={`absolute right-0 top-0 bottom-0 w-full sm:w-[400px] bg-white border-l border-gray-100 transition-transform duration-300 transform flex flex-col z-10 ${
+            selectedItem ? 'translate-x-0 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)]' : 'translate-x-full'
+          }`}
+        >
+          {selectedItem && (
+            <>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-base font-bold text-gray-900">Document Details</h3>
+                <div className="flex items-center gap-1">
+                  <a href={selectedItem.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded-md text-blue-600 hover:text-blue-800 hover:bg-blue-50 transition-colors" title="Open in new tab">
+                    <ExternalLink className="h-5 w-5" />
+                  </a>
+                  <button onClick={() => setSelectedItem(null)} className="p-1 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-6">
+                
+                {/* File Title and Status */}
+                <div className="flex flex-col gap-3 pb-4 border-b border-gray-100">
+                  <span className={`self-start px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(selectedItem.status)}`}>
+                    {selectedItem.status}
+                  </span>
+                  <h2 className="text-lg font-bold text-gray-900 leading-snug break-words">
+                    {selectedItem.title}
+                  </h2>
+                  <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
+                    <span className="text-[10px] font-bold text-[#005c42] uppercase tracking-wide bg-[#e6f6ee] px-2 py-0.5 rounded">
+                      {selectedItem.type.replace('_', ' ')}
                     </span>
-                  </TableCell>
-                  <TableCell className="py-3 px-4 font-semibold text-gray-800">
-                    {new Date(doc.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Select value={doc.status} onValueChange={(v) => handleUpdateStatus(doc.id, v)}>
-                        <SelectTrigger className="w-[110px] h-8 text-xs inline-flex bg-white border-gray-200 shadow-sm rounded-lg mr-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize text-xs">{s}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" onClick={() => handleDelete(doc.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-4 w-4 text-gray-400" />
+                      <span>{new Date(selectedItem.createdAt).toLocaleDateString()}</span>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </div>
+                </div>
+
+                {/* Owner Info */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <User className="h-3.5 w-3.5" />
+                    Document Owner
+                  </h4>
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <p className="font-bold text-sm text-gray-900">
+                      {selectedItem.user ? `${selectedItem.user.firstName || ''} ${selectedItem.user.lastName || ''}`.trim() || selectedItem.user.email : 'Unknown'}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-0.5">{selectedItem.user?.email}</p>
+                    {selectedItem.user?.phone && (
+                      <p className="text-xs text-gray-500 mt-0.5">{selectedItem.user?.phone}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Property Context */}
+                {selectedItem.property && (
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                      <Building className="h-3.5 w-3.5" />
+                      Related Property
+                    </h4>
+                    <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                      <p className="font-semibold text-sm text-gray-900 mb-1">{selectedItem.property.title}</p>
+                      <p className="text-xs text-gray-500 line-clamp-2">{selectedItem.property.location}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Verification Actions */}
+                <div className="pt-6 border-t border-gray-100 space-y-3">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Verification</h4>
+                  
+                  <div className="flex flex-col gap-2">
+                    {selectedItem.status !== 'verified' && (
+                      <Button className="w-full h-9 bg-[#00a85a] hover:bg-[#008f4c] text-white flex items-center gap-2" onClick={() => handleUpdateStatus(selectedItem.id, 'verified')}>
+                        <FileCheck className="h-4 w-4" /> Mark as Verified
+                      </Button>
+                    )}
+                    {selectedItem.status !== 'rejected' && (
+                      <Button variant="outline" className="w-full h-9 border-red-200 text-red-700 hover:bg-red-50 flex items-center gap-2" onClick={() => handleUpdateStatus(selectedItem.id, 'rejected')}>
+                        <FileX className="h-4 w-4" /> Reject Document
+                      </Button>
+                    )}
+                    {selectedItem.status !== 'pending' && (
+                      <Button variant="outline" className="w-full h-9 border-yellow-200 text-yellow-700 hover:bg-yellow-50 flex items-center gap-2" onClick={() => handleUpdateStatus(selectedItem.id, 'pending')}>
+                        <Clock className="h-4 w-4" /> Revert to Pending
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+              </div>
+            </>
+          )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

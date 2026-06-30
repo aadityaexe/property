@@ -89,94 +89,95 @@ export function NotificationsTab() {
   }
 
   return (
-    <div className="animate-fade-in p-1 lg:p-4 bg-[#f8fcf9] min-h-screen">
-
-      {/* Header */}
-      <div className="flex items-center gap-3 bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6">
-        <div className="h-10 w-10 rounded-full bg-[#e6f6ee] flex items-center justify-center">
-          <Bell className="h-5 w-5 text-[#005c42]" />
-        </div>
+    <div className="flex h-full w-full max-w-full flex-col min-w-0 gap-6 p-1 pb-10">
+      
+      {/* ─── Top Header ─── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-gray-900">Send Notification</h2>
-          <p className="text-xs text-gray-500">Send custom system notifications to users</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+            <Bell className="h-6 w-6 text-primary" /> Send Notification
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">Send custom system notifications to users.</p>
         </div>
       </div>
 
-      <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden bg-white max-w-xl">
-        <CardHeader className="p-4 pb-2 border-b border-gray-50">
-          <CardTitle className="text-base font-bold text-gray-800 flex items-center gap-2">
-            <Send className="h-4 w-4 text-[#005c42]" /> Compose Notification
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-6">
-          <form onSubmit={handleSendNotification} className="space-y-5">
+      <div className="max-w-xl">
+        <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden bg-white">
+          <CardHeader className="p-4 pb-2 border-b border-gray-50 bg-gray-50/50">
+            <CardTitle className="text-base font-bold text-gray-800 flex items-center gap-2">
+              <Send className="h-4 w-4 text-[#005c42]" /> Compose Notification
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <form onSubmit={handleSendNotification} className="space-y-5">
 
-            {/* Recipient */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notif-user" className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-gray-400" /> Target Recipient
-              </Label>
-              <Select value={notifUserId} onValueChange={setNotifUserId}>
-                <SelectTrigger id="notif-user" className="h-10 border-gray-200 bg-white shadow-sm rounded-xl">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Users (Broadcast)</SelectItem>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {userName(u)} ({u.role} - {u.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              {/* Recipient */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="notif-user" className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+                  <Users className="h-3.5 w-3.5 text-gray-400" /> Target Recipient
+                </Label>
+                <Select value={notifUserId} onValueChange={setNotifUserId}>
+                  <SelectTrigger id="notif-user" className="h-10 border-gray-200 bg-white shadow-sm rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Users (Broadcast)</SelectItem>
+                    {users.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {userName(u)} ({u.role} - {u.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            {/* Title */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notif-title" className="text-sm font-semibold text-gray-700">Notification Title</Label>
-              <Input
-                id="notif-title"
-                placeholder="e.g. Scheduled Maintenance Notice"
-                className="h-10 border-gray-200 bg-white shadow-sm rounded-xl focus-visible:ring-[#005c42]"
-                value={notifTitle}
-                onChange={(e) => setNotifTitle(e.target.value)}
-                required
-              />
-            </div>
+              {/* Title */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="notif-title" className="text-sm font-semibold text-gray-700">Notification Title</Label>
+                <Input
+                  id="notif-title"
+                  placeholder="e.g. Scheduled Maintenance Notice"
+                  className="h-10 border-gray-200 bg-white shadow-sm rounded-xl focus-visible:ring-[#005c42]"
+                  value={notifTitle}
+                  onChange={(e) => setNotifTitle(e.target.value)}
+                  required
+                />
+              </div>
 
-            {/* Message */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="notif-message" className="text-sm font-semibold text-gray-700">Notification Message</Label>
-              <Textarea
-                id="notif-message"
-                placeholder="Provide details about this notification..."
-                className="border-gray-200 bg-white shadow-sm rounded-xl focus-visible:ring-[#005c42] resize-none"
-                value={notifMessage}
-                onChange={(e) => setNotifMessage(e.target.value)}
-                required
-                rows={4}
-              />
-            </div>
+              {/* Message */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="notif-message" className="text-sm font-semibold text-gray-700">Notification Message</Label>
+                <Textarea
+                  id="notif-message"
+                  placeholder="Provide details about this notification..."
+                  className="border-gray-200 bg-white shadow-sm rounded-xl focus-visible:ring-[#005c42] resize-none"
+                  value={notifMessage}
+                  onChange={(e) => setNotifMessage(e.target.value)}
+                  required
+                  rows={4}
+                />
+              </div>
 
-            <Button
-              type="submit"
-              disabled={notifSending}
-              className="w-full h-11 bg-[#005c42] hover:bg-[#004733] text-white shadow-md font-semibold rounded-xl text-sm"
-            >
-              {notifSending ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Sending...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <Send className="h-4 w-4" /> Send Notification
-                </span>
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+              <Button
+                type="submit"
+                disabled={notifSending}
+                className="w-full h-11 bg-[#005c42] hover:bg-[#004733] text-white shadow-md font-semibold rounded-xl text-sm"
+              >
+                {notifSending ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Sending...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <Send className="h-4 w-4" /> Send Notification
+                  </span>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -7,18 +7,57 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Calendar as CalendarIcon, ChevronDown, CheckCircle, Search, Plus, Bell, MoreVertical, TrendingUp, Users, MapPin, Briefcase, IndianRupee, Home, FileText, CheckCircle2, FileCheck, Landmark, Shield, ArrowRight } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Calendar as CalendarIcon, ChevronDown, CheckCircle, Search, Plus, Bell, MoreVertical, TrendingUp, TrendingDown, Users, MapPin, Briefcase, IndianRupee, Home, FileText, CheckCircle2, FileCheck, Landmark, Shield, ArrowRight } from 'lucide-react';
+import { PremiumStatCard } from '@/components/dashboard/premium-stat-card';
+import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { toast } from 'sonner';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { DateRange } from "react-day-picker";
 
 export function OverviewTab() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [period, setPeriod] = useState('this-month');
+  const [date, setDate] = React.useState<DateRange | undefined>({
+    from: undefined,
+    to: undefined,
+  });
+
+  const handleCompleteTask = async (taskId: string) => {
+    try {
+      const res = await fetch(`/api/v1/admin/tasks/${taskId}`, { 
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed' })
+      });
+      const json = await res.json();
+      if (json.data || json.success) {
+        toast.success('Task marked as complete');
+        setData((prev: any) => ({
+          ...prev,
+          todaysTasks: prev.todaysTasks.filter((t: any) => t.id !== taskId)
+        }));
+      } else {
+        toast.error(json.error || 'Failed to complete task');
+      }
+    } catch (err) {
+      toast.error('An error occurred');
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
+      setIsLoading(true);
       try {
-        const res = await fetch('/api/v1/admin/dashboard/overview');
+        let url = `/api/v1/admin/dashboard/overview?period=${period}`;
+        if (date?.from && date?.to) {
+          url += `&start=${date.from.toISOString()}&end=${date.to.toISOString()}`;
+        }
+        const res = await fetch(url);
         const json = await res.json();
         if (json.success) {
           setData(json.data);
@@ -30,9 +69,9 @@ export function OverviewTab() {
       }
     }
     loadData();
-  }, []);
+  }, [period, date]);
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <div className="w-full h-[600px] flex items-center justify-center bg-[#f8fcf9]">
         <div className="flex flex-col items-center gap-4">
@@ -46,6 +85,10 @@ export function OverviewTab() {
   // Fallbacks if data is missing
   const stats = data?.stats || { totalLeads: 0, siteVisits: 0, dealsInProgress: 0, dealsClosed: 0, revenueThisMonth: 0 };
   const pipeline = data?.pipeline || { new: 0, contacted: 0, qualified: 0, proposal: 0, negotiation: 0, closedWon: 0, closedLost: 0 };
+  const maxPipelineValue = Math.max(
+    pipeline.new, pipeline.contacted, pipeline.qualified, pipeline.proposal, 
+    pipeline.negotiation, pipeline.closedWon, pipeline.closedLost, 1
+  );
   const recentLeads = data?.recentLeads || [];
   const info = data?.infoCards || { properties: {}, verification: {}, govt: {}, docs: {} };
   const agents = data?.agentPerformance || [];
@@ -54,14 +97,7 @@ export function OverviewTab() {
   const upcomingVisits = data?.upcomingVisits || [];
   const recentActivities = data?.recentActivities || [];
 
-  // Recharts Revenue mock (until we have real historical data points)
-  const revenueData = [
-    { date: '1', revenue: 10, deals: 5 },
-    { date: '5', revenue: 15, deals: 8 },
-    { date: '10', revenue: 12, deals: 7 },
-    { date: '15', revenue: 20, deals: 12 },
-    { date: '20', revenue: (stats.revenueThisMonth / 100000) || 24, deals: stats.dealsClosed },
-  ];
+  const revenueData = data?.revenueData || [];
 
   return (
     <div className="w-full flex flex-col gap-6 animate-fade-in p-1 lg:p-4 bg-[#f8fcf9] min-h-screen">
@@ -75,12 +111,36 @@ export function OverviewTab() {
           <p className="text-sm text-gray-500 mt-1">Here's what's happening with your business today.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="h-10 border-gray-200 text-gray-600 bg-white shadow-sm font-medium rounded-xl">
-            <CalendarIcon className="mr-2 h-4 w-4 text-gray-500" />
-            {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-            <ChevronDown className="ml-2 h-4 w-4 text-gray-400" />
-          </Button>
-          <Select defaultValue="this-month">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("h-10 border-gray-200 text-gray-600 bg-white shadow-sm font-medium rounded-xl justify-start text-left font-normal", !date && "text-muted-foreground")}>
+                <CalendarIcon className="mr-2 h-4 w-4 text-gray-500" />
+                {date?.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                    </>
+                  ) : (
+                    format(date.from, "LLL dd, y")
+                  )
+                ) : (
+                  <span>Pick a date range</span>
+                )}
+                <ChevronDown className="ml-2 h-4 w-4 text-gray-400" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+          <Select value={period} onValueChange={(val) => { setPeriod(val); setDate({ from: undefined, to: undefined }); }}>
             <SelectTrigger className="w-[130px] h-10 border-gray-200 bg-white shadow-sm font-medium rounded-xl">
               <SelectValue placeholder="Period" />
             </SelectTrigger>
@@ -97,31 +157,22 @@ export function OverviewTab() {
       </div>
 
       {/* ─── Stats Cards (Top Row) ─── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-2">
         {[
-          { label: 'Total Leads', value: stats.totalLeads, trend: '+18%', isUp: true, icon: Users, iconColor: 'text-[#00a85a]', iconBg: 'bg-[#e6f6ee]' },
-          { label: 'Site Visits', value: stats.siteVisits, trend: '+22%', isUp: true, icon: MapPin, iconColor: 'text-[#f29900]', iconBg: 'bg-[#fef4e6]' },
-          { label: 'Deals in Progress', value: stats.dealsInProgress, trend: '+15%', isUp: true, icon: Briefcase, iconColor: 'text-[#1a73e8]', iconBg: 'bg-[#e8f0fe]' },
-          { label: 'Deals Closed', value: stats.dealsClosed, trend: '+20%', isUp: true, icon: CheckCircle2, iconColor: 'text-[#1e8e3e]', iconBg: 'bg-[#e6f4ea]' },
+          { label: 'Total Leads', stat: stats.totalLeads, icon: Users, colorClass: 'bg-[#e6f6ee] text-[#00a85a]' },
+          { label: 'Site Visits', stat: stats.siteVisits, icon: MapPin, colorClass: 'bg-[#fef4e6] text-[#f29900]' },
+          { label: 'Deals in Progress', stat: stats.dealsInProgress, icon: Briefcase, colorClass: 'bg-[#e8f0fe] text-[#1a73e8]' },
+          { label: 'Deals Closed', stat: stats.dealsClosed, icon: CheckCircle2, colorClass: 'bg-[#e6f4ea] text-[#1e8e3e]' },
         ].map((s, i) => (
-          <Card key={i} className="border border-gray-100 shadow-sm bg-white rounded-2xl overflow-hidden hover:shadow-md transition-all">
-            <CardContent className="p-4 sm:p-5 flex flex-col gap-3">
-              <div className="flex justify-between items-start">
-                <div className="flex flex-col gap-1.5 min-w-0">
-                  <span className="text-xs font-semibold text-gray-500 truncate">{s.label}</span>
-                  <span className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{s.value}</span>
-                </div>
-                <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${s.iconBg}`}>
-                  <s.icon className={`h-5 w-5 ${s.iconColor}`} />
-                </div>
-              </div>
-              <div className="flex items-center gap-1 mt-1">
-                <TrendingUp className={`h-3.5 w-3.5 ${s.isUp ? 'text-[#00a85a]' : 'text-red-500'}`} />
-                <span className={`text-xs font-bold ${s.isUp ? 'text-[#00a85a]' : 'text-red-500'}`}>{s.trend}</span>
-                <span className="text-xs text-gray-400 font-medium">vs last month</span>
-              </div>
-            </CardContent>
-          </Card>
+          <PremiumStatCard
+            key={i}
+            label={s.label}
+            value={typeof s.stat === 'number' ? s.stat : (s.stat?.value ?? 0)}
+            trend={typeof s.stat === 'object' ? s.stat?.trend : undefined}
+            icon={s.icon}
+            colorClass={s.colorClass}
+            loading={isLoading}
+          />
         ))}
       </div>
 
@@ -143,22 +194,24 @@ export function OverviewTab() {
               <CardContent className="p-4 pt-0">
                 <div className="flex flex-col gap-3">
                   {[
-                    { label: 'New Leads', val: pipeline.new, width: '100%', color: 'bg-[#a3e4c4]', text: 'text-[#00a85a]' },
-                    { label: 'Contacted', val: pipeline.contacted, width: '85%', color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
-                    { label: 'Qualified', val: pipeline.qualified, width: '70%', color: 'bg-[#aecbfa]', text: 'text-[#1a73e8]' },
-                    { label: 'Proposal', val: pipeline.proposal, width: '55%', color: 'bg-[#d2e3fc]', text: 'text-[#1a73e8]' },
-                    { label: 'Negotiation', val: pipeline.negotiation, width: '40%', color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
-                    { label: 'Closed Won', val: pipeline.closedWon, width: '20%', color: 'bg-[#00a85a]', text: 'text-[#00a85a]' },
-                    { label: 'Closed Lost', val: pipeline.closedLost, width: '15%', color: 'bg-[#f28b82]', text: 'text-[#d93025]' },
-                  ].map((item, idx) => (
+                    { label: 'New Leads', val: pipeline.new, color: 'bg-[#a3e4c4]', text: 'text-[#00a85a]' },
+                    { label: 'Contacted', val: pipeline.contacted, color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
+                    { label: 'Qualified', val: pipeline.qualified, color: 'bg-[#aecbfa]', text: 'text-[#1a73e8]' },
+                    { label: 'Proposal', val: pipeline.proposal, color: 'bg-[#d2e3fc]', text: 'text-[#1a73e8]' },
+                    { label: 'Negotiation', val: pipeline.negotiation, color: 'bg-[#fce8b2]', text: 'text-[#f29900]' },
+                    { label: 'Closed Won', val: pipeline.closedWon, color: 'bg-[#00a85a]', text: 'text-[#00a85a]' },
+                    { label: 'Closed Lost', val: pipeline.closedLost, color: 'bg-[#f28b82]', text: 'text-[#d93025]' },
+                  ].map((item, idx) => {
+                    const widthPercent = (item.val / maxPipelineValue) * 100;
+                    return (
                     <div key={idx} className="flex items-center justify-between text-xs">
                       <span className={`w-24 font-medium ${item.text}`}>{item.label}</span>
                       <span className="w-6 text-right font-bold text-gray-700">{item.val}</span>
                       <div className="flex-1 flex justify-center ml-4">
-                        <div className={`h-5 rounded-sm ${item.color} mx-auto`} style={{ width: item.width }} />
+                        <div className={`h-5 rounded-sm ${item.color} mx-auto`} style={{ width: `${Math.max(widthPercent, 5)}%` }} />
                       </div>
                     </div>
-                  ))}
+                  )})}
                 </div>
               </CardContent>
             </Card>
@@ -257,27 +310,34 @@ export function OverviewTab() {
                 <div className="min-w-0">
                   <CardTitle className="text-base font-bold text-gray-800 mb-2 truncate">Revenue</CardTitle>
                   <div className="flex items-baseline flex-wrap gap-2">
-                    <span className="text-xl sm:text-2xl font-bold text-gray-900">₹ {(stats.revenueThisMonth).toLocaleString()}</span>
-                    <div className="flex items-center text-[10px] font-bold text-[#00a85a] bg-[#e6f6ee] px-1.5 py-0.5 rounded whitespace-nowrap">
-                      <TrendingUp className="h-3 w-3 mr-0.5" /> +28% vs last month
-                    </div>
+                    <span className="text-xl sm:text-2xl font-bold text-gray-900">₹ {(stats.revenueThisMonth?.value ?? stats.revenueThisMonth ?? 0).toLocaleString()}</span>
+                    {stats.revenueThisMonth?.trend && (
+                      <div className={`flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${stats.revenueThisMonth.trend.isPositive ? 'text-[#00a85a] bg-[#e6f6ee]' : 'text-[#d93025] bg-[#fce8e6]'}`}>
+                        {stats.revenueThisMonth.trend.isPositive ? <TrendingUp className="h-3 w-3 mr-0.5" /> : <TrendingDown className="h-3 w-3 mr-0.5" />} 
+                        {stats.revenueThisMonth.trend.isPositive ? '+' : '-'}{stats.revenueThisMonth.trend.value}% {stats.revenueThisMonth.trend.label}
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="p-2 pt-6 flex-1 min-h-[200px]">
+              <CardContent className="p-4 flex-1 flex flex-col min-h-[200px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={revenueData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#888' }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#888' }} tickFormatter={(val) => `${val}L`} />
+                  <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#00a85a" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#00a85a" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#9ca3af' }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#9ca3af' }} tickFormatter={(val) => `₹${val}L`} />
                     <Tooltip 
                       contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                      labelStyle={{ fontWeight: 'bold', color: '#333', marginBottom: '4px' }}
+                      formatter={(value: number) => [`₹${value}L`, 'Revenue']}
+                      labelStyle={{ color: '#6b7280', marginBottom: '4px' }}
                     />
-                    <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                    <Line type="monotone" name="Revenue" dataKey="revenue" stroke="#005c42" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6, fill: '#005c42' }} />
-                    <Line type="monotone" name="Deals" dataKey="deals" stroke="#f29900" strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-                  </LineChart>
+                    <Area type="monotone" dataKey="revenue" stroke="#00a85a" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+                  </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
@@ -296,13 +356,12 @@ export function OverviewTab() {
                       <TableHead className="font-semibold text-gray-500 py-2 px-2 text-right">Lds</TableHead>
                       <TableHead className="font-semibold text-gray-500 py-2 px-2 text-right">Vst</TableHead>
                       <TableHead className="font-semibold text-gray-500 py-2 px-2 text-right">Dls</TableHead>
-                      <TableHead className="font-semibold text-gray-500 py-2 px-3 text-right">Rev</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {agents.length === 0 ? (
                        <TableRow>
-                          <TableCell colSpan={5} className="text-center py-6 text-gray-400">No agent data yet.</TableCell>
+                          <TableCell colSpan={4} className="text-center py-6 text-gray-400">No agent data yet.</TableCell>
                        </TableRow>
                     ) : agents.map((row: any, i: number) => (
                       <TableRow key={i} className="border-b border-gray-50 last:border-none hover:bg-gray-50/50">
@@ -315,7 +374,6 @@ export function OverviewTab() {
                         <TableCell className="py-2 px-2 text-right font-medium">{row.leads}</TableCell>
                         <TableCell className="py-2 px-2 text-right font-medium">{row.visits}</TableCell>
                         <TableCell className="py-2 px-2 text-right font-medium">{row.deals}</TableCell>
-                        <TableCell className="py-2 px-3 text-right font-bold text-gray-900">{`₹${row.rev.toLocaleString()}`}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -357,14 +415,19 @@ export function OverviewTab() {
           <Card className="border border-gray-100 shadow-sm rounded-2xl">
             <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between border-b border-gray-50">
               <CardTitle className="text-base font-bold text-gray-800">Today's Tasks</CardTitle>
-              <button onClick={() => router.push('?tab=surveys')} className="text-xs font-semibold text-[#005c42] hover:underline">View All</button>
+              <button onClick={() => router.push('?tab=tasks')} className="text-xs font-semibold text-[#005c42] hover:underline">View All</button>
             </CardHeader>
             <CardContent className="p-4 flex flex-col gap-3">
               {todaysTasks.length === 0 ? (
                  <p className="text-xs text-gray-400 text-center py-4">No tasks for today</p>
               ) : todaysTasks.map((t: any, i: number) => (
                 <div key={i} className="flex items-center gap-3">
-                  <div className="h-4 w-4 rounded border border-gray-300 shrink-0 cursor-pointer hover:border-[#005c42] transition-colors" />
+                  <div 
+                    onClick={() => handleCompleteTask(t.id)}
+                    className="h-4 w-4 rounded border border-gray-300 shrink-0 cursor-pointer hover:border-[#005c42] hover:bg-[#e6f6ee] transition-colors flex items-center justify-center" 
+                  >
+                    <CheckCircle2 className="h-3 w-3 text-[#005c42] opacity-0 hover:opacity-100" />
+                  </div>
                   <p className="text-xs font-medium text-gray-700 flex-1 truncate">{t.title}</p>
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-red-600 bg-red-50`}>{t.priority}</span>
                 </div>
@@ -401,58 +464,6 @@ export function OverviewTab() {
         </div>
       </div>
 
-      {/* ─── Bottom Row: Property Trust Score System ─── */}
-      <Card className="border border-gray-100 shadow-sm rounded-2xl bg-white mt-2 overflow-hidden">
-        <div className="flex flex-col xl:flex-row items-center gap-4 xl:gap-8 p-4">
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="p-2 bg-[#f4fbf7] rounded-lg">
-              <Shield className="h-6 w-6 text-[#00a85a]" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-gray-900">Property Trust Score</h3>
-              <a href="#" className="text-[10px] font-semibold text-[#005c42] hover:underline flex items-center mt-0.5">
-                Manage Weights <ArrowRight className="ml-1 h-3 w-3" />
-              </a>
-            </div>
-          </div>
-          
-          <div className="flex-1 w-full overflow-x-auto pb-2 xl:pb-0 hide-scrollbar">
-            <div className="flex items-center justify-between min-w-[700px] gap-2 px-2">
-              {[
-                { num: '1', title: 'Ownership', score: '92/100', icon: Shield },
-                { num: '2', title: 'Document', score: '88/100', icon: FileText },
-                { num: '3', title: 'Legal', score: '85/100', icon: Landmark },
-                { num: '4', title: 'Ground', score: '90/100', icon: MapPin },
-                { num: '5', title: 'Market', score: '80/100', icon: TrendingUp },
-              ].map((step, i) => (
-                <React.Fragment key={i}>
-                  <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-full bg-[#f4fbf7] border border-[#a3e4c4] text-[#005c42] flex items-center justify-center text-[10px] font-bold shrink-0">
-                      <step.icon className="h-3 w-3" />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-medium text-gray-500 whitespace-nowrap">{step.num}. {step.title}</span>
-                      <span className="text-xs font-bold text-[#00a85a]">{step.score}</span>
-                    </div>
-                  </div>
-                  {i < 4 && <ArrowRight className="h-3 w-3 text-gray-300 shrink-0 mx-2" />}
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0 border-t xl:border-t-0 xl:border-l border-gray-100 pt-3 xl:pt-0 xl:pl-6 w-full xl:w-auto justify-between xl:justify-start">
-            <div className="h-10 w-10 flex items-center justify-center bg-orange-50 rounded-xl relative overflow-hidden shrink-0 border border-orange-100">
-               <Shield className="h-6 w-6 text-[#f29900] absolute" />
-               <CheckCircle2 className="h-3 w-3 text-white absolute" style={{ bottom: '10px', right: '14px' }} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-medium text-gray-500 text-right xl:text-left">Avg Score</span>
-              <span className="text-sm font-bold text-gray-900 text-right xl:text-left">87<span className="text-[10px] font-normal text-gray-500">/100</span></span>
-            </div>
-          </div>
-        </div>
-      </Card>
 
     </div>
   );

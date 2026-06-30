@@ -168,88 +168,46 @@ export function LeadAssignmentModal({ open, onOpenChange, defaultInquiryId, onSu
                 );
               })()
             ) : (
-              <div className="relative">
-                <Input 
-                  value={leadSearch} 
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setLeadSearch(val);
-                    setInquiryId(val);
-                    setShowLeadDropdown(true);
-                  }}
-                  onFocus={() => setShowLeadDropdown(true)}
-                  onBlur={() => setTimeout(() => setShowLeadDropdown(false), 200)}
-                  placeholder="Search lead by name, email, property, or ID..." 
-                />
-                {showLeadDropdown && (
-                  <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground rounded-md border border-border shadow-lg max-h-60 overflow-y-auto">
-                    {filteredLeads.length === 0 ? (
-                      <div className="p-2 text-xs text-muted-foreground text-center">No leads found</div>
-                    ) : (
-                      filteredLeads.map((lead) => {
-                        const leadName = lead.user ? `${lead.user.firstName || ''} ${lead.user.lastName || ''}`.trim() || lead.user.email : 'Guest';
-                        return (
-                          <div
-                            key={lead.id}
-                            className="p-2 text-sm hover:bg-secondary/50 cursor-pointer transition-colors text-left"
-                            onClick={() => {
-                              setInquiryId(lead.id);
-                              setLeadSearch(`${leadName} - ${lead.property?.title || 'Unknown Property'}`);
-                              setShowLeadDropdown(false);
-                            }}
-                          >
-                            <p className="font-medium">{leadName}</p>
-                            <p className="text-xs text-muted-foreground">Property: {lead.property?.title || 'Unknown Property'}</p>
-                            <p className="text-[10px] text-muted-foreground/70 font-mono">ID: {lead.id}</p>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
+              <Select value={inquiryId} onValueChange={setInquiryId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a lead..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {leads.length === 0 ? (
+                    <div className="p-2 text-xs text-muted-foreground text-center">No leads found</div>
+                  ) : (
+                    leads.map((lead) => {
+                      const leadName = lead.user ? `${lead.user.firstName || ''} ${lead.user.lastName || ''}`.trim() || lead.user.email : 'Guest';
+                      return (
+                        <SelectItem key={lead.id} value={lead.id}>
+                          {leadName} - {lead.property?.title || 'Unknown Property'}
+                        </SelectItem>
+                      );
+                    })
+                  )}
+                </SelectContent>
+              </Select>
             )}
           </div>
 
           <div className="space-y-2 relative">
             <Label>Assign to Agent</Label>
-            <div className="relative">
-              <Input 
-                value={agentSearch} 
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setAgentSearch(val);
-                  setAgentId(val);
-                  setShowAgentDropdown(true);
-                }}
-                onFocus={() => setShowAgentDropdown(true)}
-                onBlur={() => setTimeout(() => setShowAgentDropdown(false), 200)}
-                placeholder="Search agent by name, email, or ID..." 
-              />
-              {showAgentDropdown && (
-                <div className="absolute z-50 w-full mt-1 bg-popover text-popover-foreground rounded-md border border-border shadow-lg max-h-60 overflow-y-auto">
-                  {filteredAgents.length === 0 ? (
-                    <div className="p-2 text-xs text-muted-foreground text-center">No agents found</div>
-                  ) : (
-                    filteredAgents.map((agent) => (
-                      <div
-                        key={agent.id}
-                        className="p-2 text-sm hover:bg-secondary/50 cursor-pointer transition-colors text-left"
-                        onClick={() => {
-                          setAgentId(agent.id);
-                          setAgentSearch(`${agent.firstName || ''} ${agent.lastName || ''} (${agent.email})`.trim());
-                          setShowAgentDropdown(false);
-                        }}
-                      >
-                        <p className="font-medium">{agent.firstName} {agent.lastName}</p>
-                        <p className="text-xs text-muted-foreground">{agent.email}</p>
-                        <p className="text-[10px] text-muted-foreground/70 font-mono">ID: {agent.id}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
+            <Select value={agentId} onValueChange={setAgentId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select an agent..." />
+              </SelectTrigger>
+              <SelectContent className="max-h-60">
+                {agents.length === 0 ? (
+                  <div className="p-2 text-xs text-muted-foreground text-center">No agents found</div>
+                ) : (
+                  agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      {agent.firstName} {agent.lastName} ({agent.email})
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

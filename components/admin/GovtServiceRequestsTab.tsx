@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useDebounce } from '@/hooks/use-debounce';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, RefreshCw } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Search, RefreshCw, MoreHorizontal, User, Calendar, Briefcase, CheckCircle2, X, Building } from 'lucide-react';
 import { toast } from 'sonner';
+import { TableSkeleton, CardSkeleton } from '@/components/ui/skeleton-loaders';
 
 function getToken(): string {
   if (typeof window === 'undefined') return '';
@@ -27,191 +30,405 @@ async function apiFetch(url: string, options: RequestInit = {}) {
   });
 }
 
-const STATUSES = ['pending', 'processing', 'completed', 'rejected'];
+function statusCls(status: string): string {
+  const m: Record<string, string> = {
+    pending: 'bg-[#fef4e6] text-[#f29900]',
+    in_progress: 'bg-blue-100 text-blue-700',
+    completed: 'bg-[#e6f6ee] text-[#00a85a]',
+    rejected: 'bg-red-100 text-red-700',
+  };
+  return m[status] ?? 'bg-gray-100 text-gray-700';
+}
 
 export function GovtServiceRequestsTab() {
   const [requests, setRequests] = useState<any[]>([]);
+  const [govtUsers, setGovtUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const debouncedSearch = useDebounce(search, 500);
 
-  const loadRequests = useCallback(async () => {
+  // Selection and Sidebar State
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedItem, setSelectedItem] = useState<any | null>(null);
+
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch(`/api/v1/admin/govt-service-requests?search=${search}&status=${statusFilter}`);
-      if (res.ok) {
-        const json = await res.json();
+      const [reqRes, usersRes] = await Promise.all([
+        apiFetch(`/api/v1/admin/govt-requests`),
+        apiFetch(`/api/v1/admin/users?role=government`)
+      ]);
+      if (reqRes.ok) {
+        const json = await reqRes.json();
         setRequests(json.data || []);
+        if (selectedItem) {
+          const updated = (json.data || []).find((i: any) => i.id === selectedItem.id);
+          if (updated) setSelectedItem(updated);
+        }
       }
+      if (usersRes.ok) {
+        const json = await usersRes.json();
+        setGovtUsers(Array.isArray(json.data) ? json.data : json.data?.users || []);
+      }
+    } catch (err) {
+      toast.error('Network error loading requests');
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [selectedItem]);
 
-  useEffect(() => { loadRequests(); }, [loadRequests]);
+  useEffect(() => { loadData(); }, [loadData]);
 
-  const handleUpdateStatus = async (id: string, newStatus: string) => {
+  const handleUpdateStatus = async (id: string, status: string) => {
     try {
-      const res = await apiFetch(`/api/v1/admin/govt-service-requests`, { 
-        method: 'PUT', 
-        body: JSON.stringify({ id, status: newStatus }) 
+      const res = await apiFetch('/api/v1/admin/govt-requests', {
+        method: 'PUT',
+        body: JSON.stringify({ id, status })
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        toast.success(`Request marked as ${newStatus}`);
-        loadRequests();
+        toast.success('Status updated');
+        loadData();
       } else {
-        toast.error(json.message || 'Failed to update request');
+        toast.error(json.message || 'Update failed');
       }
-    } catch (err) {
-      toast.error('Network error – could not update request');
+    } catch (e) {
+      toast.error('Network error');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this request?')) return;
+  const handleAssign = async (id: string, userId: string | null) => {
     try {
-      const res = await apiFetch(`/api/v1/admin/govt-service-requests`, { method: 'DELETE', body: JSON.stringify({ id }) });
+      const res = await apiFetch('/api/v1/admin/govt-requests', {
+        method: 'PUT',
+        body: JSON.stringify({ id, assignedToId: userId })
+      });
       const json = await res.json();
       if (res.ok && json.success) {
-        toast.success('Request deleted!');
-        loadRequests();
+        toast.success(userId ? 'Assigned' : 'Unassigned');
+        loadData();
       } else {
-        toast.error(json.message || 'Failed to delete request');
+        toast.error(json.message || 'Assign failed');
       }
-    } catch (err) {
-      toast.error('Network error – could not delete request');
+    } catch (e) {
+      toast.error('Network error');
     }
+  };
+
+  const filteredRequests = requests.filter(r => {
+    const term = search.toLowerCase();
+    const serviceMatch = r.serviceType?.toLowerCase().includes(term);
+    const userMatch = r.user?.email?.toLowerCase().includes(term);
+    const propertyMatch = r.property?.title?.toLowerCase().includes(term);
+    return serviceMatch || userMatch || propertyMatch;
+  });
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredRequests.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filteredRequests.map((i) => i.id)));
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) newSet.delete(id);
+    else newSet.add(id);
+    setSelectedIds(newSet);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-48 flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search user email or service..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+    <div className="flex h-full w-full max-w-full flex-col min-w-0 gap-6 p-1 pb-10">
+      
+      {/* ─── Top Header ─── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Service Requests</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage user requests for government services</p>
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" size="icon" onClick={loadRequests}><RefreshCw className="h-4 w-4" /></Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadData()} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <div className="overflow-x-auto">
-          <div className="md:hidden flex flex-col divide-y">
+      {/* ─── Main Content Area (Table + Sidebar) ─── */}
+      <div className="flex flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative min-h-[500px]">
+        
+        {/* ─── Table Section ─── */}
+        <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ${selectedItem ? 'lg:mr-[400px]' : ''}`}>
+          
+          {/* Search Bar */}
+          <div className="p-3 flex flex-wrap items-center gap-3 bg-white border-b border-gray-100">
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by service type, user email or property..."
+                className="pl-9 h-9 bg-white border-gray-200 text-sm shadow-sm"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-white hover:bg-white border-y border-gray-100">
+                <TableRow className="hover:bg-white">
+                  
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Service / Client</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Property</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</TableHead>
+                  <TableHead className="py-3 text-right pr-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableSkeleton columns={6} />
+                ) : filteredRequests.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="h-32 text-center text-gray-500">No service requests found.</TableCell></TableRow>
+                ) : filteredRequests.map((r) => {
+                  const isSelected = selectedIds.has(r.id);
+                  const isPanelOpenForThis = selectedItem?.id === r.id;
+
+                  return (
+                    <TableRow 
+                      key={r.id} 
+                      className={`cursor-pointer transition-colors hover:bg-gray-50 ${isSelected || isPanelOpenForThis ? 'bg-gray-50' : ''}`}
+                      onClick={() => setSelectedItem(r)}
+                    >
+                      
+                      <TableCell className="py-4">
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-bold text-sm text-gray-900 leading-tight truncate">{r.serviceType}</span>
+                          <span className="text-xs text-gray-500 truncate mt-0.5 flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            {r.user?.firstName || 'Unknown'} ({r.user?.email || 'N/A'})
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className="font-medium text-sm text-gray-800 max-w-[200px] truncate block">{r.property?.title || 'None'}</span>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(r.status)}`}>
+                          {r.status.replace('_', ' ')}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-1.5 text-sm text-gray-500">
+                          <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                          <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-4 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-900">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setSelectedItem(r)}>View Details</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden flex flex-col space-y-3 p-3 bg-gray-50/50">
             {loading ? (
-              <div className="p-4 text-center text-muted-foreground">Loading...</div>
-            ) : requests.length === 0 ? (
-              <div className="p-4 text-center text-muted-foreground">No requests found</div>
-            ) : requests.map((req) => (
-              <div key={req.id} className="p-4 space-y-4">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="flex flex-col">
-                    <span className="font-semibold">{req.service?.name || 'Unknown'}</span>
-                    <span className="text-xs text-muted-foreground">{new Date(req.createdAt).toLocaleDateString()}</span>
+              <CardSkeleton />
+            ) : filteredRequests.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">No service requests found.</div>
+            ) : filteredRequests.map((r) => {
+              const isSelected = selectedIds.has(r.id);
+              const isPanelOpenForThis = selectedItem?.id === r.id;
+              
+              return (
+                <div 
+                  key={r.id} 
+                  onClick={() => setSelectedItem(r)} 
+                  className={`bg-white p-4 rounded-xl shadow-sm border ${isPanelOpenForThis ? 'border-[#005c42] ring-1 ring-[#005c42]' : 'border-gray-200'} flex flex-col gap-3 cursor-pointer`}
+                >
+                  <div className="flex justify-between items-start gap-3">
+                    <div className="flex gap-3">
+                      
+                      <div className="flex flex-col">
+                        <span className="font-bold text-sm text-gray-900 leading-tight">{r.serviceType}</span>
+                        <span className="text-[11px] text-gray-500 mt-1 flex items-center gap-1">
+                          <User className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{r.user?.firstName || 'Unknown'} ({r.user?.email || 'N/A'})</span>
+                        </span>
+                      </div>
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-gray-400 hover:text-gray-900">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setSelectedItem(r)}>View Details</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </div>
-                  <Badge variant={req.status === 'completed' ? 'default' : req.status === 'rejected' ? 'destructive' : req.status === 'processing' ? 'secondary' : 'outline'} className="capitalize text-[10px]">
-                    {req.status}
-                  </Badge>
+                  
+                  <div className="grid grid-cols-1 gap-2 pl-7 mt-1">
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <svg className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                      </svg>
+                      <span className="font-medium truncate">{r.property?.title || 'None'}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center justify-between mt-2 pt-3 border-t border-gray-100 gap-2 pl-7">
+                    <div className="flex gap-2">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(r.status)}`}>{r.status.replace('_', ' ')}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                      <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                      <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+                    </div>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+          
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-white">
+            <span className="text-xs text-gray-500">
+              Showing {filteredRequests.length} request(s)
+            </span>
+          </div>
+
+        </div>
+
+        {/* ─── Right Sidebar: Request Details ─── */}
+        <div 
+          className={`absolute right-0 top-0 bottom-0 w-full sm:w-[400px] bg-white border-l border-gray-100 transition-transform duration-300 transform flex flex-col z-10 ${
+            selectedItem ? 'translate-x-0 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)]' : 'translate-x-full'
+          }`}
+        >
+          {selectedItem && (
+            <>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-base font-bold text-gray-900">Request Details</h3>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setSelectedItem(null)} className="p-1 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-6">
                 
-                <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/20 p-2 rounded-md">
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">User Details</p>
-                    <p className="font-medium text-xs truncate">{req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email : 'Unknown'}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{req.user?.email}</p>
-                    {req.user?.phone && <p className="text-[10px] text-muted-foreground">{req.user.phone}</p>}
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Fee</p>
-                    <p className="font-bold text-xs">₹{req.service?.fee || 0}</p>
+                {/* File Title and Status */}
+                <div className="flex flex-col gap-3 pb-4 border-b border-gray-100">
+                  <span className={`self-start px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${statusCls(selectedItem.status)}`}>
+                    {selectedItem.status.replace('_', ' ')}
+                  </span>
+                  <h2 className="text-xl font-bold text-gray-900 leading-snug break-words">
+                    {selectedItem.serviceType}
+                  </h2>
+                  <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-4 w-4 text-gray-400" />
+                      <span>{new Date(selectedItem.createdAt).toLocaleDateString()}</span>
+                    </div>
                   </div>
                 </div>
 
-                {req.property && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Property</p>
-                    <p className="text-xs font-medium truncate">{req.property.title}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{req.property.location}</p>
-                  </div>
-                )}
-                
-                <div className="flex items-center justify-between pt-2 border-t">
-                  <Select value={req.status} onValueChange={(v) => handleUpdateStatus(req.id, v)}>
-                    <SelectTrigger className="w-[120px] h-8 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize text-xs">{s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(req.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <Table className="hidden md:table">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="min-w-[200px]">Requested Service</TableHead>
-                <TableHead className="min-w-[150px]">User Details</TableHead>
-                <TableHead className="min-w-[200px]">Property (Optional)</TableHead>
-                <TableHead className="min-w-[100px]">Fee</TableHead>
-                <TableHead className="min-w-[120px]">Status</TableHead>
-                <TableHead className="min-w-[100px]">Date</TableHead>
-                <TableHead className="text-right min-w-[150px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</TableCell></TableRow>
-              ) : requests.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No requests found</TableCell></TableRow>
-              ) : requests.map((req) => (
-                <TableRow key={req.id}>
-                  <TableCell className="font-medium text-foreground">{req.service?.name || 'Unknown'}</TableCell>
-                  <TableCell>
-                    <p className="text-sm font-medium">{req.user ? `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || req.user.email : 'Unknown'}</p>
-                    <p className="text-xs text-muted-foreground">{req.user?.email}</p>
-                    {req.user?.phone && <p className="text-[10px] text-muted-foreground">{req.user.phone}</p>}
-                  </TableCell>
-                  <TableCell>
-                    {req.property ? (
-                      <div className="max-w-[150px]">
-                        <p className="text-sm truncate">{req.property.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{req.property.location}</p>
-                      </div>
-                    ) : <span className="text-muted-foreground text-xs">—</span>}
-                  </TableCell>
-                  <TableCell className="font-semibold text-sm">₹{req.service?.fee || 0}</TableCell>
-                  <TableCell>
-                    <Badge variant={req.status === 'completed' ? 'default' : req.status === 'rejected' ? 'destructive' : req.status === 'processing' ? 'secondary' : 'outline'} className="capitalize">
-                      {req.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">{new Date(req.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right">
-                    <Select value={req.status} onValueChange={(v) => handleUpdateStatus(req.id, v)}>
-                      <SelectTrigger className="w-[110px] h-8 text-xs inline-flex mr-2">
-                        <SelectValue />
+                {/* Assignment Status */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <Briefcase className="h-3.5 w-3.5" />
+                    Assignment
+                  </h4>
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col gap-3">
+                    <Select 
+                      value={selectedItem.assignedToId || 'unassigned'} 
+                      onValueChange={(v) => handleAssign(selectedItem.id, v === 'unassigned' ? null : v)}
+                    >
+                      <SelectTrigger className="w-full bg-white border-gray-200">
+                        <SelectValue placeholder="Assign official..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize text-xs">{s}</SelectItem>)}
+                        <SelectItem value="unassigned" className="italic text-muted-foreground">Unassigned</SelectItem>
+                        {govtUsers.map(u => (
+                          <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
-                    <Button variant="ghost" size="icon" onClick={() => handleDelete(req.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </div>
+                </div>
+
+                {/* Status Update */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Progress Status
+                  </h4>
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col gap-3">
+                    <Select value={selectedItem.status} onValueChange={(v) => handleUpdateStatus(selectedItem.id, v)}>
+                      <SelectTrigger className="w-full bg-white border-gray-200">
+                        <SelectValue placeholder="Change status..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Client Info */}
+                <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                    <User className="h-3.5 w-3.5" />
+                    Requested By
+                  </h4>
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <p className="font-bold text-sm text-gray-900">
+                      {selectedItem.user ? `${selectedItem.user.firstName || ''} ${selectedItem.user.lastName || ''}`.trim() || selectedItem.user.email : 'Unknown'}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-0.5">{selectedItem.user?.email}</p>
+                    {selectedItem.user?.phone && (
+                      <p className="text-xs text-gray-500 mt-0.5">{selectedItem.user?.phone}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Property Context */}
+                {selectedItem.property && (
+                  <div className="space-y-3 pt-4 border-t border-gray-100">
+                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                      <Building className="h-3.5 w-3.5" />
+                      Related Property
+                    </h4>
+                    <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                      <p className="font-semibold text-sm text-gray-900 mb-1">{selectedItem.property.title}</p>
+                      <p className="text-xs text-gray-500 line-clamp-2">{selectedItem.property.location}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

@@ -1,16 +1,27 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useDebounce } from '@/hooks/use-debounce';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Shield, RefreshCw } from 'lucide-react';
+import { Shield, RefreshCw, Search, X, CheckCircle, XCircle } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
+import { TableSkeleton, CardSkeleton } from '@/components/ui/skeleton-loaders';
 
 export function PermissionsTab() {
   const [permissions, setPermissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
   const loadPermissions = useCallback(async () => {
     setLoading(true);
@@ -21,104 +32,276 @@ export function PermissionsTab() {
       });
       if (res.ok) {
         const json = await res.json();
-        setPermissions(Array.isArray(json.data) ? json.data : []);
+        const data = Array.isArray(json.data) ? json.data : [];
+        setPermissions(data);
+        if (selectedItem) {
+          const updated = data.find((i: any) => i.id === selectedItem.id);
+          if (updated) setSelectedItem(updated);
+        }
       }
     } catch (err) {
       toast.error('Failed to load permissions');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedItem]);
 
   useEffect(() => {
     loadPermissions();
   }, [loadPermissions]);
 
-  return (
-    <div className="space-y-4">
-      <CardHeader className="px-0 pt-0">
-        <CardTitle className="text-lg font-semibold flex items-center gap-2">
-          <Shield className="h-5 w-5 text-primary" /> Role Permissions
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">Manage granular module permissions for team members.</p>
-      </CardHeader>
+  const filteredPermissions = permissions.filter((p: any) => 
+    p.role?.toLowerCase().includes(search.toLowerCase()) || 
+    p.module?.toLowerCase().includes(search.toLowerCase())
+  );
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon" onClick={loadPermissions} title="Refresh">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredPermissions.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filteredPermissions.map((i: any) => i.id)));
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) newSet.delete(id);
+    else newSet.add(id);
+    setSelectedIds(newSet);
+  };
+
+  return (
+    <div className="flex h-full w-full max-w-full flex-col min-w-0 gap-6 p-1 pb-10">
+      
+      {/* ─── Top Header ─── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+            <Shield className="h-6 w-6 text-primary" /> Role Permissions
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">Manage granular module permissions for team members.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadPermissions} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <div className="overflow-x-auto">
-          <div className="md:hidden flex flex-col divide-y">
+      {/* ─── Main Content Area (Table + Sidebar) ─── */}
+      <div className="flex flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative min-h-[500px]">
+        
+        {/* ─── Table Section ─── */}
+        <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ${selectedItem ? 'lg:mr-[400px]' : ''}`}>
+          
+          {/* Search Bar */}
+          <div className="p-3 flex flex-wrap items-center gap-3 bg-white border-b border-gray-100">
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by role or module..."
+                className="pl-9 h-9 bg-white border-gray-200 text-sm shadow-sm"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-white hover:bg-white border-y border-gray-100">
+                <TableRow className="hover:bg-white">
+                  
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Role</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider">Module</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center">Read</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center">Write</TableHead>
+                  <TableHead className="py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider text-center">Delete</TableHead>
+                  <TableHead className="py-3 text-right pr-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableSkeleton columns={7} />
+                ) : filteredPermissions.length === 0 ? (
+                  <TableRow><TableCell colSpan={7} className="h-32 text-center text-gray-500">No permissions found.</TableCell></TableRow>
+                ) : filteredPermissions.map((perm: any) => {
+                  const isSelected = selectedIds.has(perm.id)
+                  const isPanelOpenForThis = selectedItem?.id === perm.id
+
+                  return (
+                    <TableRow 
+                      key={perm.id} 
+                      className={`cursor-pointer transition-colors hover:bg-gray-50 ${isSelected || isPanelOpenForThis ? 'bg-gray-50' : ''}`}
+                      onClick={() => setSelectedItem(perm)}
+                    >
+                      
+                      <TableCell className="py-4">
+                        <Badge variant="outline" className="capitalize bg-blue-50 text-blue-700 font-bold">{perm.role}</Badge>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <span className="font-bold text-sm text-gray-900 leading-tight">{perm.module}</span>
+                      </TableCell>
+                      <TableCell className="py-4 text-center">
+                        {perm.canRead ? <CheckCircle className="h-5 w-5 text-emerald-500 mx-auto" /> : <XCircle className="h-5 w-5 text-red-300 mx-auto" />}
+                      </TableCell>
+                      <TableCell className="py-4 text-center">
+                        {perm.canWrite ? <CheckCircle className="h-5 w-5 text-emerald-500 mx-auto" /> : <XCircle className="h-5 w-5 text-red-300 mx-auto" />}
+                      </TableCell>
+                      <TableCell className="py-4 text-center">
+                        {perm.canDelete ? <CheckCircle className="h-5 w-5 text-emerald-500 mx-auto" /> : <XCircle className="h-5 w-5 text-red-300 mx-auto" />}
+                      </TableCell>
+                      <TableCell className="py-4 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-900">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setSelectedItem(perm)}>View Details</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden flex flex-col space-y-3 p-3 bg-gray-50/50">
             {loading ? (
-              <div className="p-4 text-center text-muted-foreground">Loading...</div>
-            ) : (!Array.isArray(permissions) || permissions.length === 0) ? (
-              <div className="p-4 text-center text-muted-foreground">No permissions found</div>
-            ) : permissions.map((perm: any) => (
-              <div key={perm.id} className="p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="capitalize">{perm.role}</Badge>
-                  <span className="font-semibold text-sm">{perm.module}</span>
+              <CardSkeleton />
+            ) : filteredPermissions.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">No permissions found.</div>
+            ) : filteredPermissions.map((perm: any) => {
+              const isSelected = selectedIds.has(perm.id);
+              const isPanelOpenForThis = selectedItem?.id === perm.id;
+              
+              return (
+                <div 
+                  key={perm.id} 
+                  onClick={() => setSelectedItem(perm)} 
+                  className={`bg-white p-4 rounded-xl shadow-sm border ${isPanelOpenForThis ? 'border-[#005c42] ring-1 ring-[#005c42]' : 'border-gray-200'} flex flex-col gap-3 cursor-pointer`}
+                >
+                  <div className="flex justify-between items-start gap-3">
+                    <div className="flex gap-3">
+                      
+                      <div className="flex flex-col">
+                        <Badge variant="outline" className="self-start capitalize bg-blue-50 text-blue-700 font-bold mb-1">{perm.role}</Badge>
+                        <span className="font-bold text-sm text-gray-900 leading-tight">{perm.module}</span>
+                      </div>
+                    </div>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-gray-400 hover:text-gray-900">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setSelectedItem(perm)}>View Details</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between mt-2 pt-3 border-t border-gray-100">
+                    <div className="flex flex-col items-center flex-1 border-r border-gray-100">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Read</span>
+                      {perm.canRead ? <CheckCircle className="h-5 w-5 text-emerald-500" /> : <XCircle className="h-5 w-5 text-red-300" />}
+                    </div>
+                    <div className="flex flex-col items-center flex-1 border-r border-gray-100">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Write</span>
+                      {perm.canWrite ? <CheckCircle className="h-5 w-5 text-emerald-500" /> : <XCircle className="h-5 w-5 text-red-300" />}
+                    </div>
+                    <div className="flex flex-col items-center flex-1">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1">Delete</span>
+                      {perm.canDelete ? <CheckCircle className="h-5 w-5 text-emerald-500" /> : <XCircle className="h-5 w-5 text-red-300" />}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-3">
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs text-muted-foreground">Read</span>
-                    {perm.canRead ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs text-muted-foreground">Write</span>
-                    {perm.canWrite ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs text-muted-foreground">Delete</span>
-                    {perm.canDelete ? <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">Yes</Badge> : <Badge variant="outline" className="text-[10px]">No</Badge>}
-                  </div>
+              );
+            })}
+          </div>
+          
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-white">
+            <span className="text-xs text-gray-500">
+              Showing {filteredPermissions.length} permission rule(s)
+            </span>
+          </div>
+
+        </div>
+
+        {/* ─── Right Sidebar: Permission Details ─── */}
+        <div 
+          className={`absolute right-0 top-0 bottom-0 w-full sm:w-[400px] bg-white border-l border-gray-100 transition-transform duration-300 transform flex flex-col z-10 ${
+            selectedItem ? 'translate-x-0 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)]' : 'translate-x-full'
+          }`}
+        >
+          {selectedItem && (
+            <>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-base font-bold text-gray-900">Permission Details</h3>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setSelectedItem(null)} className="p-1 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+                    <X className="h-5 w-5" />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-          <Table className="hidden md:table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Role</TableHead>
-                <TableHead>Module</TableHead>
-                <TableHead>Read</TableHead>
-                <TableHead>Write</TableHead>
-                <TableHead>Delete</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">Loading...</TableCell>
-                </TableRow>
-              ) : (!Array.isArray(permissions) || permissions.length === 0) ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">No permissions found</TableCell>
-                </TableRow>
-              ) : permissions.map((perm: any) => (
-                  <TableRow key={perm.id}>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{perm.role}</Badge>
-                  </TableCell>
-                  <TableCell className="font-medium">{perm.module}</TableCell>
-                  <TableCell>
-                    {perm.canRead ? <Badge className="bg-emerald-100 text-emerald-800">Yes</Badge> : <Badge variant="outline">No</Badge>}
-                  </TableCell>
-                  <TableCell>
-                    {perm.canWrite ? <Badge className="bg-emerald-100 text-emerald-800">Yes</Badge> : <Badge variant="outline">No</Badge>}
-                  </TableCell>
-                  <TableCell>
-                    {perm.canDelete ? <Badge className="bg-emerald-100 text-emerald-800">Yes</Badge> : <Badge variant="outline">No</Badge>}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-6">
+                
+                {/* Info Block */}
+                <div className="flex flex-col gap-3 pb-4 border-b border-gray-100">
+                  <span className="self-start text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded uppercase tracking-wide">
+                    {selectedItem.role}
+                  </span>
+                  <h2 className="text-xl font-bold text-gray-900 leading-snug break-words">
+                    Module: {selectedItem.module}
+                  </h2>
+                </div>
+
+                {/* Capabilities */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1 mb-2">
+                    <Shield className="h-3.5 w-3.5" />
+                    Granted Capabilities
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 gap-3">
+                    <div className={`p-4 rounded-xl border flex items-center justify-between ${selectedItem.canRead ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`}>
+                      <div>
+                        <p className={`font-bold text-sm ${selectedItem.canRead ? 'text-emerald-900' : 'text-red-900'}`}>Read Access</p>
+                        <p className={`text-xs mt-0.5 ${selectedItem.canRead ? 'text-emerald-600' : 'text-red-600'}`}>Can view data in this module</p>
+                      </div>
+                      {selectedItem.canRead ? <CheckCircle className="h-6 w-6 text-emerald-500" /> : <XCircle className="h-6 w-6 text-red-400" />}
+                    </div>
+
+                    <div className={`p-4 rounded-xl border flex items-center justify-between ${selectedItem.canWrite ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`}>
+                      <div>
+                        <p className={`font-bold text-sm ${selectedItem.canWrite ? 'text-emerald-900' : 'text-red-900'}`}>Write Access</p>
+                        <p className={`text-xs mt-0.5 ${selectedItem.canWrite ? 'text-emerald-600' : 'text-red-600'}`}>Can create/edit data in this module</p>
+                      </div>
+                      {selectedItem.canWrite ? <CheckCircle className="h-6 w-6 text-emerald-500" /> : <XCircle className="h-6 w-6 text-red-400" />}
+                    </div>
+
+                    <div className={`p-4 rounded-xl border flex items-center justify-between ${selectedItem.canDelete ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`}>
+                      <div>
+                        <p className={`font-bold text-sm ${selectedItem.canDelete ? 'text-emerald-900' : 'text-red-900'}`}>Delete Access</p>
+                        <p className={`text-xs mt-0.5 ${selectedItem.canDelete ? 'text-emerald-600' : 'text-red-600'}`}>Can delete data in this module</p>
+                      </div>
+                      {selectedItem.canDelete ? <CheckCircle className="h-6 w-6 text-emerald-500" /> : <XCircle className="h-6 w-6 text-red-400" />}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </>
+          )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
