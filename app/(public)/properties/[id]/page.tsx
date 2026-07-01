@@ -126,7 +126,7 @@ export default async function PropertyDetailPage({
   return (
     <div className="min-h-screen bg-gray-50/50 pb-20">
       {/* ── Top Bar ──────────────────────────────────────────────────────── */}
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-28 pb-4 sm:pt-32 sm:px-6 lg:px-8">
         <Link
           href="/properties"
           className="group inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"

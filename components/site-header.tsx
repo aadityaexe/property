@@ -95,21 +95,21 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           )} />
           <div className={cn("flex h-14 items-center justify-between transition-all duration-500", scrolled ? "py-1 px-4 sm:px-6" : "py-2 px-4 sm:px-6")}>
             <Link href="/" className="group flex items-center gap-3">
-              <div className="flex h-10 w-[140px] items-center justify-start">
+              <div className="flex h-10 w-[140px] shrink-0 items-center justify-start overflow-hidden">
                 {logoUrl ? (
                   <Image
                     src={logoUrl}
                     alt="Bharat Bhoomi Logo"
                     width={140}
                     height={40}
-                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal"
+                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal text-[10px] text-muted-foreground leading-tight"
                     priority
                   />
                 ) : (
                   <Image
                     src={logo}
                     alt="Bharat Bhoomi Logo"
-                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal"
+                    className="h-full w-full object-contain mix-blend-multiply dark:mix-blend-normal text-[10px] text-muted-foreground leading-tight"
                     priority
                   />
                 )}
