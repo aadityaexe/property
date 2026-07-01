@@ -148,18 +148,14 @@ export default async function PropertyDetailPage({
               className="object-cover transition-transform duration-700 group-hover:scale-105"
               priority
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-90" />
             
             {/* Badges Overlay */}
             <div className="absolute left-6 top-6 flex flex-wrap gap-2">
               <Badge className="bg-white/90 text-black backdrop-blur-sm hover:bg-white border-none shadow-sm text-sm px-3 py-1">
                 For {property.purpose}
               </Badge>
-              {property.verified && (
-                <Badge className="bg-primary/90 text-white backdrop-blur-sm hover:bg-primary border-none shadow-sm gap-1 text-sm px-3 py-1">
-                  <ShieldCheck className="h-4 w-4" /> Raj Verified
-                </Badge>
-              )}
+
             </div>
 
             {/* Bookmark Wishlist Button */}
@@ -167,13 +163,13 @@ export default async function PropertyDetailPage({
               <SavePropertyBookmark propertyId={property.id} />
             </div>
             
-            <div className="absolute bottom-6 left-6 text-white text-shadow-sm">
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl mb-2 drop-shadow-md">
+            <div className="absolute bottom-6 left-6 z-10">
+              <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl mb-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                 {property.title}
               </h1>
-              <div className="flex items-center gap-2 text-white/90 font-medium">
-                <MapPin className="h-5 w-5" />
-                <span className="text-lg">{property.location}</span>
+              <div className="flex items-center gap-2 text-white/90 font-medium drop-shadow-md">
+                <MapPin className="h-5 w-5 text-white" />
+                <span className="text-lg text-white">{property.location}</span>
               </div>
             </div>
           </div>
@@ -314,22 +310,6 @@ export default async function PropertyDetailPage({
                     sellerId={sellerId}
                   />
 
-                </CardContent>
-              </Card>
-
-              {/* Trust Score Card */}
-              <Card className="rounded-2xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-                <CardContent className="p-6">
-                  <h3 className="font-semibold text-gray-900 flex items-center gap-2 mb-4">
-                    <ShieldCheck className="h-5 w-5 text-primary" /> 
-                    Verification Status
-                  </h3>
-                  <div className="mb-2">
-                    <TrustScoreGauge score={property.trustScore} />
-                  </div>
-                  <p className="text-xs text-center text-gray-500 mt-4 leading-relaxed">
-                    This score is calculated based on document verification, owner history, and legal checks.
-                  </p>
                 </CardContent>
               </Card>
 

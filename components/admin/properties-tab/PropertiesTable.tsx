@@ -113,8 +113,11 @@ export function PropertiesTable({
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>View Details</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => { setEditingProperty(p); setShowModal(true); }}>Edit Property</DropdownMenuItem>
-                            {p.status !== 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Activate</DropdownMenuItem>}
-                            {p.status === 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Deactivate</DropdownMenuItem>}
+                            {p.status !== 'approved' && p.status !== 'active' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Approve / Activate</DropdownMenuItem>}
+                            {p.status !== 'draft' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Mark as Draft</DropdownMenuItem>}
+                            {p.status !== 'sold' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'sold')}>Mark as Sold</DropdownMenuItem>}
+                            {p.status !== 'suspended' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'suspended')}>Put On Hold</DropdownMenuItem>}
+                            {p.status !== 'rejected' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'rejected')}>Reject</DropdownMenuItem>}
                             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(p.id)}>Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -172,8 +175,11 @@ export function PropertiesTable({
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>View Details</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => { setEditingProperty(p); setShowModal(true); }}>Edit Property</DropdownMenuItem>
-                          {p.status !== 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Activate</DropdownMenuItem>}
-                          {p.status === 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Deactivate</DropdownMenuItem>}
+                          {p.status !== 'approved' && p.status !== 'active' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Approve / Activate</DropdownMenuItem>}
+                          {p.status !== 'draft' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Mark as Draft</DropdownMenuItem>}
+                          {p.status !== 'sold' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'sold')}>Mark as Sold</DropdownMenuItem>}
+                          {p.status !== 'suspended' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'suspended')}>Put On Hold</DropdownMenuItem>}
+                          {p.status !== 'rejected' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'rejected')}>Reject</DropdownMenuItem>}
                           <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(p.id)}>Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -254,8 +260,11 @@ export function PropertiesTable({
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => router.push(`/dashboard/admin/properties/${p.id}`)}>View Details</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => { setEditingProperty(p); setShowModal(true); }}>Edit Property</DropdownMenuItem>
-                        {p.status !== 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Activate</DropdownMenuItem>}
-                        {p.status === 'approved' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Deactivate</DropdownMenuItem>}
+                        {p.status !== 'approved' && p.status !== 'active' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'approved')}>Approve / Activate</DropdownMenuItem>}
+                        {p.status !== 'draft' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'draft')}>Mark as Draft</DropdownMenuItem>}
+                        {p.status !== 'sold' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'sold')}>Mark as Sold</DropdownMenuItem>}
+                        {p.status !== 'suspended' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'suspended')}>Put On Hold</DropdownMenuItem>}
+                        {p.status !== 'rejected' && <DropdownMenuItem onClick={() => handleStatusChange(p.id, 'rejected')}>Reject</DropdownMenuItem>}
                         <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(p.id)}>Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

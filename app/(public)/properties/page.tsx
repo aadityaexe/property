@@ -1,9 +1,25 @@
+"use client"
+
+import React, { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
+import { AnimatedSection, StaggerChildren } from "@/components/animated"
+import { Search, MapPin, BedDouble, Bath, Ruler, SlidersHorizontal } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { PropertyCardSkeleton } from "@/components/dashboard/skeletons"
+import { formatINR, generatePropertySlug } from "@/lib/utils"
+
 
 const propertyTypes = ["All", "Villa", "Apartment", "Land", "Commercial", "Duplex"]
 const purposes = ["All", "Sale", "Rent", "Lease"]
 
-export default function PropertiesPage() {
+// Wrapping the main content in a Suspense boundary since it uses useSearchParams
+function PropertiesContent() {
   const searchParams = useSearchParams()
   const [search, setSearch] = useState(searchParams.get("search") || "")
   const [type, setType] = useState(searchParams.get("type") || "All")
@@ -223,5 +239,13 @@ export default function PropertiesPage() {
         </StaggerChildren>
       )}
     </div>
+  )
+}
+
+export default function PropertiesPage() {
+  return (
+    <Suspense fallback={<div className="flex h-[50vh] items-center justify-center text-muted-foreground font-medium">Loading properties...</div>}>
+      <PropertiesContent />
+    </Suspense>
   )
 }
