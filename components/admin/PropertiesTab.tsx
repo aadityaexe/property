@@ -54,8 +54,8 @@ export function PropertiesTab() {
 
   const [pageSize, setPageSize] = useState(10);
 
-  const loadProperties = useCallback(async () => {
-    setLoading(true);
+  const loadProperties = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (status !== 'all') {
@@ -93,7 +93,7 @@ export function PropertiesTab() {
     } catch (error) {
       console.error("Failed to load properties:", error);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [page, pageSize, status, debouncedSearch, typeFilter, locationFilter]);
 
@@ -111,7 +111,7 @@ export function PropertiesTab() {
       });
       if (res.ok) {
         toast.success('Property deleted');
-        loadProperties();
+        loadProperties(false);
         if (selectedProperty?.id === id) setSelectedProperty(null);
       } else toast.error('Failed to delete property');
     } catch (e) {
@@ -128,7 +128,7 @@ export function PropertiesTab() {
       });
       if (res.ok) {
         toast.success(`Property marked as ${newStatus}`);
-        loadProperties();
+        loadProperties(false);
         if (selectedProperty?.id === id) setSelectedProperty({ ...selectedProperty, status: newStatus });
       } else toast.error('Failed to update status');
     } catch (e) {
@@ -148,7 +148,7 @@ export function PropertiesTab() {
         toast.success('Note added successfully');
         setNoteContent('');
         setShowNoteModal(false);
-        loadProperties(); // Refresh the list
+        loadProperties(false); // Refresh the list
         // Update the selected property in the sidebar immediately without closing it
         const data = await res.json();
         if (data.property) setSelectedProperty(data.property);
@@ -180,7 +180,7 @@ export function PropertiesTab() {
         setShowDocModal(false);
         setDocFile(null);
         setDocTitle('');
-        loadProperties(); // Refresh the list
+        loadProperties(false); // Refresh the list
         
         // Try to update the sidebar with new data
         const data = await res.json();
@@ -209,7 +209,7 @@ export function PropertiesTab() {
         setShowVisitModal(false);
         setVisitDate('');
         setVisitTime('');
-        loadProperties(); // Refresh the list
+        loadProperties(false); // Refresh the list
         
         const data = await res.json();
         if (data.property) setSelectedProperty(data.property);

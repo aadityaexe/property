@@ -104,7 +104,7 @@ export function SettingsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage global configuration, branding, and contact details.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadSettings} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadSettings()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button onClick={handleSubmit} disabled={saving} className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm gap-2">

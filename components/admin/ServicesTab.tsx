@@ -49,8 +49,8 @@ export function ServicesTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadServices = useCallback(async () => {
-    setLoading(true);
+  const loadServices = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiFetch(`/api/v1/admin/services?search=${debouncedSearch}`);
       if (res.ok) {
@@ -62,11 +62,11 @@ export function ServicesTab() {
         }
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [debouncedSearch, selectedItem]);
 
-  useEffect(() => { loadServices(); }, [loadServices]);
+  useEffect(() => { loadServices(false); }, [loadServices]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ export function ServicesTab() {
         setShowEdit(false);
         setForm(EMPTY_SERVICE);
         setEditId(null);
-        loadServices();
+        loadServices(false);
       } else {
         toast.error(json.message || 'Failed to save service');
       }
@@ -99,7 +99,7 @@ export function ServicesTab() {
       if (res.ok && json.success) {
         toast.success('Service deleted!');
         if (selectedItem?.id === id) setSelectedItem(null);
-        loadServices();
+        loadServices(false);
       } else {
         toast.error(json.message || 'Failed to delete service');
       }
@@ -136,7 +136,7 @@ export function ServicesTab() {
           <p className="text-sm text-gray-500 mt-1">Manage the services offered on your platform.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadServices} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadServices()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={() => { setForm(EMPTY_SERVICE); setShowAdd(true); }}>

@@ -53,8 +53,8 @@ export function DocumentsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadDocuments = useCallback(async () => {
-    setLoading(true);
+  const loadDocuments = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiFetch(`/api/v1/admin/documents?search=${debouncedSearch}&status=${statusFilter}&type=${typeFilter}`);
       if (res.ok) {
@@ -66,11 +66,11 @@ export function DocumentsTab() {
         }
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [debouncedSearch, statusFilter, typeFilter, selectedItem]);
 
-  useEffect(() => { loadDocuments(); }, [loadDocuments]);
+  useEffect(() => { loadDocuments(false); }, [loadDocuments]);
 
   const filteredDocuments = documents.filter(doc => {
     const s = search.toLowerCase();
@@ -86,7 +86,7 @@ export function DocumentsTab() {
       const json = await res.json();
       if (res.ok && json.success) {
         toast.success(`Document marked as ${newStatus}`);
-        loadDocuments();
+        loadDocuments(false);
       } else {
         toast.error(json.message || 'Failed to update document');
       }
@@ -103,7 +103,7 @@ export function DocumentsTab() {
       if (res.ok && json.success) {
         toast.success('Document deleted!');
         if (selectedItem?.id === id) setSelectedItem(null);
-        loadDocuments();
+        loadDocuments(false);
       } else {
         toast.error(json.message || 'Failed to delete document');
       }
@@ -152,7 +152,7 @@ export function DocumentsTab() {
               {STATUSES.map(s => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadDocuments()} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadDocuments(false)} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

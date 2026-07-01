@@ -23,8 +23,8 @@ export function PermissionsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadPermissions = useCallback(async () => {
-    setLoading(true);
+  const loadPermissions = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/v1/admin/permissions`, {
@@ -42,7 +42,7 @@ export function PermissionsTab() {
     } catch (err) {
       toast.error('Failed to load permissions');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [selectedItem]);
 
@@ -79,7 +79,7 @@ export function PermissionsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage granular module permissions for team members.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadPermissions} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadPermissions()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

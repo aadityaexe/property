@@ -29,7 +29,7 @@ export function TestimonialsTab() {
 
   const [form, setForm] = useState({ name: '', location: '', text: '', rating: '5', isApproved: true })
 
-  const loadItems = useCallback(async () => {
+  const loadItems = useCallback(async (showLoading = true) => {
     setLoading(true)
     try {
       const token = localStorage.getItem('token')
@@ -47,7 +47,7 @@ export function TestimonialsTab() {
     }
   }, [selectedItem])
 
-  useEffect(() => { loadItems() }, [loadItems])
+  useEffect(() => { loadItems(false) }, [loadItems])
 
   const filteredItems = items.filter(item => {
     const s = search.toLowerCase();
@@ -70,7 +70,7 @@ export function TestimonialsTab() {
       if (res.ok) {
         toast.success(editingItem ? 'Testimonial updated' : 'Testimonial created')
         setShowModal(false)
-        loadItems()
+        loadItems(false)
       } else {
         toast.error('Failed to save testimonial')
       }
@@ -90,7 +90,7 @@ export function TestimonialsTab() {
       if (res.ok) {
         toast.success('Testimonial deleted')
         if (selectedItem?.id === id) setSelectedItem(null);
-        loadItems()
+        loadItems(false)
       }
     } catch (err) {
       toast.error('Failed to delete testimonial')
@@ -107,7 +107,7 @@ export function TestimonialsTab() {
       })
       if (res.ok) {
         toast.success(isApproved ? 'Testimonial approved' : 'Testimonial marked pending')
-        loadItems()
+        loadItems(false)
       }
     } catch (err) {
       toast.error('Failed to update status')
@@ -148,7 +148,7 @@ export function TestimonialsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage customer reviews and feedback</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadItems} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadItems()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={openNew}>

@@ -28,8 +28,8 @@ export function AssignmentsTab() {
 
   const PAGE_SIZE = 15;
 
-  const loadAssignments = useCallback(async () => {
-    setLoading(true);
+  const loadAssignments = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
       const token = localStorage.getItem('token');
@@ -48,7 +48,7 @@ export function AssignmentsTab() {
     } catch (err) {
       toast.error('Failed to load assignments');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [page, selectedItem]);
 
@@ -88,7 +88,7 @@ export function AssignmentsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage distribution of leads to agents.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadAssignments} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadAssignments()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={() => setIsModalOpen(true)}>

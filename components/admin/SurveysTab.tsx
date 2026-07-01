@@ -82,7 +82,7 @@ export function SurveysTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedSurvey, setSelectedSurvey] = useState<any | null>(null);
 
-  const loadProperties = useCallback(async () => {
+  const loadProperties = useCallback(async (showLoading = true) => {
     try {
       const res = await apiFetch('/api/v1/admin/properties?pageSize=100');
       if (res.ok) {
@@ -94,9 +94,9 @@ export function SurveysTab() {
     }
   }, []);
 
-  useEffect(() => { loadProperties(); }, [loadProperties]);
+  useEffect(() => { loadProperties(false); }, [loadProperties]);
 
-  const loadSurveyors = useCallback(async () => {
+  const loadSurveyors = useCallback(async (showLoading = true) => {
     try {
       const res = await apiFetch('/api/v1/admin/users?role=surveyor&pageSize=100');
       if (res.ok) {
@@ -108,10 +108,10 @@ export function SurveysTab() {
     }
   }, []);
 
-  useEffect(() => { loadSurveyors(); }, [loadSurveyors]);
+  useEffect(() => { loadSurveyors(false); }, [loadSurveyors]);
 
-  const loadSurveys = useCallback(async () => {
-    setLoading(true);
+  const loadSurveys = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiFetch(`/api/v1/admin/surveys?search=${debouncedSearch}&status=${statusFilter}`);
       if (res.ok) {
@@ -124,11 +124,11 @@ export function SurveysTab() {
         }
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [debouncedSearch, statusFilter]); // selectedSurvey deliberately omitted to avoid infinite loops
 
-  useEffect(() => { loadSurveys(); }, [loadSurveys]);
+  useEffect(() => { loadSurveys(false); }, [loadSurveys]);
 
   const filteredSurveyors = surveyors.filter((s) => {
     if (!surveyorSearch) return true;
@@ -174,7 +174,7 @@ export function SurveysTab() {
         setShowEdit(false);
         setForm(EMPTY_SURVEY);
         setEditId(null);
-        loadSurveys();
+        loadSurveys(false);
       } else {
         toast.error(json.message || 'Failed to save survey');
       }
@@ -191,7 +191,7 @@ export function SurveysTab() {
       if (res.ok && json.success) {
         toast.success('Survey deleted!');
         if (selectedSurvey?.id === id) setSelectedSurvey(null);
-        loadSurveys();
+        loadSurveys(false);
       } else {
         toast.error(json.message || 'Failed to delete survey');
       }
@@ -208,7 +208,7 @@ export function SurveysTab() {
       });
       if (res.ok) {
         toast.success(`Status updated to ${newStatus}`);
-        loadSurveys();
+        loadSurveys(false);
       } else {
         toast.error('Failed to update status');
       }
@@ -265,7 +265,7 @@ export function SurveysTab() {
           <p className="text-sm text-gray-500 mt-1">Manage survey tasks and assign surveyors</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadSurveys} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadSurveys()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={() => { setForm(EMPTY_SURVEY); setSurveyorSearch(''); setPropertySearch(''); setShowAdd(true); }}>

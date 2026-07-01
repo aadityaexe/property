@@ -27,7 +27,7 @@ export function HowItWorksTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [selectedItem, setSelectedItem] = useState<any | null>(null)
 
-  const loadItems = useCallback(async () => {
+  const loadItems = useCallback(async (showLoading = true) => {
     setLoading(true)
     try {
       const token = localStorage.getItem('token')
@@ -45,7 +45,7 @@ export function HowItWorksTab() {
     }
   }, [selectedItem])
 
-  useEffect(() => { loadItems() }, [loadItems])
+  useEffect(() => { loadItems(false) }, [loadItems])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -61,7 +61,7 @@ export function HowItWorksTab() {
 
     if (res.ok) {
       setShowModal(false)
-      loadItems()
+      loadItems(false)
     }
   }
 
@@ -72,7 +72,7 @@ export function HowItWorksTab() {
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     })
     if (selectedItem?.id === id) setSelectedItem(null)
-    loadItems()
+    loadItems(false)
   }
 
   const openNew = () => {
@@ -111,7 +111,7 @@ export function HowItWorksTab() {
           <p className="text-sm text-gray-500 mt-1">Manage the tutorial steps on the website</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadItems} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadItems()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={openNew}>

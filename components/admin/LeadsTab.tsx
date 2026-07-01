@@ -45,8 +45,8 @@ export function LeadsTab() {
 
   const [pageSize, setPageSize] = useState(15);
 
-  const loadLeads = useCallback(async () => {
-    setLoading(true);
+  const loadLeads = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const p = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
       if (status !== 'all') p.set('leadStatus', status);
@@ -63,7 +63,7 @@ export function LeadsTab() {
         setStats(json.stats);
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [page, pageSize, status, debouncedSearch]);
 
@@ -79,8 +79,8 @@ export function LeadsTab() {
     }
   }, [selectedLead]);
 
-  const loadLeadDetails = async (id: string) => {
-    setLeadDetailsLoading(true);
+  const loadLeadDetails = async (id: string, showLoading = true) => {
+    if (showLoading) setLeadDetailsLoading(true);
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/v1/admin/leads/${id}`, {
@@ -93,7 +93,7 @@ export function LeadsTab() {
     } catch (error) {
       console.error(error);
     } finally {
-      setLeadDetailsLoading(false);
+      if (showLoading) setLeadDetailsLoading(false);
     }
   };
 
@@ -107,10 +107,11 @@ export function LeadsTab() {
       });
       if (res.ok) {
         toast.success(`Lead status updated to ${newStatus}`);
-        loadLeads();
+        setLeads(prev => prev.map(l => l.id === id ? { ...l, leadStatus: newStatus, status: newStatus } : l));
+        loadLeads(false);
         if (selectedLead?.id === id) {
-          loadLeadDetails(id);
-          setSelectedLead({ ...selectedLead, leadStatus: newStatus });
+          loadLeadDetails(id, false);
+          setSelectedLead({ ...selectedLead, leadStatus: newStatus, status: newStatus });
         }
       } else {
         toast.error('Failed to update status');
@@ -146,7 +147,7 @@ export function LeadsTab() {
           <p className="text-sm text-gray-500 mt-1">Track and manage prospective buyers and inquiries</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadLeads}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadLeads()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
           <Button className="bg-[#004733] hover:bg-[#003324] text-white" onClick={() => { /* Add logic */ }}>
@@ -700,7 +701,7 @@ export function LeadsTab() {
           if (!open) setSelectedLeadIdForAssign(undefined);
         }} 
         defaultInquiryId={selectedLeadIdForAssign}
-        onSuccess={() => { loadLeads(); if (selectedLead) loadLeadDetails(selectedLead.id); }} 
+        onSuccess={() => { loadLeads(false); if (selectedLead) loadLeadDetails(selectedLead.id, false); }} 
       />
 
       {selectedLead && (
@@ -709,14 +710,14 @@ export function LeadsTab() {
             open={isNoteModalOpen} 
             onOpenChange={setIsNoteModalOpen} 
             inquiryId={selectedLead.id} 
-            onSuccess={() => loadLeadDetails(selectedLead.id)} 
+            onSuccess={() => loadLeadDetails(selectedLead.id, false)} 
           />
           
           <AddFollowUpModal 
             open={isFollowUpModalOpen} 
             onOpenChange={setIsFollowUpModalOpen} 
             inquiryId={selectedLead.id} 
-            onSuccess={() => loadLeadDetails(selectedLead.id)} 
+            onSuccess={() => loadLeadDetails(selectedLead.id, false)} 
           />
         </>
       )}

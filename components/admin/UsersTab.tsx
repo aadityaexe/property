@@ -96,7 +96,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (showLoading = true) => {
     setUsersLoading(true);
     try {
       const p = new URLSearchParams({ page: String(userPage), pageSize: String(pageSize) });
@@ -126,7 +126,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
       });
       if (!res.ok) throw new Error('Failed to update user');
       toast.success('User updated successfully');
-      loadUsers();
+      loadUsers(false);
       if (selectedUser?.id === id) {
         setSelectedUser(prev => prev ? { ...prev, ...updates } : null);
       }
@@ -173,7 +173,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
         throw new Error(errJson.message || 'Failed to update user');
       }
       toast.success('User updated successfully');
-      loadUsers();
+      loadUsers(false);
       setSelectedUser({ ...selectedUser, ...editData });
       setShowEditModal(false);
     } catch (err: any) {
@@ -205,7 +205,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
           <p className="text-sm text-gray-500 mt-1">Manage accounts, roles, and permissions</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadUsers}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadUsers()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
           <Button className="bg-[#004733] hover:bg-[#003324] text-white" onClick={() => setShowAddUser?.(true)}>

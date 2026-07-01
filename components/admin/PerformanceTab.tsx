@@ -22,7 +22,7 @@ export function PerformanceTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadData = async () => {
+  const loadData = async (showLoading = true) => {
     setLoading(true);
     try {
       const res = await fetch('/api/v1/admin/performance');
@@ -37,7 +37,7 @@ export function PerformanceTab() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -86,7 +86,7 @@ export function PerformanceTab() {
           <p className="text-sm text-gray-500 mt-1">Monitor overall team performance and individual agent metrics.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadData} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadData()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

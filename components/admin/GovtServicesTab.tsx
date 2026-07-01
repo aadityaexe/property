@@ -49,8 +49,8 @@ export function GovtServicesTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadServices = useCallback(async () => {
-    setLoading(true);
+  const loadServices = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiFetch(`/api/v1/admin/govt-services?search=${debouncedSearch}`);
       if (res.ok) {
@@ -62,11 +62,11 @@ export function GovtServicesTab() {
         }
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [debouncedSearch, selectedItem]);
 
-  useEffect(() => { loadServices(); }, [loadServices]);
+  useEffect(() => { loadServices(false); }, [loadServices]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ export function GovtServicesTab() {
         setShowEdit(false);
         setForm(EMPTY_GOVT_SERVICE);
         setEditId(null);
-        loadServices();
+        loadServices(false);
       } else {
         toast.error(json.message || 'Failed to save govt service');
       }
@@ -99,7 +99,7 @@ export function GovtServicesTab() {
       if (res.ok && json.success) {
         toast.success('Govt service deleted!');
         if (selectedItem?.id === id) setSelectedItem(null);
-        loadServices();
+        loadServices(false);
       } else {
         toast.error(json.message || 'Failed to delete govt service');
       }
@@ -141,7 +141,7 @@ export function GovtServicesTab() {
           <p className="text-sm text-gray-500 mt-1">Manage the available government services offered to users.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadServices()} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadServices(false)} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={() => { setForm(EMPTY_GOVT_SERVICE); setShowAdd(true); }}>

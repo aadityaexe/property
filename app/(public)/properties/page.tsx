@@ -1,29 +1,17 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Home, MapPin, CheckCircle, Search, SlidersHorizontal, ChevronDown, ChevronUp, BedDouble, Bath, Ruler } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatINR, generatePropertySlug } from "@/lib/utils"
-import { AnimatedSection, StaggerChildren } from "@/components/animated"
 import { PropertyCardSkeleton } from "@/components/dashboard/skeletons"
 
 const propertyTypes = ["All", "Villa", "Apartment", "Land", "Commercial", "Duplex"]
 const purposes = ["All", "Sale", "Rent", "Lease"]
 
 export default function PropertiesPage() {
-  const [search, setSearch] = useState("")
-  const [type, setType] = useState("All")
-  const [purpose, setPurpose] = useState("All")
-  const [minPrice, setMinPrice] = useState("")
-  const [maxPrice, setMaxPrice] = useState("")
-  const [beds, setBeds] = useState("")
-  const [baths, setBaths] = useState("")
+  const searchParams = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get("search") || "")
+  const [type, setType] = useState(searchParams.get("type") || "All")
+  const [purpose, setPurpose] = useState(searchParams.get("purpose") || "All")
+  const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "")
+  const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "")
+  const [beds, setBeds] = useState(searchParams.get("beds") || "")
+  const [baths, setBaths] = useState(searchParams.get("baths") || "")
   const [showAdvanced, setShowAdvanced] = useState(false)
 
   const [filtered, setFiltered] = useState<any[]>([])
@@ -53,7 +41,7 @@ export default function PropertiesPage() {
         setLoading(false)
       }
     }
-    
+
     const timeoutId = setTimeout(fetchProperties, 300)
     return () => clearTimeout(timeoutId)
   }, [search, type, purpose, minPrice, maxPrice, beds, baths])
@@ -61,7 +49,7 @@ export default function PropertiesPage() {
   // Track Searches for CRM Lead Intelligence
   useEffect(() => {
     if (!search && type === "All" && purpose === "All" && !minPrice && !maxPrice && !beds && !baths) return
-    
+
     const trackSearch = async () => {
       try {
         const token = localStorage.getItem("token")
@@ -69,9 +57,9 @@ export default function PropertiesPage() {
 
         await fetch("/api/v1/user-activity", {
           method: "POST",
-          headers: { 
+          headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}` 
+            Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
             action: "searched",
@@ -128,12 +116,11 @@ export default function PropertiesPage() {
                 </SelectContent>
               </Select>
               <Button
-                variant="outline"
-                size="icon"
-                className="rounded-xl h-[50px] w-[50px] border-border transition-colors hover:bg-primary/5 hover:text-primary"
+                className="rounded-xl h-[50px] px-4 gap-2 transition-colors bg-[#b85a24] hover:bg-[#9d4b1d] text-white"
                 onClick={() => setShowAdvanced(!showAdvanced)}
               >
                 <SlidersHorizontal className="h-5 w-5" />
+                <span className="font-semibold text-sm">More Filters</span>
               </Button>
             </div>
           </div>
@@ -198,7 +185,7 @@ export default function PropertiesPage() {
                     )}
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
-                  
+
                   {p.isVerified && (
                     <Badge className="absolute left-4 top-4 gap-1.5 bg-primary/95 backdrop-blur-md text-white shadow-sm border-none px-3 py-1.5 font-bold tracking-wide">
                       <CheckCircle className="h-3.5 w-3.5" /> Verified
@@ -208,26 +195,26 @@ export default function PropertiesPage() {
                     <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">{p.listingType}</Badge>
                     {p.purpose && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">For {p.purpose}</Badge>}
                   </div>
-                  
+
                   {/* Price overlaid on image bottom */}
                   <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
                     <span className="text-3xl font-black text-white drop-shadow-md tracking-tight">{formatINR(p.price)}</span>
                   </div>
                 </div>
-                
+
                 <div className="px-6 pt-5 pb-6 flex flex-col flex-1">
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <h3 className="text-xl font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-300">{p.title}</h3>
                   </div>
-                  
+
                   <p className="text-sm font-medium text-muted-foreground mb-4 flex items-center gap-1.5 line-clamp-1">
                     <MapPin className="h-4 w-4 shrink-0 text-primary/70" /> {p.location}
                   </p>
-                  
+
                   <div className="mt-auto pt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground border-t border-border/50">
-                    {p.beds > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><BedDouble className="h-4 w-4 text-primary/70"/> {p.beds} Beds</span>}
-                    {p.baths > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Bath className="h-4 w-4 text-primary/70"/> {p.baths} Baths</span>}
-                    {p.area && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Ruler className="h-4 w-4 text-primary/70"/> {p.area} sq ft</span>}
+                    {p.beds > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><BedDouble className="h-4 w-4 text-primary/70" /> {p.beds} Beds</span>}
+                    {p.baths > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Bath className="h-4 w-4 text-primary/70" /> {p.baths} Baths</span>}
+                    {p.area && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Ruler className="h-4 w-4 text-primary/70" /> {p.area} sq ft</span>}
                   </div>
                 </div>
               </Card>

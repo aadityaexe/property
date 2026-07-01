@@ -55,8 +55,8 @@ export function ContactsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedContact, setSelectedContact] = useState<any | null>(null);
 
-  const loadContacts = useCallback(async () => {
-    setLoading(true);
+  const loadContacts = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await apiFetch(`/api/v1/admin/contacts`);
       if (res.ok) {
@@ -64,11 +64,11 @@ export function ContactsTab() {
         setContacts(json.data || []);
       }
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { loadContacts(); }, [loadContacts]);
+  useEffect(() => { loadContacts(false); }, [loadContacts]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     try {
@@ -120,7 +120,7 @@ export function ContactsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage inquiries and callback requests</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadContacts} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadContacts()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

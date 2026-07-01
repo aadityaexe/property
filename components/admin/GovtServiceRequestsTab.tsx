@@ -51,8 +51,8 @@ export function GovtServiceRequestsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const [reqRes, usersRes] = await Promise.all([
         apiFetch(`/api/v1/admin/govt-requests`),
@@ -73,11 +73,11 @@ export function GovtServiceRequestsTab() {
     } catch (err) {
       toast.error('Network error loading requests');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [selectedItem]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { loadData(false); }, [loadData]);
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
@@ -88,7 +88,7 @@ export function GovtServiceRequestsTab() {
       const json = await res.json();
       if (res.ok && json.success) {
         toast.success('Status updated');
-        loadData();
+        loadData(false);
       } else {
         toast.error(json.message || 'Update failed');
       }
@@ -106,7 +106,7 @@ export function GovtServiceRequestsTab() {
       const json = await res.json();
       if (res.ok && json.success) {
         toast.success(userId ? 'Assigned' : 'Unassigned');
-        loadData();
+        loadData(false);
       } else {
         toast.error(json.message || 'Assign failed');
       }
@@ -145,7 +145,7 @@ export function GovtServiceRequestsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage user requests for government services</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadData()} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadData(false)} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

@@ -26,8 +26,8 @@ export function AuditLogsTab() {
 
   const PAGE_SIZE = 15;
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true);
+  const loadLogs = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
       if (debouncedSearch) p.set('search', debouncedSearch);
@@ -48,7 +48,7 @@ export function AuditLogsTab() {
     } catch (err) {
       toast.error('Failed to load audit logs');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [page, debouncedSearch, selectedItem]);
 
@@ -80,7 +80,7 @@ export function AuditLogsTab() {
           <p className="text-sm text-gray-500 mt-1">Track all critical actions performed by team members and admins.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={loadLogs} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white shadow-sm" onClick={() => loadLogs()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

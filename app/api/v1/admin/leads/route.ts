@@ -84,13 +84,13 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       db.inquiry.count(),
       db.inquiry.count({ where: { leadStatus: 'new' } }),
-      db.inquiry.count({ where: { isQualified: true } }),
-      db.inquiry.count({ where: { isConnected: true } }),
+      db.inquiry.count({ where: { leadStatus: 'qualified' } }),
+      db.inquiry.count({ where: { leadStatus: 'contacted' } }),
       
       db.inquiry.count({ where: { createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
       db.inquiry.count({ where: { leadStatus: 'new', createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
-      db.inquiry.count({ where: { isQualified: true, createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
-      db.inquiry.count({ where: { isConnected: true, createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
+      db.inquiry.count({ where: { leadStatus: 'qualified', createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
+      db.inquiry.count({ where: { leadStatus: 'contacted', createdAt: { gte: lastMonthStart, lt: thisMonthStart } } }),
     ]);
 
     const calcTrend = (current: number, previous: number) => {

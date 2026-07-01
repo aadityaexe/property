@@ -24,6 +24,22 @@ const COLLECTIONS = [
   'Testimonial',
   'BlogPost',
   'HowItWorksStep',
+  'AdminTask',
+  'UserActivityLog',
+  'Transaction',
+  'AgentLead',
+  'ContactRequest',
+  'RateLimit',
+  'Permission',
+  'LeadAssignment',
+  'AuditLog',
+  'FollowUp',
+  'SiteSettings',
+  'PayoutRequest',
+  'PropertyNote',
+  'Case',
+  'CaseTransfer',
+  'CaseActivityLog'
 ] as const
 
 async function main() {

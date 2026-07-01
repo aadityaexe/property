@@ -34,7 +34,7 @@ export function AdminGovtRequestsTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
 
-  const loadData = async () => {
+  const loadData = async (showLoading = true) => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
@@ -61,7 +61,7 @@ export function AdminGovtRequestsTab() {
     } catch (err) {
       toast.error('Failed to load govt requests');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -135,7 +135,7 @@ export function AdminGovtRequestsTab() {
           <p className="text-sm text-gray-500 mt-1">Manage and track property-related government service requests</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadData} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadData()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
         </div>

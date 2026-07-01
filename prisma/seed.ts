@@ -56,7 +56,7 @@ async function main() {
   const passwordHash = await getHashedPassword('Password@123')
   const seededUsers = []
 
-  console.log('👤 Seeding 3 users per role (except admin)...')
+  console.log('👤 Seeding 3 users per role...')
   for (const role of ROLES_TO_SEED) {
     for (let i = 1; i <= 3; i++) {
       const randomName = NAMES[Math.floor(Math.random() * NAMES.length)]
@@ -76,7 +76,6 @@ async function main() {
         }
       })
       
-      // Upsert profile
       await db.profile.upsert({
         where: { userId: user.id },
         update: {},
@@ -93,7 +92,6 @@ async function main() {
     }
   }
   
-  // Need an admin for certain relations (like Blog author). Let's get or create one admin.
   const adminUser = await db.user.upsert({
     where: { email: 'admin@rajrealestate.com' },
     update: {},
@@ -106,22 +104,26 @@ async function main() {
       status: 'active'
     }
   })
+  
+  await db.profile.upsert({
+    where: { userId: adminUser.id },
+    update: {},
+    create: { userId: adminUser.id, city: 'Ranchi', country: 'India' }
+  })
+  seededUsers.push(adminUser)
 
-  // Get a few specific users for relations
-  const sellerUsers = seededUsers.filter(u => u.role === 'seller' || u.role === 'user')
+  const sellerUsers = seededUsers.filter(u => u.role === 'user')
   const agentUsers = seededUsers.filter(u => u.role === 'agent')
   const surveyorUsers = seededUsers.filter(u => u.role === 'surveyor')
-  const buyerUsers = seededUsers.filter(u => u.role === 'buyer' || u.role === 'user')
+  const buyerUsers = seededUsers.filter(u => u.role === 'user')
+  const teamUsers = seededUsers.filter(u => u.role === 'team' || u.role === 'admin')
 
   console.log('🏠 Seeding properties...')
   const createdProperties = []
   for (let i = 0; i < PROPERTIES.length; i++) {
     const p = PROPERTIES[i]
-    // Random owner from sellers/users
     const owner = sellerUsers[Math.floor(Math.random() * sellerUsers.length)]
     
-    // We don't use upsert for property because there is no unique constraint we can match on easily.
-    // Instead we just create them (they might duplicate if seed runs multiple times, but user didn't want deletion).
     const prop = await db.property.create({
       data: {
         ownerId: owner.id,
@@ -143,9 +145,7 @@ async function main() {
   }
 
   console.log('💬 Seeding meaningful features...')
-  
   for (let i = 0; i < 5; i++) {
-    // 1. GovtService
     const govtSrv = GOVT_SERVICES[i]
     try {
       await db.govtService.upsert({
@@ -162,19 +162,19 @@ async function main() {
       })
     } catch(e) {}
 
-    // 2. Testimonial
     const testm = TESTIMONIALS[i]
-    await db.testimonial.create({
-      data: {
-        name: testm.name,
-        location: testm.location,
-        text: testm.text,
-        rating: testm.rating,
-        isApproved: true,
-      }
-    })
+    try {
+      await db.testimonial.create({
+        data: {
+          name: testm.name,
+          location: testm.location,
+          text: testm.text,
+          rating: testm.rating,
+          isApproved: true,
+        }
+      })
+    } catch(e) {}
 
-    // 3. BlogPost
     const blog = BLOGS[i]
     try {
       await db.blogPost.upsert({
@@ -191,25 +191,58 @@ async function main() {
         }
       })
     } catch(e) {}
+  }
 
-    // Relational dummy data
+  console.log('🔗 Seeding advanced relations and remaining models...')
+  
+  for (let i = 0; i < 5; i++) {
     const randomBuyer = buyerUsers[Math.floor(Math.random() * buyerUsers.length)]
     const randomAgent = agentUsers[Math.floor(Math.random() * agentUsers.length)]
     const randomSurveyor = surveyorUsers[Math.floor(Math.random() * surveyorUsers.length)]
     const randomProp = createdProperties[Math.floor(Math.random() * createdProperties.length)]
+    const randomTeam = teamUsers[Math.floor(Math.random() * teamUsers.length)]
 
-    // 4. Inquiry
-    await db.inquiry.create({
+    // Inquiry
+    const isQual = i % 2 === 0;
+    const isConn = i % 3 !== 0;
+    const lStatus = i === 0 ? 'new' : i === 1 ? 'contacted' : i === 2 ? 'qualified' : i === 3 ? 'new' : 'resolved';
+    
+    const inquiry = await db.inquiry.create({
       data: {
         propertyId: randomProp.id,
         userId: randomBuyer.id,
         status: i % 2 === 0 ? 'resolved' : 'new',
         priority: 'medium',
         notes: `Interested in a site visit this weekend.`,
+        leadStatus: lStatus,
+        isQualified: isQual,
+        isConnected: isConn,
       }
     })
 
-    // 5. SurveyTask
+    // LeadAssignment
+    await db.leadAssignment.create({
+      data: {
+        inquiryId: inquiry.id,
+        agentId: randomAgent.id,
+        assignedById: adminUser.id,
+        status: 'active',
+        notes: 'Please follow up asap.'
+      }
+    })
+
+    // FollowUp
+    await db.followUp.create({
+      data: {
+        inquiryId: inquiry.id,
+        assignedToId: randomAgent.id,
+        type: 'call',
+        scheduledAt: new Date(Date.now() + 86400000),
+        status: 'pending'
+      }
+    })
+
+    // SurveyTask
     await db.surveyTask.create({
       data: {
         surveyorId: randomSurveyor.id,
@@ -221,7 +254,7 @@ async function main() {
       }
     })
 
-    // 6. CommissionRecord
+    // CommissionRecord
     await db.commissionRecord.create({
       data: {
         agentId: randomAgent.id,
@@ -232,18 +265,19 @@ async function main() {
       }
     })
 
-    // 7. GovtServiceRequest
-    await db.govtServiceRequest.create({
+    // GovtServiceRequest
+    const govtReq = await db.govtServiceRequest.create({
       data: {
         userId: randomBuyer.id,
         propertyId: randomProp.id,
         serviceType: `govt-service-${i}`,
         status: 'processing',
         fee: GOVT_SERVICES[i].fee,
+        assignedToId: teamUsers[0].id
       }
     })
 
-    // 8. TourBooking
+    // TourBooking
     await db.tourBooking.create({
       data: {
         propertyId: randomProp.id,
@@ -251,6 +285,195 @@ async function main() {
         date: new Date(Date.now() + i * 86400000 * 2).toISOString(),
         time: "10:30 AM",
         status: 'pending',
+      }
+    })
+    
+    // Document
+    await db.document.create({
+      data: {
+        title: `ID Proof for ${randomBuyer.firstName}`,
+        url: `https://example.com/doc${i}.pdf`,
+        type: `Identity`,
+        status: 'approved',
+        userId: randomBuyer.id
+      }
+    })
+
+    // ChatConversation & ChatMessage
+    const conversation = await db.chatConversation.create({
+      data: {
+        title: `Query regarding ${randomProp.title}`,
+        participants: `${randomBuyer.id},${randomAgent.id}`,
+        type: 'direct'
+      }
+    })
+    await db.chatMessage.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: randomBuyer.id,
+        content: `Hi, is ${randomProp.title} still available?`
+      }
+    })
+    await db.chatMessage.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: randomAgent.id,
+        content: `Yes it is! Would you like to schedule a visit?`
+      }
+    })
+
+    // AdminTask
+    await db.adminTask.create({
+      data: {
+        title: `Review Property Listing ${randomProp.id}`,
+        description: 'Check images and pricing before approval.',
+        assignedToId: randomTeam.id,
+        priority: 'high'
+      }
+    })
+
+    // Notification
+    await db.notification.create({
+      data: {
+        userId: randomBuyer.id,
+        title: 'Welcome!',
+        message: 'Welcome to Bharat Bhoomi!',
+        type: 'info'
+      }
+    })
+
+    // UserActivityLog
+    await db.userActivityLog.create({
+      data: {
+        userId: randomBuyer.id,
+        action: 'auth.login',
+        details: '{"device": "web"}',
+        ipAddress: '192.168.1.1'
+      }
+    })
+
+    // Transaction
+    await db.transaction.create({
+      data: {
+        userId: randomBuyer.id,
+        amount: 500,
+        type: 'Verification Fee',
+        status: 'Paid',
+        method: 'UPI'
+      }
+    })
+
+    // AgentLead
+    await db.agentLead.create({
+      data: {
+        agentId: randomAgent.id,
+        name: `Guest User ${i}`,
+        interest: `Looking for 2BHK in Ranchi`,
+        budget: `50L - 80L`,
+        status: 'New'
+      }
+    })
+
+    // ContactRequest
+    await db.contactRequest.create({
+      data: {
+        name: `Website Visitor ${i}`,
+        phone: `+91 987654321${i}`,
+        email: `visitor${i}@example.com`,
+        message: `I want to sell my property.`,
+        type: 'Contact'
+      }
+    })
+
+    // AuditLog
+    await db.auditLog.create({
+      data: {
+        userId: adminUser.id,
+        action: 'property.approved',
+        entityType: 'property',
+        entityId: randomProp.id,
+        details: '{"approvedBy": "Admin"}'
+      }
+    })
+
+    // PayoutRequest
+    await db.payoutRequest.create({
+      data: {
+        surveyorId: randomSurveyor.id,
+        amount: 3000,
+        status: 'pending',
+        notes: 'Monthly payout'
+      }
+    })
+
+    // PropertyNote
+    await db.propertyNote.create({
+      data: {
+        propertyId: randomProp.id,
+        authorId: randomAgent.id,
+        content: 'Property seems well maintained. Owner is motivated to sell.'
+      }
+    })
+
+    // Case, CaseTransfer, CaseActivityLog
+    const kase = await db.case.create({
+      data: {
+        title: `Verification for ${randomProp.title}`,
+        description: 'Needs physical survey.',
+        caseType: 'PROPERTY_VERIFICATION',
+        priority: 'MEDIUM',
+        createdBy: randomBuyer.id,
+        currentAssignee: randomTeam.id,
+        currentRole: 'LEAD_EXECUTIVE',
+        status: 'ASSIGNED',
+        propertyId: randomProp.id
+      }
+    })
+
+    await db.caseTransfer.create({
+      data: {
+        caseId: kase.id,
+        fromUserId: adminUser.id,
+        toUserId: randomTeam.id,
+        fromRole: 'ADMIN',
+        toRole: 'LEAD_EXECUTIVE',
+        remarks: 'Please start verification.',
+        transferType: 'TRANSFER'
+      }
+    })
+
+    await db.caseActivityLog.create({
+      data: {
+        caseId: kase.id,
+        userId: adminUser.id,
+        action: 'STATUS_CHANGED',
+        oldValue: 'CREATED',
+        newValue: 'ASSIGNED'
+      }
+    })
+  }
+
+  // Permission for admin
+  try {
+    await db.permission.upsert({
+      where: { userId: adminUser.id },
+      update: {},
+      create: {
+        userId: adminUser.id,
+        permissions: ['crm.view', 'crm.leads.edit', 'crm.notes.add', 'crm.followups.manage', 'admin.full']
+      }
+    })
+  } catch(e) {}
+
+  // SiteSettings
+  const existingSettings = await db.siteSettings.findFirst()
+  if (!existingSettings) {
+    await db.siteSettings.create({
+      data: {
+        logoUrl: '/logo.png',
+        phone: '+91 98765 43210',
+        email: 'info@rajrealestate.com',
+        address: 'Ranchi, Jharkhand, India',
       }
     })
   }
@@ -264,9 +487,17 @@ async function main() {
   ]
   for (const step of howItWorksData) {
     try {
-      // Assuming stepNumber is not unique, we'll just create if not relying on strict upsert
-      await db.howItWorksStep.create({ data: step })
-    } catch(e) {}
+      await db.howItWorksStep.upsert({
+        where: { stepNumber: step.stepNumber },
+        update: {},
+        create: step
+      })
+    } catch(e) {
+      // In case no unique constraint on stepNumber exists, fallback
+      try {
+        await db.howItWorksStep.create({ data: step })
+      } catch(inner) {}
+    }
   }
 
   const servicesData = [
@@ -276,10 +507,11 @@ async function main() {
   ]
   for (const srv of servicesData) {
     try {
-      const existing = await db.service.findUnique({ where: { slug: srv.slug } })
-      if (!existing) {
-        await db.service.create({ data: srv })
-      }
+      await db.service.upsert({
+        where: { slug: srv.slug },
+        update: {},
+        create: srv
+      })
     } catch(e) {}
   }
 

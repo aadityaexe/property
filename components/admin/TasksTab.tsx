@@ -14,7 +14,7 @@ export function TasksTab() {
   const [loading, setLoading] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (showLoading = true) => {
     setLoading(true);
     try {
       const res = await fetch('/api/v1/admin/tasks');
@@ -26,7 +26,7 @@ export function TasksTab() {
       console.error(error);
       toast.error('Failed to load tasks');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 

@@ -33,7 +33,7 @@ export function BlogTab() {
 
   const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', category: '', imageUrl: '', date: '' })
 
-  const loadPosts = useCallback(async () => {
+  const loadPosts = useCallback(async (showLoading = true) => {
     setLoading(true)
     try {
       const token = localStorage.getItem('token')
@@ -51,7 +51,7 @@ export function BlogTab() {
     }
   }, [selectedItem])
 
-  useEffect(() => { loadPosts() }, [loadPosts])
+  useEffect(() => { loadPosts(false) }, [loadPosts])
 
   const filteredPosts = posts.filter(post => {
     const s = search.toLowerCase();
@@ -76,7 +76,7 @@ export function BlogTab() {
       if (res.ok) {
         toast.success(editingPost ? 'Post updated successfully' : 'Post created successfully')
         setShowModal(false)
-        loadPosts()
+        loadPosts(false)
       } else {
         toast.error('Failed to save post')
       }
@@ -96,7 +96,7 @@ export function BlogTab() {
       if (res.ok) {
         toast.success('Post deleted successfully')
         if (selectedItem?.id === id) setSelectedItem(null);
-        loadPosts()
+        loadPosts(false)
       }
     } catch (err) {
       toast.error('Failed to delete post')
@@ -137,7 +137,7 @@ export function BlogTab() {
           <p className="text-sm text-gray-500 mt-1">Create and manage content for the company blog</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadPosts} disabled={loading}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadPosts()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           <Button className="bg-[#005c42] hover:bg-[#004733] text-white shadow-sm" onClick={openNew}>

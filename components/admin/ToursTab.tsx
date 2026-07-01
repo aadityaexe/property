@@ -53,7 +53,7 @@ export function ToursTab() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedTour, setSelectedTour] = useState<any | null>(null);
 
-  const loadTours = useCallback(async () => {
+  const loadTours = useCallback(async (showLoading = true) => {
     setToursLoading(true);
     try {
       const p = new URLSearchParams({ page: String(tourPage), pageSize: String(pageSize) });
@@ -82,7 +82,7 @@ export function ToursTab() {
       });
       if (!res.ok) throw new Error('Failed');
       toast.success(`Tour ${status}`);
-      loadTours();
+      loadTours(false);
       if (selectedTour?.id === id) {
         setSelectedTour((prev: any) => prev ? { ...prev, status } : null);
       }
@@ -131,7 +131,7 @@ export function ToursTab() {
           <p className="text-sm text-gray-500 mt-1">Manage physical and virtual property tours</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={loadTours}>
+          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadTours()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
         </div>
