@@ -112,57 +112,97 @@ export default async function HomePage() {
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 lg:px-8">
-          <div className="mx-auto max-w-4xl text-center">
-            <AnimatedSection variant="fade-down" duration={600}>
-              <div className="inline-flex items-center rounded-lg border border-border bg-white px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm mb-8 transition-all hover:bg-slate-50 cursor-default">
-                <span className="flex h-2 w-2 rounded-full bg-primary mr-2"></span>
-                Trusted by 12,000+ customers
-              </div>
-            </AnimatedSection>
-
-            <AnimatedSection variant="blur-in" delay={150} duration={800}>
-              <h1 className="text-balance text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-foreground leading-[1.1]">
-                Verified Properties.<br/>
-                <span className="text-primary">Trusted Deals.</span><br/>
-                Peace of Mind.
-              </h1>
-            </AnimatedSection>
-
-            <AnimatedSection variant="fade-up" delay={300}>
-              <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg sm:text-xl font-medium leading-relaxed text-muted-foreground">
-                Bharat Bhoomi Connect ensures every property is verified, every owner is authentic, and every deal is secure.
-              </p>
-            </AnimatedSection>
-
-            <AnimatedSection variant="scale-up" delay={450} duration={800} className="mt-12 relative z-30">
-              <div className="relative group mx-auto max-w-3xl">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[2rem] blur-xl opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-                <div className="relative">
-                  <HeroSearch />
+          <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
+            {/* Left: Text Content */}
+            <div className="flex-1 text-center lg:text-left">
+              <AnimatedSection variant="fade-down" duration={600}>
+                <div className="inline-flex items-center rounded-lg border border-border bg-white px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm mb-8 transition-all hover:bg-slate-50 cursor-default">
+                  <span className="flex h-2 w-2 rounded-full bg-primary mr-2"></span>
+                  Trusted by 12,000+ customers
                 </div>
-              </div>
-            </AnimatedSection>
-            
-            {/* Service Shortcuts below Search */}
-            <ServicesBanner className="mt-12" services={displayServices} />
+              </AnimatedSection>
 
-            {/* Trust Badges */}
-            <AnimatedSection variant="fade-up" delay={600} className="mt-12 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-              {[
-                { icon: UserCheck, label: "Owner Verification", color: "text-blue-500", bg: "bg-blue-500/10" },
-                { icon: ShieldCheck, label: "Property Verification", color: "text-emerald-500", bg: "bg-emerald-500/10" },
-                { icon: FileCheck, label: "Legal Assistance", color: "text-amber-500", bg: "bg-amber-500/10" },
-                { icon: Landmark, label: "Registry Support", color: "text-purple-500", bg: "bg-purple-500/10" }
-              ].map((badge, idx) => (
-                <div key={idx} className="group flex items-center gap-3 bg-background/80 backdrop-blur-xl border border-border/60 px-5 py-3 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-default">
-                  <div className={`p-2 rounded-lg ${badge.bg} transition-colors group-hover:bg-background`}>
-                    <badge.icon className={`h-5 w-5 ${badge.color}`} />
+              <AnimatedSection variant="blur-in" delay={150} duration={800}>
+                <h1 className="text-balance text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-foreground leading-[1.1]">
+                  Verified Properties.<br/>
+                  <span className="text-primary">Trusted Deals.</span><br/>
+                  Peace of Mind.
+                </h1>
+              </AnimatedSection>
+
+              <AnimatedSection variant="fade-up" delay={300}>
+                <p className="mt-6 max-w-2xl text-pretty text-lg sm:text-xl font-medium leading-relaxed text-muted-foreground">
+                  Bharat Bhoomi Connect ensures every property is verified, every owner is authentic, and every deal is secure.
+                </p>
+              </AnimatedSection>
+
+              <AnimatedSection variant="scale-up" delay={450} duration={800} className="mt-12 relative z-30">
+                <div className="relative group">
+                  <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-[2rem] blur-xl opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
+                  <div className="relative">
+                    <HeroSearch />
                   </div>
-                  <span className="text-sm font-bold text-foreground">{badge.label}</span>
                 </div>
-              ))}
-            </AnimatedSection>
+              </AnimatedSection>
+            </div>
+
+            {/* Right: Hero Image */}
+            <div className="flex-1 hidden lg:flex justify-center items-center">
+              <AnimatedSection variant="fade-left" delay={300} duration={800}>
+                <div className="relative w-full max-w-xl">
+                  {/* Outer glow */}
+                  <div className="absolute -inset-6 bg-gradient-to-br from-primary/30 to-accent/20 rounded-[2.5rem] blur-3xl opacity-40"></div>
+                  {/* Decorative ring */}
+                  <div className="absolute -inset-1 rounded-[2rem] border-2 border-primary/20"></div>
+                  {/* Main image */}
+                  <Image
+                    src="/image.png"
+                    alt="Verified property in India"
+                    width={700}
+                    height={560}
+                    className="relative rounded-[1.75rem] shadow-[0_32px_80px_-12px_rgba(0,0,0,0.25)] object-cover w-full aspect-[4/3]"
+                    priority
+                  />
+                  {/* Floating verified badge */}
+                  <div className="absolute -bottom-4 -left-4 flex items-center gap-2 bg-white border border-border rounded-2xl px-4 py-2.5 shadow-lg">
+                    <ShieldCheck className="h-5 w-5 text-emerald-500 shrink-0" />
+                    <div className="leading-tight">
+                      <p className="text-xs font-bold text-foreground">Govt. Verified</p>
+                      <p className="text-[10px] text-muted-foreground">Plot & Title Checked</p>
+                    </div>
+                  </div>
+                  {/* Floating listings badge */}
+                  <div className="absolute -top-4 -right-4 flex items-center gap-2 bg-white border border-border rounded-2xl px-4 py-2.5 shadow-lg">
+                    <Home className="h-5 w-5 text-primary shrink-0" />
+                    <div className="leading-tight">
+                      <p className="text-xs font-bold text-foreground">500+ Listings</p>
+                      <p className="text-[10px] text-muted-foreground">Across 15 cities</p>
+                    </div>
+                  </div>
+                </div>
+              </AnimatedSection>
+            </div>
           </div>
+
+          {/* Service Shortcuts below Search */}
+          <ServicesBanner className="mt-12" services={displayServices} />
+
+          {/* Trust Badges */}
+          <AnimatedSection variant="fade-up" delay={600} className="mt-12 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            {[
+              { icon: UserCheck, label: "Owner Verification", color: "text-blue-500", bg: "bg-blue-500/10" },
+              { icon: ShieldCheck, label: "Property Verification", color: "text-emerald-500", bg: "bg-emerald-500/10" },
+              { icon: FileCheck, label: "Legal Assistance", color: "text-amber-500", bg: "bg-amber-500/10" },
+              { icon: Landmark, label: "Registry Support", color: "text-purple-500", bg: "bg-purple-500/10" }
+            ].map((badge, idx) => (
+              <div key={idx} className="group flex items-center gap-3 bg-background/80 backdrop-blur-xl border border-border/60 px-5 py-3 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-default">
+                <div className={`p-2 rounded-lg ${badge.bg} transition-colors group-hover:bg-background`}>
+                  <badge.icon className={`h-5 w-5 ${badge.color}`} />
+                </div>
+                <span className="text-sm font-bold text-foreground">{badge.label}</span>
+              </div>
+            ))}
+          </AnimatedSection>
         </div>
       </section>
 
