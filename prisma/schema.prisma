@@ -102,10 +102,15 @@ model Property {
   commission Float?
 
   // Verification & Trust fields
-  trustScore    Float?
-  riskLevel     String?
-  verifiedBadge Boolean   @default(false)
-  publishedAt   DateTime?
+  trustScore         Float?
+  riskLevel          String?
+  verifiedBadge      Boolean   @default(false)
+  safetyRating       Float?    @default(8.8)
+  legalSafety        Float?    @default(9.2)
+  neighborhoodSafety Float?    @default(8.5)
+  investmentSafety   Float?    @default(8.9)
+  whatsappPhone      String?
+  publishedAt        DateTime?
 
   inquiries           Inquiry[]
   documents           Document[]
@@ -120,6 +125,7 @@ model Property {
   @@index([location, price])
   @@index([ownerId])
   @@index([status])
+  @@index([status, listingType, price])
 }
 
 model Inquiry {
@@ -636,5 +642,15 @@ model CaseActivityLog {
 
   @@index([caseId])
   @@index([userId])
+}
+
+model OtpVerification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
 }
 

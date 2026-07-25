@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import logo from "@/images/logo.jpeg"
+import logo from "@/public/logo.jpeg"
 import { useState, useEffect } from "react"
 import { Menu, X, ChevronDown, Plus, Phone, ShieldCheck, Landmark, Building2 } from "lucide-react"
 import { Button } from "@/components/ui/button"

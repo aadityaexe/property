@@ -1,6 +1,6 @@
 import Link from "next/link"
 import Image from "next/image"
-import logo from "@/images/logo.jpeg"
+import logo from "@/public/logo.jpeg"
 
 const footerLinks = {
   Services: [
@@ -38,6 +38,16 @@ export function SiteFooter() {
             <p className="mt-5 text-sm leading-relaxed text-emerald-100/80 font-medium">
               {"India's 1st Verified Property Ecosystem. Trusted land verification, government services, and seamless property transactions."}
             </p>
+            <div className="mt-4">
+              <a 
+                href="https://wa.me/919876543210?text=Hi%2C%20I%20have%20an%20inquiry%20regarding%20properties%20on%20Bharat%20Bhoomi."
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-sm"
+              >
+                💬 Chat on WhatsApp
+              </a>
+            </div>
           </div>
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>

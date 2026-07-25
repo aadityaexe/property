@@ -8,7 +8,7 @@ export async function GET(
   const { id } = await params;
 
   const property = await db.property.findFirst({
-    where: { id, status: 'approved' },
+    where: { id, status: { in: ['approved', 'active', 'pending'] } },
     include: {
       owner: {
         select: { id: true, firstName: true, lastName: true, phone: true, email: true, profile: true },

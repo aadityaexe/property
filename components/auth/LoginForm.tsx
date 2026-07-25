@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
+import { Mail, Phone, Lock, Send, RefreshCw } from "lucide-react"
 
 const roles: { value: UserRole; label: string; email: string }[] = [
   { value: "user", label: "User", email: "demo_user1@bharatbhoomi.com" },
@@ -28,8 +29,8 @@ const loginSchema = z.object({
   password: z.string().min(1, { message: "Password is required." }),
 })
 
-const otpSchema = z.object({
-  phone: z.string().min(10, { message: "Phone number is required." }),
+const emailOtpSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address." }),
   otp: z.string().length(6, { message: "OTP must be 6 digits." }),
 })
 
@@ -37,7 +38,11 @@ export function LoginForm() {
   const { login } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
+
   const [loading, setLoading] = useState(false)
+  const [sendingOtp, setSendingOtp] = useState(false)
+  const [verifyingOtp, setVerifyingOtp] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
 
   // Read the callbackUrl set by the middleware on unauthorized access
   const callbackUrl = searchParams.get("callbackUrl") || searchParams.get("redirect") || null
@@ -50,13 +55,22 @@ export function LoginForm() {
     },
   })
 
-  const otpForm = useForm<z.infer<typeof otpSchema>>({
-    resolver: zodResolver(otpSchema),
+  const emailOtpForm = useForm<z.infer<typeof emailOtpSchema>>({
+    resolver: zodResolver(emailOtpSchema),
     defaultValues: {
-      phone: "+91 98765 43210",
+      email: "",
       otp: "",
     },
   })
+
+  // Timer countdown for resend OTP button
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => prev - 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [resendCooldown])
 
   /** After successful login, go to callbackUrl if safe, otherwise the role dashboard */
   function redirectAfterLogin(role: string) {
@@ -107,7 +121,7 @@ export function LoginForm() {
         login(json.token, json.user)
         redirectAfterLogin(json.user.role)
       } else {
-        toast.error("Demo login failed. Make sure you ran the seed script!")
+        toast.error("Demo login failed. Make sure database is seeded.")
       }
     } catch (err) {
       toast.error("An unexpected error occurred.")
@@ -116,8 +130,57 @@ export function LoginForm() {
     }
   }
 
-  const handleOtpLogin = async (values: z.infer<typeof otpSchema>) => {
-    handleDemoLogin("demo_user1@bharatbhoomi.com", "user")
+  const handleSendEmailOtp = async () => {
+    const emailValue = emailOtpForm.getValues("email")
+    if (!emailValue || !z.string().email().safeParse(emailValue).success) {
+      emailOtpForm.setError("email", { message: "Please enter a valid email address before sending OTP." })
+      return
+    }
+
+    setSendingOtp(true)
+    try {
+      const res = await fetch("/api/v1/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: emailValue, purpose: "login" }),
+      })
+      const json = await res.json()
+
+      if (res.ok && json.success) {
+        toast.success(json.message || "OTP code sent to your email!")
+        setResendCooldown(60) // 60 seconds cooldown
+      } else {
+        toast.error(json.message || "Failed to send OTP code.")
+      }
+    } catch (err) {
+      toast.error("Network error while sending OTP.")
+    } finally {
+      setSendingOtp(false)
+    }
+  }
+
+  const handleVerifyEmailOtp = async (values: z.infer<typeof emailOtpSchema>) => {
+    setVerifyingOtp(true)
+    try {
+      const res = await fetch("/api/v1/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: values.email, code: values.otp }),
+      })
+      const json = await res.json()
+
+      if (res.ok && json.success) {
+        toast.success("OTP Verified! Logged in successfully.")
+        login(json.token, json.user)
+        redirectAfterLogin(json.user.role)
+      } else {
+        toast.error(json.message || "Verification failed. Check code and try again.")
+      }
+    } catch (err) {
+      toast.error("Network error while verifying OTP.")
+    } finally {
+      setVerifyingOtp(false)
+    }
   }
 
   return (
@@ -127,16 +190,17 @@ export function LoginForm() {
 
       <Tabs defaultValue="email" className="mt-6">
         <TabsList className="w-full">
-          <TabsTrigger value="email" className="flex-1">Email</TabsTrigger>
-          <TabsTrigger value="otp" className="flex-1">OTP</TabsTrigger>
+          <TabsTrigger value="email" className="flex-1">Password Login</TabsTrigger>
+          <TabsTrigger value="otp" className="flex-1">Nodemailer OTP</TabsTrigger>
         </TabsList>
 
+        {/* Password Login Tab */}
         <TabsContent value="email">
           <Form {...emailForm}>
             <form className="mt-4 flex flex-col gap-4" onSubmit={emailForm.handleSubmit(handleRealLogin)}>
               <FormField control={emailForm.control} name="email" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Email Address</FormLabel>
                   <FormControl><Input placeholder="your@email.com" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -154,40 +218,73 @@ export function LoginForm() {
                 </FormItem>
               )} />
               <Button type="submit" disabled={loading} className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">
-                {loading ? "Signing In..." : "Sign In"}
+                {loading ? "Signing In..." : "Sign In with Password"}
               </Button>
             </form>
           </Form>
         </TabsContent>
 
+        {/* Nodemailer OTP Login Tab */}
         <TabsContent value="otp">
-          <Form {...otpForm}>
-            <form className="mt-4 flex flex-col gap-4" onSubmit={otpForm.handleSubmit(handleOtpLogin)}>
-              <FormField control={otpForm.control} name="phone" render={({ field }) => (
+          <Form {...emailOtpForm}>
+            <form className="mt-4 flex flex-col gap-4" onSubmit={emailOtpForm.handleSubmit(handleVerifyEmailOtp)}>
+              <FormField control={emailOtpForm.control} name="email" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone Number</FormLabel>
-                  <FormControl><Input placeholder="+91 XXXXX XXXXX" {...field} className="transition-shadow focus:shadow-md" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={otpForm.control} name="otp" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>OTP</FormLabel>
-                  <div className="flex flex-col gap-2">
-                    <FormControl><Input placeholder="Enter 6-digit OTP" maxLength={6} {...field} className="transition-shadow focus:shadow-md" /></FormControl>
-                    <Button type="button" variant="outline" size="sm" onClick={() => otpForm.setValue("otp", "123456")} className="transition-transform hover:scale-[1.02]">
-                      Send OTP
+                  <FormLabel>Email Address for OTP</FormLabel>
+                  <div className="flex gap-2">
+                    <FormControl>
+                      <Input placeholder="name@example.com" {...field} className="transition-shadow focus:shadow-md" />
+                    </FormControl>
+                    <Button 
+                      type="button" 
+                      variant="secondary"
+                      disabled={sendingOtp || resendCooldown > 0}
+                      onClick={handleSendEmailOtp}
+                      className="whitespace-nowrap shrink-0 transition-transform hover:scale-[1.02]"
+                    >
+                      {sendingOtp ? (
+                        <>
+                          <RefreshCw className="mr-1 h-3.5 w-3.5 animate-spin" />
+                          Sending...
+                        </>
+                      ) : resendCooldown > 0 ? (
+                        `Resend (${resendCooldown}s)`
+                      ) : (
+                        <>
+                          <Send className="mr-1 h-3.5 w-3.5" />
+                          Send OTP
+                        </>
+                      )}
                     </Button>
                   </div>
                   <FormMessage />
                 </FormItem>
               )} />
-              <Button type="submit" className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">Verify & Sign In</Button>
+
+              <FormField control={emailOtpForm.control} name="otp" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>6-Digit OTP Code</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter 6-digit code sent to your email" 
+                      maxLength={6} 
+                      {...field} 
+                      className="text-center font-mono tracking-widest text-lg transition-shadow focus:shadow-md" 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <Button type="submit" disabled={verifyingOtp} className="w-full transition-transform hover:scale-[1.01] active:scale-[0.98]">
+                {verifyingOtp ? "Verifying OTP..." : "Verify OTP & Sign In"}
+              </Button>
             </form>
           </Form>
         </TabsContent>
       </Tabs>
 
+      {/* Demo Roles */}
       <div className="mt-8 rounded-lg border border-border bg-secondary/50 p-4">
         <p className="mb-3 text-center text-xs font-medium text-muted-foreground">Quick Demo Access (Choose Role)</p>
         <div className="grid grid-cols-3 gap-2">

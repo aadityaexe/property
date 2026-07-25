@@ -54,13 +54,16 @@ The repository is organized following the Next.js App Router conventions combine
 ├── hooks/                # Custom React hooks for data fetching and state management
 ├── lib/                  # Core libraries and utilities
 │   ├── constants/        # Application-wide constants (e.g., admin.ts)
+│   ├── services/         # Business domain services (Property, Dashboard, Case Transfer)
 │   ├── auth-context.tsx  # React Context for global authentication state
 │   └── utils.ts          # Tailwind merge and clsx utilities
-├── prisma/               # Database definitions
+├── prisma/               # Database definitions & seeders
 │   ├── schema.prisma     # Prisma data model definition (Models, Enums)
-│   └── seed*.ts          # Various database seeding scripts (advanced, docs, govt)
-├── public/               # Static assets (images, fonts, icons)
-├── scripts/              # Utility scripts for maintenance and data manipulation
+│   ├── seed.ts           # Primary database seeder
+│   ├── seed-docs.ts      # Document verification seeders
+│   └── seed-govt.ts      # Government service request seeders
+├── public/               # Static assets (images, logos, fonts, icons)
+├── src/                  # Next.js API client helpers & agent hooks
 └── types/                # Global TypeScript definitions
 ```
 

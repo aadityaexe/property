@@ -13,6 +13,7 @@ export interface PropertySearchParams {
   baths?: number;
   location?: string;
   purpose?: string;
+  status?: string;
 }
 
 export async function getProperties(params: PropertySearchParams) {
@@ -29,8 +30,16 @@ export async function getProperties(params: PropertySearchParams) {
   const baths = params.baths || 0;
   const location = params.location || '';
   const purpose = params.purpose || '';
+  const statusParam = params.status || '';
 
-  const where: any = { status: 'approved' };
+  const where: any = {};
+
+  if (statusParam) {
+    where.status = { equals: statusParam, mode: 'insensitive' };
+  } else {
+    // By default, match approved or active properties for public queries
+    where.status = { in: ['approved', 'active', 'pending'] };
+  }
 
   if (search) {
     where.OR = [
@@ -89,6 +98,6 @@ export async function getProperties(params: PropertySearchParams) {
     total,
     page,
     pageSize,
-    totalPages: Math.ceil(total / pageSize),
+    totalPages: Math.ceil(total / pageSize) || 1,
   };
 }

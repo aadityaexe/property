@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { rateLimit, applySlowDown } from '@/lib/rate-limit';
+import { sendMail, getPasswordResetEmailTemplate } from '@/lib/mailer';
 import crypto from 'crypto';
 import { z } from 'zod';
 
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const { email } = result.data;
+    const cleanEmail = email.toLowerCase().trim();
 
     // Apply rate limiting: Max 3 requests per 10 minutes per IP
     const rateLimitResult = await rateLimit(req, 3, 600000);
@@ -35,7 +37,7 @@ export async function POST(req: NextRequest) {
     await applySlowDown(req, 2, 1000);
 
     const user = await db.user.findUnique({
-      where: { email },
+      where: { email: cleanEmail },
     });
 
     if (!user) {
@@ -55,8 +57,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // In a real application, send this token via Email (e.g., SendGrid/AWS SES)
-    console.log(`[DEV ONLY] Password reset link for ${email}: /auth/reset-password?token=${resetToken}`);
+    // Build reset URL
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const resetUrl = `${siteUrl}/auth/reset-password?token=${resetToken}`;
+
+    // Send email via Nodemailer
+    const html = getPasswordResetEmailTemplate(resetUrl);
+    await sendMail({
+      to: cleanEmail,
+      subject: 'Reset Your Password - Bharat Bhoomi',
+      html,
+    });
 
     return NextResponse.json({ success: true, message: 'If that email is registered, we have sent a reset link.' });
   } catch (error: any) {

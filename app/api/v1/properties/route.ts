@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getProperties } from '@/lib/services/property.service';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { propertyCreateSchema } from '@/lib/validations';
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,6 +19,7 @@ export async function GET(req: NextRequest) {
     const baths = parseInt(searchParams.get('baths') || '0');
     const location = searchParams.get('location') || '';
     const purpose = searchParams.get('purpose') || '';
+    const status = searchParams.get('status') || '';
 
     const result = await getProperties({
       page,
@@ -31,6 +34,7 @@ export async function GET(req: NextRequest) {
       baths,
       location,
       purpose,
+      status,
     });
 
     return NextResponse.json({
@@ -41,6 +45,44 @@ export async function GET(req: NextRequest) {
     console.error('[GET /api/v1/properties]', error);
     return NextResponse.json(
       { success: false, message: 'Failed to fetch properties' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  try {
+    const body = await req.json();
+    const parsed = propertyCreateSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.errors[0].message },
+        { status: 400 }
+      );
+    }
+
+    const newProperty = await db.property.create({
+      data: {
+        ...parsed.data,
+        ownerId: auth.user.userId,
+        imageUrl: body.imageUrl || null,
+        imageUrls: body.imageUrls || (body.imageUrl ? [body.imageUrl] : []),
+        status: 'pending',
+      },
+    });
+
+    return NextResponse.json(
+      { success: true, message: 'Property created successfully and pending review.', data: newProperty },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error('[POST /api/v1/properties]', error);
+    return NextResponse.json(
+      { success: false, message: 'Failed to create property' },
       { status: 500 }
     );
   }

@@ -41,12 +41,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
   }
 
-  await db.user.update({
+  const user = await db.user.findUnique({
     where: { id: auth.user.userId },
-    data: { savedPropertyIds: { push: propertyId } },
+    select: { savedPropertyIds: true },
   });
 
-  return NextResponse.json({ success: true, message: 'Property saved' });
+  const currentSaved = user?.savedPropertyIds ?? [];
+  if (!currentSaved.includes(propertyId)) {
+    await db.user.update({
+      where: { id: auth.user.userId },
+      data: { savedPropertyIds: { set: [...currentSaved, propertyId] } },
+    });
+  }
+
+  return NextResponse.json({ success: true, message: 'Property saved to favorites' });
 }
 
 export async function DELETE(req: NextRequest) {
@@ -70,5 +78,5 @@ export async function DELETE(req: NextRequest) {
     data: { savedPropertyIds: { set: (user?.savedPropertyIds ?? []).filter((id) => id !== propertyId) } },
   });
 
-  return NextResponse.json({ success: true, message: 'Property removed from saved' });
+  return NextResponse.json({ success: true, message: 'Property removed from favorites' });
 }

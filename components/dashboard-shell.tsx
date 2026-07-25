@@ -4,7 +4,7 @@ import React from "react"
 
 import Link from "next/link"
 import Image from "next/image"
-import logo from "@/images/logo.jpeg"
+import logo from "@/public/logo.jpeg"
 import { usePathname, useSearchParams, useRouter } from "next/navigation"
 import { Suspense } from "react"
 import { Bell, LogOut, User, Home, Building2, Users, MessageSquare, Heart, Send, Inbox, Calendar, UserCircle, Activity, Briefcase, Landmark, BookOpen, MessageCircle, HelpCircle, ClipboardList, BadgeIndianRupee, TrendingUp, CreditCard, Wallet, FileCheck, Award, Phone } from "lucide-react"

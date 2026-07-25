@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
-import { Search, MapPin, BedDouble, Bath, Ruler, SlidersHorizontal } from "lucide-react"
+import { Search, MapPin, BedDouble, Bath, Ruler, SlidersHorizontal, ShieldCheck, MessageSquare, Home, CheckCircle } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,10 +13,17 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { PropertyCardSkeleton } from "@/components/dashboard/skeletons"
 import { formatINR, generatePropertySlug } from "@/lib/utils"
+import { QuickWhatsappButton } from "@/components/quick-whatsapp-button"
+import { buildWhatsAppUrl } from "@/lib/whatsapp"
 
 
 const propertyTypes = ["All", "Villa", "Apartment", "Land", "Commercial", "Duplex"]
 const purposes = ["All", "Sale", "Rent", "Lease"]
+const minSafetyLevels = [
+  { label: "All Safety Levels", value: "0" },
+  { label: "8.0+ High Safety", value: "8" },
+  { label: "9.0+ Ultra Safe", value: "9" },
+]
 
 // Wrapping the main content in a Suspense boundary since it uses useSearchParams
 function PropertiesContent() {
@@ -28,6 +35,7 @@ function PropertiesContent() {
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "")
   const [beds, setBeds] = useState(searchParams.get("beds") || "")
   const [baths, setBaths] = useState(searchParams.get("baths") || "")
+  const [minSafety, setMinSafety] = useState(searchParams.get("minSafety") || "0")
   const [showAdvanced, setShowAdvanced] = useState(false)
 
   const [filtered, setFiltered] = useState<any[]>([])
@@ -49,7 +57,12 @@ function PropertiesContent() {
         const res = await fetch(url)
         if (res.ok) {
           const json = await res.json()
-          setFiltered(json.data || [])
+          let list = json.data || []
+          if (minSafety !== "0") {
+            const minScore = parseFloat(minSafety)
+            list = list.filter((p: any) => (p.safetyRating ?? 8.8) >= minScore)
+          }
+          setFiltered(list)
         }
       } catch (error) {
         console.error("Failed to fetch properties:", error)
@@ -60,7 +73,7 @@ function PropertiesContent() {
 
     const timeoutId = setTimeout(fetchProperties, 300)
     return () => clearTimeout(timeoutId)
-  }, [search, type, purpose, minPrice, maxPrice, beds, baths])
+  }, [search, type, purpose, minPrice, maxPrice, beds, baths, minSafety])
 
   // Track Searches for CRM Lead Intelligence
   useEffect(() => {
@@ -143,7 +156,7 @@ function PropertiesContent() {
         </div>
 
         {showAdvanced && (
-          <div className="mb-8 grid gap-5 rounded-[1.5rem] border border-border/50 shadow-sm bg-background/80 backdrop-blur-xl p-5 sm:p-6 grid-cols-2 sm:grid-cols-4">
+          <div className="mb-8 grid gap-5 rounded-[1.5rem] border border-border/50 shadow-sm bg-background/80 backdrop-blur-xl p-5 sm:p-6 grid-cols-2 sm:grid-cols-5">
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Min Price (INR)</label>
               <Input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
@@ -159,6 +172,17 @@ function PropertiesContent() {
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Min Baths</label>
               <Input type="number" placeholder="Any" value={baths} onChange={(e) => setBaths(e.target.value)} className="rounded-xl bg-muted/30 focus:bg-background" />
+            </div>
+            <div>
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Safety Rating</label>
+              <Select value={minSafety} onValueChange={setMinSafety}>
+                <SelectTrigger className="rounded-xl bg-muted/30 h-[40px] border-border font-medium">
+                  <SelectValue placeholder="Safety" />
+                </SelectTrigger>
+                <SelectContent>
+                  {minSafetyLevels.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         )}
@@ -178,64 +202,84 @@ function PropertiesContent() {
           </div>
           <h3 className="text-2xl font-bold text-foreground tracking-tight">No properties found</h3>
           <p className="mt-2 text-base text-muted-foreground max-w-sm mx-auto">Try adjusting your filters or search terms to find what you're looking for.</p>
-          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => { setSearch(''); setType('All'); setPurpose('All'); setMinPrice(''); setMaxPrice(''); setBeds(''); setBaths(''); }}>
+          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => { setSearch(''); setType('All'); setPurpose('All'); setMinPrice(''); setMaxPrice(''); setBeds(''); setBaths(''); setMinSafety('0'); }}>
             Clear Filters
           </Button>
         </AnimatedSection>
       ) : (
         <StaggerChildren
-          key={`${search}-${type}-${purpose}`}
+          key={`${search}-${type}-${purpose}-${minSafety}`}
           className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           variant="fade-up"
           staggerMs={80}
         >
-          {filtered.map((p) => (
-            <Link key={p.id} href={`/properties/${generatePropertySlug(p)}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl">
-              <Card className="group h-full rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 overflow-hidden flex flex-col">
-                <div className="relative h-60 sm:h-64 overflow-hidden bg-secondary/50">
-                  <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 ease-out group-hover:scale-110">
-                    {(p.imageUrl || p.image) ? (
-                      <Image src={p.imageUrl || p.image} alt={p.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
-                    ) : (
-                      <Home className="h-12 w-12 text-muted-foreground/30" />
-                    )}
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
+          {filtered.map((p) => {
+            const safety = (p.safetyRating ?? 8.8).toFixed(1)
+            const waUrl = buildWhatsAppUrl({
+              phone: p.whatsappPhone || "+919876543210",
+              title: p.title,
+              location: p.location,
+              price: p.price,
+              propertyId: p.id
+            })
 
-                  {p.isVerified && (
-                    <Badge className="absolute left-4 top-4 gap-1.5 bg-primary/95 backdrop-blur-md text-white shadow-sm border-none px-3 py-1.5 font-bold tracking-wide">
-                      <CheckCircle className="h-3.5 w-3.5" /> Verified
-                    </Badge>
-                  )}
-                  <div className="absolute right-4 top-4 flex flex-col gap-2 items-end">
-                    <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">{p.listingType}</Badge>
-                    {p.purpose && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">For {p.purpose}</Badge>}
-                  </div>
+            return (
+              <div key={p.id} className="relative group/card h-full">
+                <Link href={`/properties/${generatePropertySlug(p)}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl">
+                  <Card className="group h-full rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 overflow-hidden flex flex-col">
+                    <div className="relative h-60 sm:h-64 overflow-hidden bg-secondary/50">
+                      <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 ease-out group-hover:scale-110">
+                        {(p.imageUrl || p.image) ? (
+                          <Image src={p.imageUrl || p.image} alt={p.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
+                        ) : (
+                          <Home className="h-12 w-12 text-muted-foreground/30" />
+                        )}
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
 
-                  {/* Price overlaid on image bottom */}
-                  <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-                    <span className="text-3xl font-black text-white drop-shadow-md tracking-tight">{formatINR(p.price)}</span>
-                  </div>
-                </div>
+                      <div className="absolute left-4 top-4 flex flex-col gap-1.5 items-start z-10">
+                        {p.isVerified && (
+                          <Badge className="gap-1.5 bg-primary/95 backdrop-blur-md text-white shadow-sm border-none px-2.5 py-1 font-bold text-xs tracking-wide">
+                            <CheckCircle className="h-3 w-3" /> Verified
+                          </Badge>
+                        )}
+                        <Badge className="gap-1 bg-emerald-600/95 backdrop-blur-md text-white shadow-sm border-none px-2.5 py-1 font-bold text-xs">
+                          <ShieldCheck className="h-3.5 w-3.5" /> Safety {safety}/10
+                        </Badge>
+                      </div>
 
-                <div className="px-6 pt-5 pb-6 flex flex-col flex-1">
-                  <div className="flex items-start justify-between gap-4 mb-2">
-                    <h3 className="text-xl font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-300">{p.title}</h3>
-                  </div>
+                      <div className="absolute right-4 top-4 flex flex-col gap-2 items-end z-10">
+                        <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">{p.listingType}</Badge>
+                        {p.purpose && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none">For {p.purpose}</Badge>}
+                      </div>
 
-                  <p className="text-sm font-medium text-muted-foreground mb-4 flex items-center gap-1.5 line-clamp-1">
-                    <MapPin className="h-4 w-4 shrink-0 text-primary/70" /> {p.location}
-                  </p>
+                      {/* Price & Quick WhatsApp button */}
+                      <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between z-10">
+                        <span className="text-3xl font-black text-white drop-shadow-md tracking-tight">{formatINR(p.price)}</span>
+                        <QuickWhatsappButton waUrl={waUrl} />
+                      </div>
+                    </div>
 
-                  <div className="mt-auto pt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground border-t border-border/50">
-                    {p.beds > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><BedDouble className="h-4 w-4 text-primary/70" /> {p.beds} Beds</span>}
-                    {p.baths > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Bath className="h-4 w-4 text-primary/70" /> {p.baths} Baths</span>}
-                    {p.area && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Ruler className="h-4 w-4 text-primary/70" /> {p.area} sq ft</span>}
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          ))}
+                    <div className="px-6 pt-5 pb-6 flex flex-col flex-1">
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <h3 className="text-xl font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-300">{p.title}</h3>
+                      </div>
+
+                      <p className="text-sm font-medium text-muted-foreground mb-4 flex items-center gap-1.5 line-clamp-1">
+                        <MapPin className="h-4 w-4 shrink-0 text-primary/70" /> {p.location}
+                      </p>
+
+                      <div className="mt-auto pt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground border-t border-border/50">
+                        {p.beds > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><BedDouble className="h-4 w-4 text-primary/70" /> {p.beds} Beds</span>}
+                        {p.baths > 0 && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Bath className="h-4 w-4 text-primary/70" /> {p.baths} Baths</span>}
+                        {p.area && <span className="flex items-center gap-1.5 bg-secondary/50 px-2.5 py-1.5 rounded-md"><Ruler className="h-4 w-4 text-primary/70" /> {p.area} sq ft</span>}
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              </div>
+            )
+          })}
         </StaggerChildren>
       )}
     </div>
