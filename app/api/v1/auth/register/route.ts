@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       );
     }
     
-    const { email, password, firstName, lastName, role } = result.data;
+    const { email, password, firstName, lastName } = result.data;
 
     const existingUser = await db.user.findUnique({
       where: { email },
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         password: hashedPassword,
         firstName,
         lastName,
-        role: (role ? role.toUpperCase() : 'USER') as any,
+        role: 'USER' as any,
         profile: {
           create: {}
         }
