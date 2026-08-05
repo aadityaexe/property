@@ -32,8 +32,15 @@ export async function middleware(request: NextRequest) {
   }
 
   // Only protect dashboard routes below
-  if (!pathname.startsWith('/dashboard')) {
+  if (!pathname.toLowerCase().startsWith('/dashboard')) {
     return applySecurityHeaders(NextResponse.next());
+  }
+
+  // Enforce lowercase paths for all dashboard routes to prevent Linux filesystem 404s on cloud platforms like Vercel
+  if (pathname !== pathname.toLowerCase()) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.toLowerCase();
+    return applySecurityHeaders(NextResponse.redirect(url));
   }
 
   // Get token from cookie
@@ -83,7 +90,7 @@ export async function middleware(request: NextRequest) {
     // Check if user's role is allowed for this section or if they hit the base /dashboard route
     if (!dashboardSection || !allowedSections.includes(dashboardSection)) {
       // Determine the canonical redirect path
-      const defaultDash = DEFAULT_DASH_MAP[role] || DEFAULT_DASH_MAP[normalizedRole] || DEFAULT_DASH_MAP[role.toLowerCase()] || 'user';
+      const defaultDash = (DEFAULT_DASH_MAP[role] || DEFAULT_DASH_MAP[normalizedRole] || DEFAULT_DASH_MAP[role.toLowerCase()] || 'user').toLowerCase();
       return applySecurityHeaders(NextResponse.redirect(new URL(`/dashboard/${defaultDash}`, request.url)));
     }
 

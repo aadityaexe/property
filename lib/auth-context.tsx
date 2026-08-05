@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             id: json.data.id,
             name: `${json.data.firstName || ''} ${json.data.lastName || ''}`.trim() || json.data.email,
             email: json.data.email,
-            role: json.data.role as UserRole,
+            role: (json.data.role || 'user').toLowerCase() as UserRole,
             phone: json.data.phone,
             avatar: json.data.profile?.avatarUrl
           })
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id: userData.id,
       name: `${userData.firstName || ''} ${userData.lastName || ''}`.trim() || userData.email,
       email: userData.email,
-      role: userData.role as UserRole,
+      role: (userData.role || 'user').toLowerCase() as UserRole,
       phone: userData.phone,
       avatar: userData.profile?.avatarUrl
     })
