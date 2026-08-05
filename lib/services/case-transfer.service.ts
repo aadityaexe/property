@@ -1,7 +1,7 @@
 import db from '../db';
 import { AppRole, CaseStatus, TransferType, CaseType } from '@prisma/client';
 import { PropertyWorkflowService } from './property-workflow.service';
-import { createNotification } from '../notifications';
+import { notifyUser } from '@/lib/notifications/dispatch';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Transfer Matrix — exact match to the diagram's "WHO CAN TRANSFER TO WHOM?"
@@ -207,11 +207,10 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
-      await createNotification(
-        toUserId,
-        '💼 Case Assigned',
-        `A new case has been assigned to you. Please review it in your dashboard.`
-      );
+      notifyUser(toUserId, 'CASE_TRANSFERRED', {
+        caseTitle: caseItem.title || 'Case Details',
+        remarks: remarks || '',
+      }).catch(() => {});
       
       return updatedCase;
     });
@@ -290,11 +289,10 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
-      await createNotification(
-        toUserId,
-        '↩️ Case Returned',
-        `Case has been returned to you for further action.`
-      );
+      notifyUser(toUserId, 'CASE_RETURNED', {
+        caseTitle: caseItem.title || 'Case Details',
+        remarks: remarks || '',
+      }).catch(() => {});
 
       return updatedCase;
     });
@@ -383,11 +381,10 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
-      await createNotification(
-        targetUser.id,
-        '🚨 Case Escalated',
-        `Urgent: A case has been escalated to you.`
-      );
+      notifyUser(targetUser.id, 'CASE_ESCALATED', {
+        caseTitle: caseItem.title || 'Case Details',
+        remarks: remarks || '',
+      }).catch(() => {});
 
       return updatedCase;
     });
@@ -439,11 +436,9 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
-      await createNotification(
-        caseItem.createdBy,
-        '✅ Case Approved',
-        `Your case has been approved by Admin.`
-      );
+      notifyUser(caseItem.createdBy, 'CASE_APPROVED', {
+        caseTitle: caseItem.title || 'Case Details',
+      }).catch(() => {});
 
       return updatedCase;
     });
@@ -484,6 +479,10 @@ export class CaseTransferService {
       if (updatedCase.propertyId) {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
+
+      notifyUser(caseItem.createdBy, 'CASE_PUBLISHED', {
+        caseTitle: caseItem.title || 'Case Details',
+      }).catch(() => {});
 
       return updatedCase;
     });
@@ -535,11 +534,9 @@ export class CaseTransferService {
         await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
       }
 
-      await createNotification(
-        caseItem.createdBy,
-        '🔒 Case Closed',
-        `Your case has been closed.`
-      );
+      notifyUser(caseItem.createdBy, 'CASE_CLOSED', {
+        caseTitle: caseItem.title || 'Case Details',
+      }).catch(() => {});
 
       return updatedCase;
     });

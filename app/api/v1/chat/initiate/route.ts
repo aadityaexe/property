@@ -43,7 +43,8 @@ export async function POST(req: NextRequest) {
     // We fetch all conversations for the current user and find one that has exactly both users.
     const allConversations = await db.chatConversation.findMany({
       where: {
-        type: 'direct'
+        type: 'direct',
+        participants: { contains: currentUserId },
       }
     });
 

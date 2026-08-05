@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { rateLimit } from '@/lib/rate-limit';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -89,6 +90,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = await rateLimit(req, 15, 15 * 60 * 1000, 'inquiries-post');
+  if (!rl.success) {
+    return NextResponse.json(
+      { success: false, message: 'Too many inquiries submitted. Please try again later.' },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 

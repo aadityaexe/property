@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { emitChatMessage } from '@/lib/chat/events';
 
 function isParticipant(conv: { participants: string }, userId: string): boolean {
   try {
@@ -73,6 +74,13 @@ export async function POST(
 
   // Update conversation's updatedAt
   await db.chatConversation.update({ where: { id }, data: { updatedAt: new Date() } });
+
+  try {
+    const participants = JSON.parse(conversation.participants) as string[];
+    emitChatMessage(id, message, participants);
+  } catch (err) {
+    console.error('Error emitting chat SSE event:', err);
+  }
 
   return NextResponse.json({ success: true, data: message }, { status: 201 });
 }

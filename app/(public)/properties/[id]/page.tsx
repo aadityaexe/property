@@ -14,6 +14,7 @@ import { ImageCarousel } from "@/components/image-carousel"
 import { SavePropertyBookmark } from "@/components/property/save-bookmark"
 import { SafetyRatingCard } from "@/components/property/safety-rating-card"
 import { PropertyGallery } from "@/components/property/property-gallery"
+import { getPropertySchema } from "@/lib/seo/schema"
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -74,7 +75,7 @@ export default async function PropertyDetailPage({
 }) {
   const { id } = await params
 
-  let property = null
+  let property: any = null
   let sellerId = ""
 
   const dbProp = await fetchProperty(id)
@@ -130,9 +131,12 @@ export default async function PropertyDetailPage({
 
   const allImages = [...(property.image ? [property.image] : []), ...(property.imageUrls || [])];
   const estEmi = Math.round(property.price * 0.007);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://property-henna.vercel.app";
+  const schema = getPropertySchema(property, `${siteUrl}/properties/${generatePropertySlug(property)}`);
 
   return (
     <div className="min-h-screen bg-background pb-20 text-foreground">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       {/* ── Top Navigation Bar ────────────────────────────────────────────────── */}
       <div className="mx-auto max-w-7xl px-4 pt-28 pb-4 sm:pt-32 sm:px-6 lg:px-8">
         <Link

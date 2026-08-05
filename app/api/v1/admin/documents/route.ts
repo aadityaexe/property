@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { notifyUser } from '@/lib/notifications/dispatch';
 
 export async function GET(req: NextRequest) {
   // Standardized role check — admin only
@@ -118,19 +119,16 @@ export async function PUT(req: NextRequest) {
       data: updateData,
     });
 
-    // Notify user with rich message including rejection reason
-    if ((status === 'verified' || status === 'rejected') && document.userId) {
-      await db.notification.create({
-        data: {
-          userId: document.userId,
-          title: status === 'verified' ? '✅ Document Verified' : '❌ Document Rejected',
-          message: status === 'verified'
-            ? `Your document "${document.title}" has been successfully verified by our team.`
-            : `Your document "${document.title}" was rejected. Reason: ${String(rejectionReason).trim()}. Please re-upload a corrected version.`,
-          type: status === 'verified' ? 'success' : 'error',
-          link: '/dashboard/verification',
-        },
-      });
+    // Notify user with unified dispatch (in-app + email)
+    if (status === 'verified' && document.userId) {
+      notifyUser(document.userId, 'DOCUMENT_VERIFIED', {
+        documentTitle: document.title || 'Document',
+      }).catch(() => {});
+    } else if (status === 'rejected' && document.userId) {
+      notifyUser(document.userId, 'DOCUMENT_REJECTED', {
+        documentTitle: document.title || 'Document',
+        reason: rejectionReason ? String(rejectionReason).trim() : '',
+      }).catch(() => {});
     }
 
     return NextResponse.json({ success: true, data: document });

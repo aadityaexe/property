@@ -33,7 +33,8 @@ const getRateLimiter = (limit: number, windowSeconds: number) => {
 export async function rateLimit(
   req: NextRequest, 
   limit: number, 
-  windowMs: number
+  windowMs: number,
+  prefix: string = ""
 ): Promise<{ success: boolean; headers: Headers }> {
   const headers = new Headers();
   headers.set('X-RateLimit-Limit', limit.toString());
@@ -44,11 +45,12 @@ export async function rateLimit(
   }
 
   const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "127.0.0.1";
+  const key = prefix ? `${prefix}:${ip}` : ip;
   
   if (redis) {
     const limiter = getRateLimiter(limit, windowMs / 1000);
     if (limiter) {
-      const { success, pending, limit: rlLimit, remaining, reset } = await limiter.limit(ip);
+      const { success, pending, limit: rlLimit, remaining, reset } = await limiter.limit(key);
       headers.set('X-RateLimit-Limit', rlLimit.toString());
       headers.set('X-RateLimit-Remaining', remaining.toString());
       if (!success) {
@@ -61,10 +63,10 @@ export async function rateLimit(
 
   // Fallback to memory store
   const now = Date.now();
-  let record = memoryStore.get(ip);
+  let record = memoryStore.get(key);
   if (!record) {
     record = { count: 1, lastReset: now };
-    memoryStore.set(ip, record);
+    memoryStore.set(key, record);
     headers.set('X-RateLimit-Remaining', (limit - 1).toString());
     return { success: true, headers };
   }
@@ -89,13 +91,17 @@ export async function rateLimit(
   return { success: true, headers };
 }
 
-export async function applySlowDown(req: NextRequest, threshold: number = 3, delayMs: number = 500): Promise<void> {
+export async function applySlowDown(
+  req: NextRequest, 
+  threshold: number = 3, 
+  delayMs: number = 500,
+  prefix: string = ""
+): Promise<void> {
   if (process.env.NODE_ENV === "development") return;
-  const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "127.0.0.1";
+  const key = prefix ? `${prefix}:${ip}` : ip;
   
-  // Slow down uses basic memory tracking since it's just meant for tarpitting single requests 
-  // without heavily hitting Redis on every request during a brute force attack.
-  const record = memoryStore.get(ip);
+  const record = memoryStore.get(key);
   if (record && record.count > threshold) {
     await new Promise(resolve => setTimeout(resolve, delayMs * (record.count - threshold)));
   }

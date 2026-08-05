@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import { logPropertyAction } from '@/lib/audit';
-import { notifyPropertyApproval } from '@/lib/notifications';
+import { notifyUser } from '@/lib/notifications/dispatch';
+import { evaluateSavedSearches } from '@/lib/services/saved-search-matcher';
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['admin']);
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
   });
 
   await logPropertyAction(auth.user.userId, 'property.approved', property.id, { createdByAdmin: true });
+  evaluateSavedSearches(property.id).catch((err) => console.error('Saved search evaluation failed:', err));
 
   return NextResponse.json({ success: true, data: property }, { status: 201 });
 }
@@ -129,17 +131,26 @@ export async function PUT(
     },
   });
 
-  if (status === 'active') {
+  if (status === 'active' || status === 'approved') {
     await logPropertyAction(auth.user.userId, 'property.approved', id);
-    // Notify the property owner
+    // Notify the property owner (in-app + email)
     if (updated.owner?.id && updated.title) {
-      await notifyPropertyApproval(updated.owner.id, updated.title, true);
+      await notifyUser(updated.owner.id, 'PROPERTY_VERIFIED', {
+        propertyTitle: updated.title,
+        propertyId: id,
+      });
     }
+    // Evaluate saved searches for matches against newly active property
+    evaluateSavedSearches(id).catch((err) => console.error('Saved search evaluation failed:', err));
   } else if (status === 'rejected') {
     await logPropertyAction(auth.user.userId, 'property.rejected', id, { newStatus: status });
-    // Notify the property owner
+    // Notify the property owner (in-app + email)
     if (updated.owner?.id && updated.title) {
-      await notifyPropertyApproval(updated.owner.id, updated.title, false);
+      await notifyUser(updated.owner.id, 'PROPERTY_REJECTED', {
+        propertyTitle: updated.title,
+        propertyId: id,
+        reason: (body.rejectionReason as string) || '',
+      });
     }
   } else if (status === 'draft') {
     await logPropertyAction(auth.user.userId, 'property.rejected', id, { newStatus: status });

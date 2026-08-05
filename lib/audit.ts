@@ -34,7 +34,8 @@ export type AuditAction =
   | 'crm.deal_stage_changed'
   | 'govt_request.created'
   | 'govt_request.updated'
-  | 'govt_request.worked';
+  | 'govt_request.worked'
+  | 'admin.export';
 
 export type EntityType =
   | 'inquiry'
@@ -45,7 +46,8 @@ export type EntityType =
   | 'crmNote'
   | 'leadAssignment'
   | 'followUp'
-  | 'govtRequest';
+  | 'govtRequest'
+  | 'system';
 
 interface LogParams {
   userId?: string | null;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { rateLimit } from '@/lib/rate-limit';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -8,8 +9,11 @@ export async function GET(req: NextRequest) {
 
   const userId = auth.user.userId;
 
-  // Find all conversations where this user is a participant
+  // Find all conversations where this user is a participant (DB engine level filter)
   const allConversations = await db.chatConversation.findMany({
+    where: {
+      participants: { contains: userId },
+    },
     orderBy: { updatedAt: 'desc' },
     include: {
       messages: {
@@ -19,7 +23,7 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  // Filter conversations where userId is in the participants JSON array
+  // Filter conversations where userId is in the participants JSON array (safety check against substring matches)
   const conversations = allConversations.filter((conv) => {
     try {
       const participants: string[] = JSON.parse(conv.participants);
@@ -98,6 +102,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = await rateLimit(req, 20, 15 * 60 * 1000, 'chat-conversations-post');
+  if (!rl.success) {
+    return NextResponse.json(
+      { success: false, message: 'Too many conversation creation attempts. Please try again later.' },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 

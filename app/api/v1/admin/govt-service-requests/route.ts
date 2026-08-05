@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
-import { notifyGovtServiceStatusChange } from '@/lib/notifications';
+import { notifyUser } from '@/lib/notifications/dispatch';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -63,8 +63,11 @@ export async function PUT(req: NextRequest) {
       data: { status, notes }
     });
 
-    if (oldRequest.status !== status) {
-      await notifyGovtServiceStatusChange(request.userId, request.serviceType, status);
+    if (oldRequest.status !== status && request.userId) {
+      notifyUser(request.userId, 'GOVT_REQUEST_STATUS_CHANGED', {
+        serviceType: request.serviceType,
+        status: String(status),
+      }).catch(() => {});
     }
 
     return NextResponse.json({ success: true, data: request });

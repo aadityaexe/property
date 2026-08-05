@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import db from '@/lib/db';
 import { decryptBankDetails } from '@/lib/encryption';
+import { notifyUser } from '@/lib/notifications/dispatch';
 import { z } from 'zod';
 
 const updatePayoutSchema = z.object({
@@ -60,6 +61,14 @@ export async function PUT(req: NextRequest) {
         notes: remarks || undefined,
       }
     });
+
+    if (updated.surveyorId) {
+      notifyUser(updated.surveyorId, 'PAYOUT_STATUS_CHANGED', {
+        amount: String(updated.amount || '0'),
+        status: String(status),
+        remarks: remarks || '',
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, data: updated });
   } catch (err: any) {

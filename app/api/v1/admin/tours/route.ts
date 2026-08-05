@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { notifyUser } from '@/lib/notifications/dispatch';
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['admin']);
@@ -72,23 +73,22 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'ID and status are required' }, { status: 400 });
     }
 
+    const validStatuses = ['pending', 'confirmed', 'completed', 'cancelled', 'rescheduled'];
+    if (!validStatuses.includes(status.toLowerCase())) {
+      return NextResponse.json({ success: false, message: `Invalid status. Must be one of: ${validStatuses.join(', ')}` }, { status: 400 });
+    }
+
     const updatedTour = await db.tourBooking.update({
       where: { id },
-      data: { status },
+      data: { status: status.toLowerCase() },
     });
 
-    // Also send a notification to the user about their tour booking status update
-    try {
-      await db.notification.create({
-        data: {
-          userId: updatedTour.userId,
-          title: `Tour Booking Updated`,
-          message: `Your tour booking has been marked as ${status}.`,
-        },
-      });
-    } catch (notifErr) {
-      console.error('Failed to create notification for tour update:', notifErr);
-    }
+    // Notify the user about their tour booking status update (in-app + email)
+    notifyUser(updatedTour.userId, 'TOUR_STATUS_CHANGED', {
+      status,
+    }).catch((err) => {
+      console.error('Failed to send tour status notification:', err);
+    });
 
     return NextResponse.json({ success: true, data: updatedTour });
   } catch (error: any) {

@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { requireAuth, isAuthenticated } from '@/lib/api-auth';
 import db from '@/lib/db';
 
 export async function GET(req: NextRequest) {
-  const auth = await requireRole(req, ['admin']);
+  const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
   try {
+    const where: any = auth.user.role === 'admin' ? {} : { userId: auth.user.userId };
+
     const transactions = await db.transaction.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
       include: {
         user: {
@@ -19,5 +22,34 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, data: transactions });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err.message }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (!isAuthenticated(auth)) return auth;
+
+  try {
+    const body = await req.json();
+    const { amount, type, method, status } = body || {};
+
+    if (amount === undefined || !type || !method) {
+      return NextResponse.json({ success: false, message: 'amount, type, and method are required' }, { status: 400 });
+    }
+
+    const transaction = await db.transaction.create({
+      data: {
+        userId: auth.user.userId,
+        amount: parseFloat(amount),
+        type,
+        method,
+        status: auth.user.role === 'admin' && status ? status : 'Pending',
+      },
+    });
+
+    return NextResponse.json({ success: true, data: transaction }, { status: 201 });
+  } catch (err: any) {
+    console.error('Error creating transaction:', err);
+    return NextResponse.json({ success: false, message: 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import { logLeadAction } from '@/lib/audit';
-import { notifyLeadAssigned, notifyLeadReassigned } from '@/lib/notifications';
+import { notifyUser } from '@/lib/notifications/dispatch';
 
 /**
  * Lead Assignment API — Admin only
@@ -94,12 +94,21 @@ export async function POST(req: NextRequest) {
 
     // Notify old agent
     const leadName = `${inquiry.user?.firstName || ''} ${inquiry.user?.lastName || ''}`.trim() || 'Lead';
-    await notifyLeadReassigned(
-      existingAssignment.agentId,
-      agentId,
+    const propertyTitle = inquiry.property?.title || 'Property';
+    
+    // Notify old agent
+    notifyUser(existingAssignment.agentId, 'LEAD_REASSIGNED', {
+      isNewAgent: 'false',
       leadName,
-      inquiry.property?.title || 'Property'
-    );
+      propertyTitle,
+    }).catch(() => {});
+
+    // Notify new agent
+    notifyUser(agentId, 'LEAD_REASSIGNED', {
+      isNewAgent: 'true',
+      leadName,
+      propertyTitle,
+    }).catch(() => {});
 
     await logLeadAction(auth.user.userId, 'lead.reassigned', inquiryId, {
       previousAgentId: existingAssignment.agentId,
@@ -110,7 +119,10 @@ export async function POST(req: NextRequest) {
   } else {
     // First assignment — notify agent
     const leadName = `${inquiry.user?.firstName || ''} ${inquiry.user?.lastName || ''}`.trim() || 'Lead';
-    await notifyLeadAssigned(agentId, leadName, inquiry.property?.title || 'Property');
+    notifyUser(agentId, 'LEAD_ASSIGNED', {
+      leadName,
+      propertyTitle: inquiry.property?.title || 'Property',
+    }).catch(() => {});
 
     await logLeadAction(auth.user.userId, 'lead.assigned', inquiryId, {
       agentId,

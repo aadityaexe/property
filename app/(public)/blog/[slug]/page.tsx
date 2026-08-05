@@ -6,8 +6,53 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { db } from "@/lib/db"
 import sanitizeHtml from 'sanitize-html'
+import type { Metadata } from "next"
+import { getBlogArticleSchema } from "@/lib/seo/schema"
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await db.blogPost.findUnique({
+    where: { slug },
+    include: { author: true },
+  });
+
+  if (!post) {
+    return {
+      title: "Blog Post Not Found | Bharat Bhoomi",
+      description: "This blog article could not be found.",
+    };
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://property-henna.vercel.app";
+  const rawDescription = post.content ? sanitizeHtml(post.content, { allowedTags: [], allowedAttributes: {} }).slice(0, 160) : "Read our latest real estate insights and market analysis.";
+
+  return {
+    title: `${post.title} | Bharat Bhoomi Insights`,
+    description: rawDescription,
+    openGraph: {
+      title: post.title,
+      description: rawDescription,
+      url: `${siteUrl}/blog/${post.slug}`,
+      type: "article",
+      publishedTime: post.date ? new Date(post.date).toISOString() : undefined,
+      modifiedTime: post.updatedAt ? new Date(post.updatedAt).toISOString() : undefined,
+      authors: post.author ? [`${post.author.firstName || ''} ${post.author.lastName || ''}`.trim()] : [],
+      images: post.imageUrl ? [{ url: post.imageUrl, alt: post.title }] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: rawDescription,
+      images: post.imageUrl ? [post.imageUrl] : [],
+    },
+  };
+}
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -20,8 +65,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     notFound();
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://property-henna.vercel.app";
+  const schema = getBlogArticleSchema(post, `${siteUrl}/blog/${post.slug}`, siteUrl);
+
   return (
     <article className="mx-auto max-w-3xl px-4 py-8 sm:py-12 lg:px-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <div className="mb-6">
         <Link href="/blog" className="inline-block">
           <Button variant="ghost" size="sm" className="mb-4 pl-0 hover:bg-transparent hover:underline text-muted-foreground">

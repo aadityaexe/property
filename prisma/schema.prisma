@@ -36,6 +36,7 @@ model User {
   blogPosts           BlogPost[]         @relation("BlogAuthor")
   transactions        Transaction[]      @relation("UserTransactions")
   agentLeads          AgentLead[]        @relation("AssignedAgentLeads")
+  savedSearches       SavedSearch[]      @relation("UserSavedSearches")
 
   // RBAC & Enterprise CRM Relations
   permission          Permission?        @relation("UserPermissions")
@@ -239,6 +240,9 @@ model ChatConversation {
   updatedAt DateTime @updatedAt
 
   messages ChatMessage[]
+
+  @@index([updatedAt])
+  @@index([type, updatedAt])
 }
 
 model ChatMessage {
@@ -715,3 +719,17 @@ model OtpVerification {
   @@index([email])
 }
 
+model SavedSearch {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String   @db.ObjectId
+  user           User     @relation("UserSavedSearches", fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  criteria       String   // JSON string of search filters: { location?, minPrice?, maxPrice?, listingType?, purpose?, beds?, minTrustScore? }
+  alertEnabled   Boolean  @default(true)
+  lastNotifiedAt DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([alertEnabled])
+}

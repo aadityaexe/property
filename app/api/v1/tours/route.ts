@@ -2,8 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { z } from 'zod';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
+import { notifyUser } from '@/lib/notifications/dispatch';
+import { rateLimit } from '@/lib/rate-limit';
 
 export async function POST(req: NextRequest) {
+  const rl = await rateLimit(req, 15, 15 * 60 * 1000, 'tours-post');
+  if (!rl.success) {
+    return NextResponse.json(
+      { success: false, message: 'Too many tour booking requests. Please try again later.' },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   const auth = await requireRole(req, ['user', 'buyer', 'seller', 'agent', 'admin']);
   if (!isAuthenticated(auth)) return auth;
 
@@ -37,12 +47,35 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Notify the user who booked (in-app + email)
+    const property = await db.property.findUnique({
+      where: { id: propertyId },
+      select: { title: true, ownerId: true },
+    });
+    const propertyTitle = property?.title || 'Property';
+
+    notifyUser(auth.user.userId, 'TOUR_BOOKED', {
+      propertyTitle,
+      date,
+      time,
+    }).catch(() => {}); // fire-and-forget
+
+    // Also notify the property owner if different from the booker
+    if (property?.ownerId && property.ownerId !== auth.user.userId) {
+      notifyUser(property.ownerId, 'TOUR_BOOKED', {
+        propertyTitle,
+        date,
+        time,
+      }).catch(() => {}); // fire-and-forget
+    }
+
     return NextResponse.json({ success: true, data: booking }, { status: 201 });
   } catch (error: any) {
     console.error('Tour booking error:', error);
     return NextResponse.json({ success: false, message: 'Failed to book tour' }, { status: 500 });
   }
 }
+
 
 export async function GET(req: NextRequest) {
   const auth = await requireRole(req, ['user', 'buyer', 'seller', 'agent', 'admin']);
@@ -55,12 +88,14 @@ export async function GET(req: NextRequest) {
     const where: any = {};
     if (propertyId) {
       where.propertyId = propertyId;
-      // If querying by propertyId, we might be the owner. Let's not strictly filter by userId here 
-      // if they just want to see bookings for their property, but to be safe, we just return the user's own bookings.
-      // A more robust implementation would check if auth user is the owner of the property.
     }
     
-    where.userId = auth.user.userId;
+    if (auth.user.role !== 'admin') {
+      where.OR = [
+        { userId: auth.user.userId },
+        { property: { ownerId: auth.user.userId } }
+      ];
+    }
 
     const bookings = await db.tourBooking.findMany({
       where,

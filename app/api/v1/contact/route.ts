@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { rateLimit } from '@/lib/rate-limit';
 
 export async function POST(req: NextRequest) {
+  const rl = await rateLimit(req, 10, 15 * 60 * 1000, 'contact-post');
+  if (!rl.success) {
+    return NextResponse.json(
+      { success: false, message: 'Too many requests. Please try again later.' },
+      { status: 429, headers: rl.headers }
+    );
+  }
+
   try {
     const body = await req.json();
     const { name, phone, email, message, type } = body || {};
