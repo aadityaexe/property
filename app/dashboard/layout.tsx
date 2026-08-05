@@ -15,16 +15,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (isAuthenticated && user) {
+      const normalizedRole = (user.role || '').toLowerCase();
       // Admin has full access
-      if (user.role === "admin") return;
+      if (normalizedRole === "admin") return;
 
       // Only 'user' role uses the unified user dashboard
       const segments = (pathname ?? "").split("/");
       const requestedDashboard = segments.length > 2 ? segments[2] : "";
 
       // Determine the canonical dashboard path for this user's role
-      const caseRoles = ['LEAD_EXECUTIVE', 'TEAM_LEADER', 'VERIFICATION_EXECUTIVE', 'QUALITY_CHECK', 'AREA_MANAGER', 'STATE_HEAD'];
-      const canonicalDash = user.role === "team" ? "team" : user.role === "user" ? "user" : caseRoles.includes(user.role) ? "cases" : user.role;
+      const caseRoles = ['lead_executive', 'team_leader', 'verification_executive', 'quality_check', 'area_manager', 'state_head'];
+      const canonicalDash = normalizedRole === "team" ? "team" : normalizedRole === "user" ? "user" : caseRoles.includes(normalizedRole) ? "cases" : normalizedRole;
 
       // Exempt shared dashboard paths from redirection
       const sharedDashboards = ["chat", "documents", "govt-services", "verification", "cases"];
@@ -55,11 +56,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   // If authenticated but the role does not match the dashboard, render nothing (prevent flash before redirect)
-  if (user && user.role !== "admin") {
+  if (user && (user.role || '').toLowerCase() !== "admin") {
+    const normalizedRole = (user.role || '').toLowerCase();
     const segments = (pathname ?? "").split("/");
     const requestedDashboard = segments.length > 2 ? segments[2] : "";
-    const caseRoles = ['LEAD_EXECUTIVE', 'TEAM_LEADER', 'VERIFICATION_EXECUTIVE', 'QUALITY_CHECK', 'AREA_MANAGER', 'STATE_HEAD'];
-    const canonicalDash = user.role === "team" ? "team" : user.role === "user" ? "user" : caseRoles.includes(user.role) ? "cases" : user.role;
+    const caseRoles = ['lead_executive', 'team_leader', 'verification_executive', 'quality_check', 'area_manager', 'state_head'];
+    const canonicalDash = normalizedRole === "team" ? "team" : normalizedRole === "user" ? "user" : caseRoles.includes(normalizedRole) ? "cases" : normalizedRole;
     const sharedDashboards = ["chat", "documents", "govt-services", "verification", "cases"];
     if (requestedDashboard && 
         requestedDashboard !== canonicalDash && 

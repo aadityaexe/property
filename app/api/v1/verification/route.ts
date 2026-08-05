@@ -3,9 +3,62 @@ import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
 import { z } from 'zod';
 
+// ── Allowed URL hosts for document submission ──────────────────────────────
+const ALLOWED_DOCUMENT_HOSTS = [
+  'res.cloudinary.com',
+  'drive.google.com',
+  'docs.google.com',
+  'storage.googleapis.com',
+  'onedrive.live.com',
+  '1drv.ms',
+  'dropbox.com',
+  'www.dropbox.com',
+  'dl.dropboxusercontent.com',
+];
+
+// ── Allowed document file extensions ──────────────────────────────────────
+const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx'];
+
+function validateDocumentUrl(rawUrl: string): { valid: boolean; message?: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { valid: false, message: 'Document URL is not a valid URL.' };
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return { valid: false, message: 'Only HTTPS document URLs are allowed.' };
+  }
+
+  const isAllowedHost = ALLOWED_DOCUMENT_HOSTS.some(
+    (host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`)
+  );
+  if (!isAllowedHost) {
+    return {
+      valid: false,
+      message: `Document URL must be from an approved host (Cloudinary, Google Drive, OneDrive, or Dropbox).`,
+    };
+  }
+
+  // Check extension — skip for drive.google.com (no extension in URL)
+  if (!parsed.hostname.includes('google.com') && !parsed.hostname.includes('onedrive') && !parsed.hostname.includes('dropbox')) {
+    const pathname = parsed.pathname.toLowerCase();
+    const hasValidExt = ALLOWED_EXTENSIONS.some((ext) => pathname.endsWith(ext));
+    if (!hasValidExt) {
+      return {
+        valid: false,
+        message: `Document URL must point to a supported file type: ${ALLOWED_EXTENSIONS.join(', ')}.`,
+      };
+    }
+  }
+
+  return { valid: true };
+}
+
 const createDocumentSchema = z.object({
-  title: z.string().min(2, 'Document title is required'),
-  url: z.string().min(5, 'Document URL or file link is required'),
+  title: z.string().min(2, 'Document title is required').max(200, 'Title must be under 200 characters'),
+  url: z.string().url('Document URL must be a valid URL').min(5, 'Document URL or file link is required'),
   type: z.string().min(2, 'Document type is required'),
   propertyId: z.string().optional().nullable(),
 });
@@ -50,11 +103,30 @@ export async function GET(req: NextRequest) {
   else if (progress >= 75) trustTier = 'Gold';
   else if (progress >= 40) trustTier = 'Silver';
 
+  // Build category coverage map for guidance
+  const docTypeCategories: Record<string, string> = {
+    aadhaar: 'KYC',
+    pan: 'KYC',
+    registry_deed: 'Property Title',
+    khatian: 'Land Record',
+    mutation_cert: 'Government',
+    lpc: 'Government',
+    tax_receipt: 'Tax & Dues',
+    encumbrance_cert: 'Legal Safety',
+  };
+
+  const coveredCategories = new Set(
+    documents.filter((d) => d.status === 'verified').map((d) => docTypeCategories[d.type] || 'Other')
+  );
+
+  const allCategories = [...new Set(Object.values(docTypeCategories))];
+  const missingCategories = allCategories.filter((c) => !coveredCategories.has(c));
+
   return NextResponse.json({
     success: true,
     data: {
       documents,
-      stats: { total, verified, pending, rejected, progress, trustTier },
+      stats: { total, verified, pending, rejected, progress, trustTier, missingCategories },
     },
   });
 }
@@ -75,6 +147,31 @@ export async function POST(req: NextRequest) {
     }
 
     const { title, url, type, propertyId } = result.data;
+
+    // ── Security: Validate document URL host and extension ────────────────
+    const urlCheck = validateDocumentUrl(url);
+    if (!urlCheck.valid) {
+      return NextResponse.json(
+        { success: false, message: urlCheck.message },
+        { status: 400 }
+      );
+    }
+
+    // ── Prevent duplicate pending submissions of same type + property ──────
+    const existingPending = await db.document.findFirst({
+      where: {
+        userId: auth.user.userId,
+        type,
+        status: 'pending',
+        propertyId: propertyId || null,
+      },
+    });
+    if (existingPending) {
+      return NextResponse.json(
+        { success: false, message: 'You already have a pending document of this type under review. Please wait for it to be processed before resubmitting.' },
+        { status: 409 }
+      );
+    }
 
     const document = await db.document.create({
       data: {
@@ -100,8 +197,8 @@ export async function POST(req: NextRequest) {
     await db.notification.create({
       data: {
         userId: auth.user.userId,
-        title: 'Document Uploaded',
-        message: `Your document "${title}" has been submitted and is pending verification review.`,
+        title: 'Document Submitted for Verification',
+        message: `Your document "${title}" has been submitted and is pending verification review. You will be notified once it is processed.`,
         type: 'info',
         link: '/dashboard/verification',
       },
@@ -112,7 +209,7 @@ export async function POST(req: NextRequest) {
       message: 'Document submitted successfully for verification.',
       data: document,
     }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Verification POST Error:', error);
     return NextResponse.json(
       { success: false, message: 'Failed to upload document for verification.' },

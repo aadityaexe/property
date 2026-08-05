@@ -1,5 +1,5 @@
 import db from '../db';
-import { UserRole, CaseStatus, TransferType, CaseType } from '@prisma/client';
+import { AppRole, CaseStatus, TransferType, CaseType } from '@prisma/client';
 import { PropertyWorkflowService } from './property-workflow.service';
 import { createNotification } from '../notifications';
 
@@ -164,7 +164,7 @@ export class CaseTransferService {
         where: { id: caseId },
         data: {
           currentAssignee: toUserId,
-          currentRole: toRole as UserRole,
+          currentRole: toRole as AppRole,
           status: newStatus,
           workflowStage: caseItem.workflowStage + 1
         }
@@ -250,7 +250,7 @@ export class CaseTransferService {
         where: { id: caseId },
         data: {
           currentAssignee: toUserId,
-          currentRole: toRole as UserRole,
+          currentRole: toRole as AppRole,
           status: 'RETURNED'
         }
       });
@@ -326,7 +326,7 @@ export class CaseTransferService {
 
       // Find a user with the escalation target role
       const targetUser = await tx.user.findFirst({
-        where: { role: { in: [escalateTo, escalateTo.toLowerCase()] } }
+        where: { role: { in: [escalateTo, escalateTo.toLowerCase()] as any[] } }
       });
 
       if (!targetUser) {
@@ -339,7 +339,7 @@ export class CaseTransferService {
         where: { id: caseId },
         data: {
           currentAssignee: targetUser.id,
-          currentRole: escalateTo as UserRole,
+          currentRole: escalateTo as AppRole,
           status: newStatus,
           isEscalated: true,
           priority: 'URGENT',

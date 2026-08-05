@@ -90,6 +90,7 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
               type="button"
               size="sm"
               variant="secondary"
+              tooltip="Replace image"
               className={`gap-1 shadow-md ${compact ? "px-2 h-7 text-xs" : ""}`}
               onClick={() => inputRef.current?.click()}
             >
@@ -99,6 +100,7 @@ export function ImageUpload({ value, onChange, folder = "properties", label = "P
               type="button"
               size="sm"
               variant="destructive"
+              tooltip="Remove image"
               className={`gap-1 shadow-md ${compact ? "px-2 h-7 text-xs" : ""}`}
               onClick={handleRemove}
             >

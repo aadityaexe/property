@@ -185,6 +185,7 @@ export function PropertyInteraction({
           className="w-full"
         >
           <Button 
+            tooltip="Chat directly with seller on WhatsApp"
             className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm"
           >
             <MessageSquare className="h-4 w-4 fill-current" />
@@ -192,6 +193,7 @@ export function PropertyInteraction({
           </Button>
         </a>
         <Button 
+          tooltip="Schedule a physical site visit"
           className="w-full h-11 gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]"
           onClick={handleTourClick}
         >
@@ -200,6 +202,7 @@ export function PropertyInteraction({
         </Button>
         <Button 
           variant="outline" 
+          tooltip="Send an inquiry message to seller"
           className="w-full h-11 gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]"
           onClick={handleInquireClick}
         >
@@ -210,6 +213,7 @@ export function PropertyInteraction({
           variant="ghost"
           disabled={saving}
           onClick={toggleFavorite}
+          tooltip={isSaved ? "Remove from saved favorites" : "Save this property to your favorites"}
           className={`w-full h-10 gap-2 border transition-all ${
             isSaved 
               ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold" 

@@ -35,9 +35,8 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // List all team members with their permissions
   const teamMembers = await db.user.findMany({
-    where: { role: { in: ['team', 'agent'] } },
+    where: { role: { in: ['AGENT', 'ADMIN', 'SURVEYOR', 'GOVERNMENT'] as any[] } },
     select: { id: true, firstName: true, lastName: true, email: true, role: true },
     orderBy: { createdAt: 'desc' },
   });

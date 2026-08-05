@@ -79,8 +79,7 @@ export async function POST(req: NextRequest) {
     console.error('File upload error:', error);
     return NextResponse.json({ 
       success: false, 
-      message: 'Internal server error during file upload',
-      error: error?.message || String(error)
+      message: process.env.NODE_ENV === 'production' ? 'File upload failed' : (error?.message || 'Internal server error during file upload')
     }, { status: 500 });
   }
 }

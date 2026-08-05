@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 
     const users = await db.user.findMany({
       where: {
-        role: { in: caseRoles },
+        role: { in: caseRoles as any[] },
         status: 'active'
       },
       select: {
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     const formatted = users.map(u => ({
       id: u.id,
       name: (u.firstName || u.lastName) ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : u.email,
-      role: u.role === 'admin' ? 'ADMIN' : u.role === 'surveyor' ? 'SURVEYOR' : u.role.toUpperCase()
+      role: (u.role as string) === 'admin' ? 'ADMIN' : (u.role as string) === 'surveyor' ? 'SURVEYOR' : String(u.role).toUpperCase()
     }));
 
     return NextResponse.json({ success: true, data: formatted });

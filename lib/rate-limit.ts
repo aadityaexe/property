@@ -1,14 +1,9 @@
 import { NextRequest } from "next/server";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
 
-interface RateLimitRecord {
-  count: number;
-  lastReset: number;
-}
-
-// In-memory store prevents expensive DB calls per request
-const memoryStore = new Map<string, RateLimitRecord>();
-
-// Clear stale entries periodically to prevent memory leaks
+// Graceful fallback to memory store if Redis is not configured
+const memoryStore = new Map<string, { count: number; lastReset: number }>();
 if (typeof setInterval !== 'undefined') {
   setInterval(() => {
     const now = Date.now();
@@ -19,6 +14,21 @@ if (typeof setInterval !== 'undefined') {
     }
   }, 15 * 60 * 1000);
 }
+
+const hasRedis = !!process.env.UPSTASH_REDIS_REST_URL && !!process.env.UPSTASH_REDIS_REST_TOKEN;
+const redis = hasRedis ? Redis.fromEnv() : null;
+
+// Helper to get limiters dynamically
+const getRateLimiter = (limit: number, windowSeconds: number) => {
+  if (redis) {
+    return new Ratelimit({
+      redis: redis,
+      limiter: Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
+      analytics: true,
+    });
+  }
+  return null;
+};
 
 export async function rateLimit(
   req: NextRequest, 
@@ -34,10 +44,24 @@ export async function rateLimit(
   }
 
   const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "127.0.0.1";
-  const now = Date.now();
   
-  let record = memoryStore.get(ip);
+  if (redis) {
+    const limiter = getRateLimiter(limit, windowMs / 1000);
+    if (limiter) {
+      const { success, pending, limit: rlLimit, remaining, reset } = await limiter.limit(ip);
+      headers.set('X-RateLimit-Limit', rlLimit.toString());
+      headers.set('X-RateLimit-Remaining', remaining.toString());
+      if (!success) {
+        const retryAfter = Math.ceil((reset - Date.now()) / 1000);
+        headers.set('Retry-After', retryAfter.toString());
+      }
+      return { success, headers };
+    }
+  }
 
+  // Fallback to memory store
+  const now = Date.now();
+  let record = memoryStore.get(ip);
   if (!record) {
     record = { count: 1, lastReset: now };
     memoryStore.set(ip, record);
@@ -45,7 +69,6 @@ export async function rateLimit(
     return { success: true, headers };
   }
 
-  // Reset if window has passed
   if (now - record.lastReset > windowMs) {
     record.count = 1;
     record.lastReset = now;
@@ -69,9 +92,11 @@ export async function rateLimit(
 export async function applySlowDown(req: NextRequest, threshold: number = 3, delayMs: number = 500): Promise<void> {
   if (process.env.NODE_ENV === "development") return;
   const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+  
+  // Slow down uses basic memory tracking since it's just meant for tarpitting single requests 
+  // without heavily hitting Redis on every request during a brute force attack.
   const record = memoryStore.get(ip);
   if (record && record.count > threshold) {
-    // Add artificial delay to mitigate brute force pacing
     await new Promise(resolve => setTimeout(resolve, delayMs * (record.count - threshold)));
   }
 }

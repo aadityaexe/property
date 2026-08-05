@@ -1,8 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const auth = await requireRole(req, ['admin', 'team']);
+    if (!isAuthenticated(auth)) return auth;
     const { id } = await params;
 
     const task = await prisma.surveyTask.findUnique({

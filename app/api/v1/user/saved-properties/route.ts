@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { z } from 'zod';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
 
 export async function GET(req: NextRequest) {
@@ -30,11 +31,16 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { propertyId } = body || {};
+  const savePropertySchema = z.object({
+    propertyId: z.string().min(1, 'propertyId is required')
+  });
 
-  if (!propertyId) {
-    return NextResponse.json({ success: false, message: 'propertyId is required' }, { status: 400 });
+  const parsed = savePropertySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, message: parsed.error.errors[0].message }, { status: 400 });
   }
+
+  const { propertyId } = parsed.data;
 
   const property = await db.property.findUnique({ where: { id: propertyId } });
   if (!property) {

@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 
   // Verify agent exists and has agent role
   const agent = await db.user.findUnique({ where: { id: agentId } });
-  if (!agent || agent.role !== 'agent') {
+  if (!agent || (agent.role as string) !== 'AGENT' && (agent.role as string) !== 'agent') {
     return NextResponse.json({ success: false, message: 'Invalid agent' }, { status: 400 });
   }
 

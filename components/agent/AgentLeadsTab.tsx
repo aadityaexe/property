@@ -61,7 +61,7 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                 <p className="text-sm text-gray-500">Manage and follow up with your assigned property leads.</p>
               </div>
             </div>
-            <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading}>
+            <Button size="sm" variant="outline" tooltip="Refresh lead list" onClick={onRefresh} disabled={loading}>
               Refresh
             </Button>
           </div>
@@ -126,6 +126,7 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                       <Button 
                         size="sm" 
                         variant="outline"
+                        tooltip="Update lead status or schedule follow-up"
                         className="h-8 gap-1 bg-white hover:bg-gray-50 shadow-sm w-full"
                         onClick={(e) => handleFollowUpClick(lead, e)}
                       >
@@ -193,12 +194,13 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
                         <Button 
                           size="sm" 
                           variant="outline"
+                          tooltip="Update lead status or schedule follow-up"
                           className="h-8 gap-1 bg-white hover:bg-gray-50 shadow-sm"
                           onClick={(e) => handleFollowUpClick(lead, e)}
                         >
                           Follow Up <ArrowRight className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
+                        <Button variant="ghost" size="icon" tooltip="View lead details" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
                           <ChevronRight className="h-4 w-4" />
                         </Button>
                       </div>
@@ -222,13 +224,14 @@ export function AgentLeadsTab({ loading, inquiries, onRefresh }: AgentLeadsTabPr
             {/* Panel Header */}
             <div className="flex-none flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/50">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedItem(null)}>
+                <Button variant="ghost" size="icon" tooltip="Close lead details" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedItem(null)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <h3 className="font-bold text-gray-900 text-sm">Lead Details</h3>
               </div>
               <Button 
                 size="sm" 
+                tooltip="Update status or schedule follow-up"
                 className="h-8 text-xs bg-primary hover:bg-primary/90 shadow-sm gap-1.5"
                 onClick={(e) => handleFollowUpClick(selectedItem, e)}
               >

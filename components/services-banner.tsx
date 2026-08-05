@@ -40,7 +40,7 @@ export function ServicesBanner({ className = "", services = [] }: { className?: 
       icon: IconComponent,
       color: colorTheme.color,
       hoverBg: colorTheme.hoverBg,
-      href: s.href || `/services/${s.slug || s.id}`
+      href: s.href || `/services/${encodeURIComponent((s.slug || s.id || '').trim().replace(/\s+/g, '-'))}`
     }
   }).slice(0, 4) : defaultServices;
 

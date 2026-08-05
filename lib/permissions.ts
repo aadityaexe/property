@@ -105,7 +105,8 @@ const USER_PERMISSIONS: PermissionKey[] = [
 ];
 
 export function getDefaultPermissions(role: string): PermissionKey[] {
-  switch (role) {
+  const normalizedRole = (role || '').toLowerCase();
+  switch (normalizedRole) {
     case 'admin': return ADMIN_PERMISSIONS;
     case 'team': return TEAM_DEFAULT_PERMISSIONS;
     case 'agent': return AGENT_PERMISSIONS;
@@ -125,8 +126,9 @@ export function hasPermission(
   customPermissions: string[] | null | undefined,
   requiredPermission: PermissionKey
 ): boolean {
+  const normalizedRole = (userRole || '').toLowerCase();
   // Admin always has all permissions
-  if (userRole === 'admin') return true;
+  if (normalizedRole === 'admin') return true;
 
   // If custom permissions exist (from Permission model), use those
   if (customPermissions && customPermissions.length > 0) {
@@ -134,7 +136,7 @@ export function hasPermission(
   }
 
   // Fall back to default role permissions
-  const defaults = getDefaultPermissions(userRole);
+  const defaults = getDefaultPermissions(normalizedRole);
   return defaults.includes(requiredPermission);
 }
 

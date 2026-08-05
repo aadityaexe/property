@@ -18,7 +18,7 @@ const PROPERTIES = [
   { title: "Cozy 1 BHK for Rent", location: "Lalpur, Ranchi, Jharkhand", price: 12000, beds: 1, baths: 1, area: 650, type: "rent", img: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&q=80&w=800", desc: "Perfect for students or bachelors. A semi-furnished 1 BHK apartment close to colleges and markets in Lalpur." },
   { title: "Independent House with Garden", location: "Doranda, Ranchi, Jharkhand", price: 9500000, beds: 3, baths: 2, area: 2200, type: "sale", img: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=800", desc: "Spacious independent house located in the heart of Doranda. Includes a beautiful front garden and a terrace." },
   { title: "Retail Shop on Ground Floor", location: "Hinoo, Ranchi, Jharkhand", price: 35000, beds: 0, baths: 1, area: 800, type: "rent", img: "https://images.unsplash.com/photo-1555636222-cae831e670b3?auto=format&fit=crop&q=80&w=800", desc: "High footfall retail space available for rent on the main Hinoo road. Ideal for a boutique or a small cafe." },
-  { title: "Premium 3 BHK near Airport", location: "Birsa Chowk, Ranchi, Jharkhand", price: 7800000, beds: 3, baths: 3, area: 1650, type: "sale", img: "https://images.unsplash.com/photo-1600566753086-00f18efc2291?auto=format&fit=crop&q=80&w=800", desc: "Newly constructed 3 BHK apartment just 10 minutes from Birsa Munda Airport. Premium society with club house and pool." },
+  { title: "Premium 3 BHK near Airport", location: "Birsa Chowk, Ranchi, Jharkhand", price: 7800000, beds: 3, baths: 3, area: 1650, type: "sale", img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800", desc: "Newly constructed 3 BHK apartment just 10 minutes from Birsa Munda Airport. Premium society with club house and pool." },
   { title: "Warehouse Facility", location: "Namkum Industrial Area, Ranchi", price: 150000, beds: 0, baths: 2, area: 10000, type: "rent", img: "https://images.unsplash.com/photo-1586528116311-ad8ed7fc51f7?auto=format&fit=crop&q=80&w=800", desc: "Large warehouse space with high ceilings and heavy vehicle access. Perfect for logistics or storage businesses." },
 ]
 
@@ -70,7 +70,7 @@ async function main() {
           password: passwordHash,
           firstName: randomName,
           lastName: LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)],
-          role: role,
+          role: (role.toUpperCase()) as any,
           phone: `+91 9${Math.floor(Math.random() * 900000000) + 100000000}`,
           status: 'active'
         }
@@ -100,7 +100,7 @@ async function main() {
       password: passwordHash,
       firstName: 'Raj',
       lastName: 'Kumar',
-      role: 'admin',
+      role: 'ADMIN' as any,
       status: 'active'
     }
   })
@@ -112,11 +112,11 @@ async function main() {
   })
   seededUsers.push(adminUser)
 
-  const sellerUsers = seededUsers.filter(u => u.role === 'user')
-  const agentUsers = seededUsers.filter(u => u.role === 'agent')
-  const surveyorUsers = seededUsers.filter(u => u.role === 'surveyor')
-  const buyerUsers = seededUsers.filter(u => u.role === 'user')
-  const teamUsers = seededUsers.filter(u => u.role === 'team' || u.role === 'admin')
+  const sellerUsers = seededUsers.filter(u => (u.role as string) === 'USER' || (u.role as string) === 'user')
+  const agentUsers = seededUsers.filter(u => (u.role as string) === 'AGENT' || (u.role as string) === 'agent')
+  const surveyorUsers = seededUsers.filter(u => (u.role as string) === 'SURVEYOR' || (u.role as string) === 'surveyor')
+  const buyerUsers = seededUsers.filter(u => (u.role as string) === 'USER' || (u.role as string) === 'user')
+  const teamUsers = seededUsers.filter(u => (u.role as string) === 'TEAM' || (u.role as string) === 'ADMIN' || (u.role as string) === 'admin')
 
   console.log('🏠 Seeding properties...')
   const createdProperties = []
@@ -513,6 +513,14 @@ async function main() {
         create: srv
       })
     } catch(e) {}
+  }
+
+  // Execute advanced seeding (lead assignments, cases, transfers)
+  try {
+    const { runAdvancedSeed } = await import('../seed-advanced')
+    await runAdvancedSeed(db)
+  } catch (e) {
+    console.warn('Advanced seeding skipped or failed:', e)
   }
 
   console.log('🎉 Seeding successfully completed without deleting existing data!')

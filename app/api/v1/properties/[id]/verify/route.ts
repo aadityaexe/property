@@ -26,6 +26,6 @@ export async function POST(
     });
   } catch (error: any) {
     console.error('Failed to submit for verification:', error);
-    return NextResponse.json({ success: false, error: error.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ success: false, error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : (error.message || 'Internal Server Error') }, { status: 500 });
   }
 }

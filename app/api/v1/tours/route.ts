@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { z } from 'zod';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
 export async function POST(req: NextRequest) {
@@ -8,14 +9,22 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { propertyId, date, time, notes } = body || {};
+    const tourBookingSchema = z.object({
+      propertyId: z.string().min(1, 'propertyId is required'),
+      date: z.string().min(1, 'date is required'),
+      time: z.string().min(1, 'time is required'),
+      notes: z.string().optional()
+    });
 
-    if (!propertyId || !date || !time) {
+    const parsed = tourBookingSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, message: 'propertyId, date, and time are required' },
+        { success: false, message: parsed.error.errors[0].message },
         { status: 400 }
       );
     }
+
+    const { propertyId, date, time, notes } = parsed.data;
 
     const booking = await db.tourBooking.create({
       data: {

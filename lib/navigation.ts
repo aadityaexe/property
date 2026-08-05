@@ -24,7 +24,10 @@ import {
   Shield,
   FolderOpen,
   TrendingUp,
-  ShieldCheck
+  ShieldCheck,
+  Wallet,
+  CreditCard,
+  BadgeIndianRupee
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -85,6 +88,13 @@ export function getNavGroups(role: string): NavGroup[] {
           ],
         },
         {
+          label: "Financial",
+          items: [
+            { label: "Surveyor Payouts", href: "/dashboard/admin?tab=payouts", icon: Wallet },
+            { label: "Transactions", href: "/dashboard/admin?tab=transactions", icon: CreditCard },
+          ],
+        },
+        {
           label: "System Settings",
           items: [
             { label: "Site Settings", href: "/dashboard/admin?tab=settings", icon: Settings },
@@ -106,6 +116,7 @@ export function getNavGroups(role: string): NavGroup[] {
           label: "Work",
           items: [
             { label: "Assigned Leads", href: "/dashboard/agent?tab=leads", icon: Users },
+            { label: "Leads Pipeline", href: "/dashboard/agent/leads", icon: Inbox },
             { label: "Follow-ups", href: "/dashboard/agent?tab=follow-ups", icon: Calendar },
             { label: "Listings", href: "/dashboard/agent/listings", icon: Building2 },
           ],
@@ -130,6 +141,7 @@ export function getNavGroups(role: string): NavGroup[] {
           label: "Tasks",
           items: [
             { label: "My Tasks", href: "/dashboard/surveyor?tab=tasks", icon: ClipboardList },
+            { label: "Payouts", href: "/dashboard/surveyor?tab=payouts", icon: BadgeIndianRupee },
             { label: "Documents", href: "/dashboard/documents", icon: BookOpen },
           ],
         },

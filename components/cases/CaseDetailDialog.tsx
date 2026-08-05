@@ -80,26 +80,26 @@ export function CaseDetailDialog({
           <div className="flex flex-wrap gap-2 py-2">
             {(isAssignee || isAdmin) && (
               <>
-                <Button size="sm" variant="outline" className="gap-1.5 border-blue-200 text-blue-600 hover:bg-blue-50" onClick={() => setTransferModalOpen(true)}>
+                <Button size="sm" variant="outline" tooltip="Transfer case to another team or role" className="gap-1.5 border-blue-200 text-blue-600 hover:bg-blue-50" onClick={() => setTransferModalOpen(true)}>
                   <ArrowRightLeft className="h-3.5 w-3.5" /> Transfer Case
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50" onClick={() => setReturnModalOpen(true)}>
+                <Button size="sm" variant="outline" tooltip="Return case to previous stage" className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50" onClick={() => setReturnModalOpen(true)}>
                   <ArrowLeft className="h-3.5 w-3.5" /> Return Case
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50" onClick={() => onAction("escalate", caseItem.id, { remarks })}>
+                <Button size="sm" variant="outline" tooltip="Escalate case to higher authority" className="gap-1.5 border-orange-200 text-orange-600 hover:bg-orange-50" onClick={() => onAction("escalate", caseItem.id, { remarks })}>
                   <AlertTriangle className="h-3.5 w-3.5" /> Escalate
                 </Button>
               </>
             )}
             {isAdmin && (
               <>
-                <Button size="sm" variant="outline" className="gap-1.5 border-green-200 text-green-600 hover:bg-green-50" onClick={() => onAction("approve", caseItem.id, { remarks })}>
+                <Button size="sm" variant="outline" tooltip="Approve case workflow" className="gap-1.5 border-green-200 text-green-600 hover:bg-green-50" onClick={() => onAction("approve", caseItem.id, { remarks })}>
                   <CheckCircle className="h-3.5 w-3.5" /> Approve
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => onAction("publish", caseItem.id, { remarks })}>
+                <Button size="sm" variant="outline" tooltip="Publish case results" className="gap-1.5 border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => onAction("publish", caseItem.id, { remarks })}>
                   <Eye className="h-3.5 w-3.5" /> Publish
                 </Button>
-                <Button size="sm" variant="outline" className="gap-1.5 border-gray-200 text-gray-600 hover:bg-gray-50" onClick={() => onAction("close", caseItem.id, { remarks })}>
+                <Button size="sm" variant="outline" tooltip="Mark case as closed" className="gap-1.5 border-gray-200 text-gray-600 hover:bg-gray-50" onClick={() => onAction("close", caseItem.id, { remarks })}>
                   <XCircle className="h-3.5 w-3.5" /> Close
                 </Button>
               </>

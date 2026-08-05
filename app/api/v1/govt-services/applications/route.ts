@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { z } from 'zod';
+
+const applicationSchema = z.object({
+  govtServiceId: z.string().optional(),
+  serviceType: z.string().optional(),
+  propertyRef: z.string().optional(),
+  propertyId: z.string().optional(),
+  notes: z.string().max(2000).optional(),
+});
 
 // GET /api/v1/govt-services/applications — list logged-in user's govt service requests
 export async function GET(req: NextRequest) {
@@ -32,14 +41,22 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/v1/govt-services/applications — submit a new govt service request
-// Accepts: { govtServiceId, propertyRef, notes }
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
   try {
     const body = await req.json();
-    const { govtServiceId, serviceType, propertyRef, propertyId, notes } = body || {};
+    const parsed = applicationSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.errors[0]?.message || 'Invalid input' },
+        { status: 400 }
+      );
+    }
+
+    const { govtServiceId, serviceType, propertyRef, propertyId, notes } = parsed.data;
 
     // Resolve service name & fee from the catalogue if govtServiceId is provided
     let resolvedServiceType = serviceType || 'General Service';

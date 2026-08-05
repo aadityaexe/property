@@ -122,7 +122,7 @@ export function HeroSearch() {
 
       {/* Search Button */}
       <div className="w-full md:w-auto px-2 md:px-3 lg:px-4 md:pl-4 lg:pl-5 py-2 shrink-0">
-        <Button onClick={handleSearch} className="w-full md:w-auto px-6 lg:px-8 h-12 rounded-xl font-semibold gap-2.5 transition-transform hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-primary/20 bg-[#004e33] hover:bg-[#003b26] text-white">
+        <Button onClick={handleSearch} tooltip="Search matching verified properties" className="w-full md:w-auto px-6 lg:px-8 h-12 rounded-xl font-semibold gap-2.5 transition-transform hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-primary/20 bg-[#004e33] hover:bg-[#003b26] text-white">
           <Search className="h-4 w-4" />
           <span className="md:hidden lg:inline">Search Properties</span>
           <span className="hidden md:inline lg:hidden">Search</span>

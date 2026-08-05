@@ -36,25 +36,37 @@ const buttonVariants = cva(
   },
 )
 
+import { Tip } from '@/components/ui/tip'
+
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  tooltip,
+  tooltipSide = 'top',
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    tooltip?: React.ReactNode
+    tooltipSide?: 'top' | 'right' | 'bottom' | 'left'
   }) {
   const Comp = asChild ? Slot : 'button'
 
-  return (
+  const btnElement = (
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   )
+
+  if (tooltip) {
+    return <Tip label={tooltip} side={tooltipSide}>{btnElement}</Tip>
+  }
+
+  return btnElement
 }
 
 export { Button, buttonVariants }

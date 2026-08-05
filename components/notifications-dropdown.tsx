@@ -153,7 +153,7 @@ export function NotificationsDropdown({ user }: NotificationsDropdownProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full hover:bg-secondary">
+        <Button variant="ghost" size="icon" tooltip="View notifications" className="relative h-9 w-9 rounded-full hover:bg-secondary">
           <Bell className="h-4 w-4 text-foreground" />
           {unreadCount > 0 && (
             <span className="absolute right-1 top-1 flex h-2.5 w-2.5">

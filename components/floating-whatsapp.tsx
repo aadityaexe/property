@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react"
 import { MessageCircle, X, Send } from "lucide-react"
+import { Tip } from "@/components/ui/tip"
 
 interface FloatingWhatsappProps {
   phone?: string
@@ -49,12 +50,15 @@ export function FloatingWhatsapp({
                 <p className="text-[11px] font-medium text-emerald-600">Online | Instant Reply</p>
               </div>
             </div>
-            <button 
-              onClick={() => setIsOpen(false)} 
-              className="text-gray-400 hover:text-gray-600 rounded-full p-1 transition-colors"
-            >
-              <X className="h-4 w-4" />
-            </button>
+
+            <Tip label="Close chat window">
+              <button 
+                onClick={() => setIsOpen(false)} 
+                className="text-gray-400 hover:text-gray-600 rounded-full p-1 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Tip>
           </div>
 
           <div className="bg-emerald-50/70 p-3 rounded-xl mb-3 text-xs text-gray-700 leading-relaxed border border-emerald-100">
@@ -70,12 +74,14 @@ export function FloatingWhatsapp({
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
               className="flex-1 bg-gray-100 text-xs text-gray-900 rounded-xl px-3 py-2.5 outline-none border border-transparent focus:border-emerald-500 focus:bg-white transition-all"
             />
-            <button 
-              onClick={handleSend}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl p-2.5 shadow-md transition-transform active:scale-95 flex items-center justify-center shrink-0"
-            >
-              <Send className="h-4 w-4" />
-            </button>
+            <Tip label="Send WhatsApp message">
+              <button 
+                onClick={handleSend}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl p-2.5 shadow-md transition-transform active:scale-95 flex items-center justify-center shrink-0"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </Tip>
           </div>
         </div>
       )}

@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
     // Fetch all users with role 'agent'
     const agents = await prisma.user.findMany({
-      where: { role: 'agent' },
+      where: { role: 'AGENT' as any },
       select: {
         id: true,
         firstName: true,

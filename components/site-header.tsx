@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
+import { Tip } from "@/components/ui/tip"
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -167,6 +168,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
             variant="outline"
             size="sm"
             onClick={() => setCallbackOpen(true)}
+            tooltip="Request a callback from our expert team"
             className="hidden md:flex bg-primary/5 border-primary/20 text-primary hover:bg-primary hover:text-white transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 rounded-full px-4 sm:px-5 font-bold tracking-wide"
           >
             <Phone className="h-3.5 w-3.5 sm:mr-2" />
@@ -177,7 +179,7 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
           {/* Add Property Button - visible on desktop */}
           <Link href={isAuthenticated ? `/dashboard/${user?.role}?action=add-property` : "/auth/login"} className="hidden lg:block relative group">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-accent rounded-full blur opacity-30 group-hover:opacity-60 transition duration-500"></div>
-            <Button variant="default" size="sm" className="relative transition-all duration-300 hover:-translate-y-0.5 rounded-full px-4 sm:px-5 gap-1.5 font-bold shadow-none">
+            <Button variant="default" size="sm" tooltip="List a new property for sale or rent" className="relative transition-all duration-300 hover:-translate-y-0.5 rounded-full px-4 sm:px-5 gap-1.5 font-bold shadow-none">
               <Plus className="h-4 w-4" /> 
               <span className="hidden xl:inline">Add Property</span>
               <span className="hidden lg:inline xl:hidden">Add</span>
@@ -191,17 +193,17 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
             <div className="hidden lg:flex items-center gap-2">
               <NotificationsDropdown user={user} />
               <Link href={`/dashboard/${user?.role}`}>
-                <Button variant="outline" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Dashboard</Button>
+                <Button variant="outline" size="sm" tooltip="Go to your user dashboard" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Dashboard</Button>
               </Link>
-              <Button variant="ghost" size="sm" onClick={logout} className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-3 text-muted-foreground hover:text-destructive">Logout</Button>
+              <Button variant="ghost" size="sm" onClick={logout} tooltip="Sign out of your account" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-3 text-muted-foreground hover:text-destructive">Logout</Button>
             </div>
           ) : (
             <div className="hidden lg:flex items-center gap-2">
               <Link href="/auth/login">
-                <Button variant="ghost" size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Login</Button>
+                <Button variant="ghost" size="sm" tooltip="Sign in to your account" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-4">Login</Button>
               </Link>
               <Link href="/auth/signup">
-                <Button size="sm" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-5 shadow-sm">Get Started</Button>
+                <Button size="sm" tooltip="Create a free account" className="transition-transform duration-200 hover:scale-[1.03] rounded-full px-5 shadow-sm">Get Started</Button>
               </Link>
             </div>
           )}
@@ -211,14 +213,16 @@ export function SiteHeader({ logoUrl }: { logoUrl?: string | null }) {
               <NotificationsDropdown user={user} />
             </div>
           )}
-          <button
-            className="relative h-9 w-9 lg:hidden ml-2"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle menu"
-          >
-            <Menu className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100")} />
-            <X className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0")} />
-          </button>
+          <Tip label={mobileOpen ? "Close menu" : "Open menu"}>
+            <button
+              className="relative h-9 w-9 lg:hidden ml-2"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label="Toggle menu"
+            >
+              <Menu className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+              <X className={cn("absolute inset-0 m-auto h-5 w-5 transition-all duration-300", mobileOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0")} />
+            </button>
+          </Tip>
         </div>
           </div>
 

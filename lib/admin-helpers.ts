@@ -15,6 +15,7 @@ export function getToken(): string {
 export async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = getToken();
   return fetch(url, {
+    credentials: 'include',
     ...options,
     headers: {
       'Content-Type': 'application/json',

@@ -10,7 +10,7 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    const limit = parseInt(searchParams.get('pageSize') || searchParams.get('limit') || '20');
     const status = searchParams.get('status') || undefined;
     const caseType = searchParams.get('caseType') || undefined;
     const assignedToMe = searchParams.get('assignedToMe') === 'true';

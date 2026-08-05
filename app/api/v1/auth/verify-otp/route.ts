@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
           password: defaultPassword,
           firstName,
           lastName: lastName || null,
-          role: 'user',
+          role: 'USER' as any,
           status: 'active',
         },
       });

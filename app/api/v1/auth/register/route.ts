@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         password: hashedPassword,
         firstName,
         lastName,
-        role: role || 'renter',
+        role: (role ? role.toUpperCase() : 'USER') as any,
         profile: {
           create: {}
         }

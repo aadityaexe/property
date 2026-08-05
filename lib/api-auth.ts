@@ -42,8 +42,11 @@ export async function requireRole(
   const result = await requireAuth(req);
   if (result instanceof NextResponse) return result;
   // Admin always passes role checks
-  if (result.user.role === 'admin') return result;
-  if (!roles.includes(result.user.role)) {
+  const userRole = (result.user.role || '').toUpperCase();
+  if (userRole === 'ADMIN') return result;
+  
+  const allowedRoles = roles.map(r => r.toUpperCase());
+  if (!allowedRoles.includes(userRole)) {
     return NextResponse.json(
       { success: false, message: 'Insufficient permissions' },
       { status: 403 }
@@ -65,7 +68,8 @@ export async function requirePermission(
   if (result instanceof NextResponse) return result;
 
   // Admin always has all permissions
-  if (result.user.role === 'admin') return result;
+  const userRole = (result.user.role || '').toUpperCase();
+  if (userRole === 'ADMIN') return result;
 
   // Fetch custom permissions for team members
   const customPerms = await getUserPermissions(result.user.userId);

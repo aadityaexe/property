@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
       select: { role: true },
     });
     
-    const hasNonAdminTarget = targetUsers.some(u => u.role !== 'admin');
+    const hasNonAdminTarget = targetUsers.some(u => (u.role as string) !== 'ADMIN' && (u.role as string) !== 'admin');
     if (hasNonAdminTarget || targetUsers.length !== participantIds.length) {
       return NextResponse.json(
         { success: false, message: 'Direct messaging is restricted to admin communications only.' },

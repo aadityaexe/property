@@ -101,6 +101,7 @@ export function SavePropertyBookmark({ propertyId }: { propertyId: string }) {
       size="icon" 
       onClick={toggleSave}
       disabled={toggling}
+      tooltip={saved ? "Remove from wishlist" : "Add to wishlist"}
       className={`h-10 w-10 rounded-full backdrop-blur-md border shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 ${
         saved 
           ? "bg-rose-500 hover:bg-rose-600 border-rose-500 text-white" 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { encryptBankDetails, decryptBankDetails } from '@/lib/encryption';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -23,6 +24,10 @@ export async function GET(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ success: false, message: 'User not found' }, { status: 404 });
+    }
+
+    if (user.profile && user.profile.bankDetails) {
+      user.profile.bankDetails = decryptBankDetails(user.profile.bankDetails) || user.profile.bankDetails;
     }
 
     return NextResponse.json({ success: true, data: user });
@@ -101,13 +106,15 @@ export async function PUT(req: NextRequest) {
     });
 
     // Update or Create Profile model fields
+    const encryptedBankDetails = encryptBankDetails(bankDetails);
+    
     const updatedProfile = await db.profile.upsert({
       where: { userId: auth.user.userId },
       create: {
         userId: auth.user.userId,
         bio,
         avatarUrl,
-        bankDetails,
+        bankDetails: encryptedBankDetails,
         licenseNumber,
         brokerageName,
         address,
@@ -119,7 +126,7 @@ export async function PUT(req: NextRequest) {
       update: {
         bio,
         avatarUrl,
-        bankDetails,
+        bankDetails: encryptedBankDetails,
         licenseNumber,
         brokerageName,
         address,

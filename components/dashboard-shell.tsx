@@ -30,6 +30,7 @@ import type { LucideIcon } from "lucide-react"
 
 import { getNavGroups, type NavItem, type NavGroup } from "@/lib/navigation"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
+import { Tip } from "@/components/ui/tip"
 
 interface DashboardShellProps {
   children: React.ReactNode
@@ -99,7 +100,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
               size="icon"
               className="h-7 w-7 text-sidebar-foreground/40 hover:text-destructive hover:bg-destructive/10 rounded-md shrink-0 transition-colors"
               onClick={logout}
-              title="Sign Out"
+              tooltip="Sign Out"
             >
               <LogOut className="h-3.5 w-3.5" />
             </Button>
@@ -110,7 +111,9 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
       <SidebarInset>
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card/90 px-3 sm:px-6 backdrop-blur-md">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <SidebarTrigger className="h-8 w-8 shrink-0" />
+            <Tip label="Toggle Sidebar">
+              <SidebarTrigger className="h-8 w-8 shrink-0" />
+            </Tip>
             <div className="h-4 w-px bg-border shrink-0" />
             <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium min-w-0">
               <span className="hidden sm:inline">Portal</span>
@@ -123,7 +126,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <NotificationsDropdown user={user} />
             <div className="h-4 w-px bg-border mx-0.5 sm:mx-1" />
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={logout}>
+            <Button variant="ghost" size="icon" tooltip="Sign Out" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={logout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

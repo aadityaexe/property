@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   const userId = auth.user.userId;
   const { searchParams } = new URL(req.url);
-  const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '30')));
+  const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || searchParams.get('limit') || '30')));
 
   const [notifications, tourBookings, sentInquiries, incomingInquiries, myProperties, myDocuments] =
     await Promise.all([

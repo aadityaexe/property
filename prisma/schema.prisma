@@ -14,7 +14,7 @@ model User {
   firstName String?
   lastName  String?
   phone     String?
-  role      String   @default("user") // user, buyer, seller, agent, surveyor, government, admin, renter
+  role      AppRole  @default(USER)
   status    String   @default("active") // active, suspended, banned
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -154,6 +154,10 @@ model Inquiry {
   // Enterprise Relations
   leadAssignments LeadAssignment[]
   followUps       FollowUp[]
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([assignedAgentId])
 }
 
 model Document {
@@ -163,6 +167,11 @@ model Document {
   type   String
   status String @default("pending")
 
+  // Verification audit trail
+  rejectionReason String?
+  verifiedAt      DateTime?
+  verifiedById    String?   @db.ObjectId
+
   userId     String?   @db.ObjectId
   user       User?     @relation(fields: [userId], references: [id])
   propertyId String?   @db.ObjectId
@@ -170,6 +179,10 @@ model Document {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([status])
 }
 
 model CommissionRecord {
@@ -187,6 +200,9 @@ model CommissionRecord {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([agentId])
+  @@index([propertyId])
 }
 
 model GovtServiceRequest {
@@ -207,6 +223,10 @@ model GovtServiceRequest {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([assignedToId])
 }
 
 model ChatConversation {
@@ -232,6 +252,8 @@ model ChatMessage {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([conversationId])
 }
 
 model SurveyTask {
@@ -253,6 +275,9 @@ model SurveyTask {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([surveyorId])
+  @@index([propertyId])
 }
 
 
@@ -329,6 +354,9 @@ model AdminTask {
   
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@index([assignedToId])
+  @@index([status])
 }
 
 model Notification {
@@ -341,6 +369,9 @@ model Notification {
   isRead    Boolean  @default(false)
   link      String?
   createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
 }
 
 model TourBooking {
@@ -357,6 +388,9 @@ model TourBooking {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([propertyId])
 }
 
 model UserActivityLog {
@@ -369,6 +403,10 @@ model UserActivityLog {
   details    String?  // JSON string
   ipAddress  String?
   createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
 }
 
 model Transaction {
@@ -381,6 +419,9 @@ model Transaction {
   method      String   // "UPI", "Card", "Net Banking", etc.
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
 }
 
 model AgentLead {
@@ -395,6 +436,9 @@ model AgentLead {
   contactEmail String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([agentId])
+  @@index([status])
 }
 
 model ContactRequest {
@@ -407,13 +451,9 @@ model ContactRequest {
   status    String   @default("New") // "New", "Contacted", "Resolved"
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
 
-model RateLimit {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  ip        String   @unique
-  count     Int      @default(1)
-  lastReset DateTime @default(now())
+  @@index([status])
+  @@index([createdAt])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -442,6 +482,11 @@ model LeadAssignment {
   assignedAt   DateTime  @default(now())
   completedAt  DateTime?
   updatedAt    DateTime  @updatedAt
+
+  @@index([inquiryId])
+  @@index([agentId])
+  @@index([assignedById])
+  @@index([status])
 }
 
 model AuditLog {
@@ -474,6 +519,11 @@ model FollowUp {
   status       String    @default("pending") // pending, completed, missed, cancelled
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  @@index([inquiryId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([scheduledAt])
 }
 
 model SiteSettings {
@@ -507,6 +557,9 @@ model PayoutRequest {
   notes       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([surveyorId])
+  @@index([status])
 }
 
 model PropertyNote {
@@ -518,22 +571,30 @@ model PropertyNote {
   content    String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([authorId])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Case Transfer Hierarchy Models
 // ═══════════════════════════════════════════════════════════════════════════════
 
-enum UserRole {
-  CUSTOMER
+enum AppRole {
+  USER
+  BUYER
+  SELLER
+  RENTER
+  AGENT
+  SURVEYOR
+  GOVERNMENT
+  ADMIN
   LEAD_EXECUTIVE
   TEAM_LEADER
   VERIFICATION_EXECUTIVE
-  SURVEYOR
   QUALITY_CHECK
   AREA_MANAGER
   STATE_HEAD
-  ADMIN
 }
 
 enum CaseStatus {
@@ -584,7 +645,7 @@ model Case {
   creator         User         @relation("CreatedCases", fields: [createdBy], references: [id])
   currentAssignee String?      @db.ObjectId
   assignee        User?        @relation("AssignedCases", fields: [currentAssignee], references: [id])
-  currentRole     UserRole     @default(LEAD_EXECUTIVE)
+  currentRole     AppRole      @default(LEAD_EXECUTIVE)
   status          CaseStatus   @default(CREATED)
   isPublished     Boolean      @default(false)
   isEscalated     Boolean      @default(false)

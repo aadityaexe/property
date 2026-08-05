@@ -15,7 +15,7 @@ async function main() {
   
   // Find a random user to be the applicant
   const applicant = await db.user.findFirst({
-    where: { role: 'user' }
+    where: { role: 'USER' as any }
   })
   
   if (!applicant) {

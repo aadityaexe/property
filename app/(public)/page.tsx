@@ -244,52 +244,51 @@ export default async function HomePage() {
 
               return (
                 <div key={p.id} className="relative group/card h-full">
-                  <Link href={`/properties/${generatePropertySlug(p)}`} className="block h-full outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
-                    <Card className="group h-full rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background overflow-hidden flex flex-col">
-                      <div className="relative h-56 sm:h-64 overflow-hidden bg-primary/5">
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 opacity-80 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 group-hover:scale-110">
-                          {p.imageUrl ? (
-                            <Image src={p.imageUrl} alt={p.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(45deg,rgba(0,0,0,0.02)_25%,transparent_25%,transparent_75%,rgba(0,0,0,0.02)_75%,rgba(0,0,0,0.02)),linear-gradient(45deg,rgba(0,0,0,0.02)_25%,transparent_25%,transparent_75%,rgba(0,0,0,0.02)_75%,rgba(0,0,0,0.02))] bg-[size:20px_20px] [background-position:0_0,10px_10px]">
-                              <Home className="h-16 w-16 text-primary/20 drop-shadow-sm" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 items-start">
-                          {p.isVerified && (
-                            <Badge className="bg-white/95 backdrop-blur-md text-emerald-600 hover:bg-white shadow-sm border-none gap-1.5 py-1 px-2.5 font-bold text-xs rounded-full">
-                              <CheckCircle className="h-3.5 w-3.5" /> Raj Verified
-                            </Badge>
-                          )}
-                          <Badge className="bg-emerald-600/95 backdrop-blur-md text-white shadow-sm border-none gap-1 py-1 px-2.5 font-bold text-xs rounded-full">
-                            <ShieldCheck className="h-3.5 w-3.5" /> Safety {safety}/10
+                  <Card className="group relative h-full rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300 bg-background overflow-hidden flex flex-col">
+                    <Link href={`/properties/${generatePropertySlug(p)}`} className="absolute inset-0 z-10 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={p.title} />
+                    <div className="relative h-56 sm:h-64 overflow-hidden bg-primary/5">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 opacity-80 group-hover:opacity-100 transition-opacity duration-500"></div>
+                      <div className="flex relative h-full w-full items-center justify-center transition-transform duration-700 group-hover:scale-110">
+                        {p.imageUrl ? (
+                          <Image src={p.imageUrl} alt={p.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(45deg,rgba(0,0,0,0.02)_25%,transparent_25%,transparent_75%,rgba(0,0,0,0.02)_75%,rgba(0,0,0,0.02)),linear-gradient(45deg,rgba(0,0,0,0.02)_25%,transparent_25%,transparent_75%,rgba(0,0,0,0.02)_75%,rgba(0,0,0,0.02))] bg-[size:20px_20px] [background-position:0_0,10px_10px]">
+                            <Home className="h-16 w-16 text-primary/20 drop-shadow-sm" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 items-start pointer-events-none">
+                        {p.isVerified && (
+                          <Badge className="bg-white/95 backdrop-blur-md text-emerald-600 hover:bg-white shadow-sm border-none gap-1.5 py-1 px-2.5 font-bold text-xs rounded-full">
+                            <CheckCircle className="h-3.5 w-3.5" /> Raj Verified
                           </Badge>
-                        </div>
-                        <div className="absolute top-4 right-4 z-20 flex flex-col gap-2 items-end">
-                          {p.listingType && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none rounded-md">{p.listingType}</Badge>}
-                          {p.purpose && <Badge className="bg-primary text-white capitalize px-3 py-1 shadow-sm border-none rounded-md font-bold">For {p.purpose}</Badge>}
-                        </div>
-                        <div className="absolute bottom-4 left-4 right-4 z-20 flex items-end justify-between">
-                          <span className="text-3xl font-extrabold text-white drop-shadow-md">{formatINR(p.price)}</span>
-                          <QuickWhatsappButton waUrl={waUrl} />
-                        </div>
+                        )}
+                        <Badge className="bg-emerald-600/95 backdrop-blur-md text-white shadow-sm border-none gap-1 py-1 px-2.5 font-bold text-xs rounded-full">
+                          <ShieldCheck className="h-3.5 w-3.5" /> Safety {safety}/10
+                        </Badge>
                       </div>
-                      <div className="p-6 flex flex-col flex-1">
-                        <p className="text-[11px] font-extrabold text-muted-foreground mb-2 flex items-center gap-1.5 uppercase tracking-[0.1em]">
-                          <MapPin className="h-3.5 w-3.5 text-primary shrink-0" /> <span className="truncate">{p.location}</span>
-                        </p>
-                        <h3 className="text-xl font-bold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors mb-4">{p.title}</h3>
-                        
-                        <div className="mt-auto pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-muted-foreground border-t border-border/50">
-                          {p.beds > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-primary/70"/> {p.beds} Beds</span>}
-                          {p.baths > 0 && <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-primary/70"/> {p.baths} Baths</span>}
-                          {p.area && <span className="flex items-center gap-1.5"><Ruler className="h-4 w-4 text-primary/70"/> {p.area} sqft</span>}
-                        </div>
+                      <div className="absolute top-4 right-4 z-20 flex flex-col gap-2 items-end pointer-events-none">
+                        {p.listingType && <Badge variant="secondary" className="bg-white/95 text-foreground font-bold capitalize px-3 py-1 shadow-sm border-none rounded-md">{p.listingType}</Badge>}
+                        {p.purpose && <Badge className="bg-primary text-white capitalize px-3 py-1 shadow-sm border-none rounded-md font-bold">For {p.purpose}</Badge>}
                       </div>
-                    </Card>
-                  </Link>
+                      <div className="absolute bottom-4 left-4 right-4 z-20 flex items-end justify-between">
+                        <span className="text-3xl font-extrabold text-white drop-shadow-md pointer-events-none">{formatINR(p.price)}</span>
+                        <QuickWhatsappButton waUrl={waUrl} />
+                      </div>
+                    </div>
+                    <div className="p-6 flex flex-col flex-1 relative z-10 pointer-events-none">
+                      <p className="text-[11px] font-extrabold text-muted-foreground mb-2 flex items-center gap-1.5 uppercase tracking-[0.1em]">
+                        <MapPin className="h-3.5 w-3.5 text-primary shrink-0" /> <span className="truncate">{p.location}</span>
+                      </p>
+                      <h3 className="text-xl font-bold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors mb-4">{p.title}</h3>
+                      
+                      <div className="mt-auto pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-muted-foreground border-t border-border/50">
+                        {p.beds > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-primary/70"/> {p.beds} Beds</span>}
+                        {p.baths > 0 && <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-primary/70"/> {p.baths} Baths</span>}
+                        {p.area && <span className="flex items-center gap-1.5"><Ruler className="h-4 w-4 text-primary/70"/> {p.area} sqft</span>}
+                      </div>
+                    </div>
+                  </Card>
                 </div>
               )
             })}

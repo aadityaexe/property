@@ -38,7 +38,7 @@ export async function getProperties(params: PropertySearchParams) {
     where.status = { equals: statusParam, mode: 'insensitive' };
   } else {
     // By default, match approved or active properties for public queries
-    where.status = { in: ['approved', 'active', 'pending'] };
+    where.status = { in: ['approved', 'active'] };
   }
 
   if (search) {

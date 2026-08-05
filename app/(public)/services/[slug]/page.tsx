@@ -8,24 +8,59 @@ import { ServicesBanner } from "@/components/services-banner"
 import { AnimatedSection, StaggerChildren } from "@/components/animated"
 import db from "@/lib/db"
 
+const DEFAULT_SERVICES = [
+  {
+    slug: "land-verification",
+    title: "Land Verification",
+    description: "Get your land verified by certified experts with on-ground physical survey, boundary mapping, and legal title checks.",
+    features: ["On-ground Physical Survey", "Title & Khasra Verification", "Boundary & Coordinate Mapping", "Legal Clearance Certificate", "Govt Record Cross-Matching"]
+  },
+  {
+    slug: "government-services",
+    title: "Government Services",
+    description: "Hassle-free land mutation, Jamabandi, Khasra, and government land compliance services.",
+    features: ["Land Mutation Assistance", "Jamabandi Extract Retrieval", "Khasra / Khatiyan Cross-Check", "Circle Office Liaison", "End-to-End Tracking"]
+  },
+  {
+    slug: "document-verification",
+    title: "Document Verification",
+    description: "Complete legal document verification by senior land advocates and property attorneys.",
+    features: ["Title Deed Audit", "Encumbrance Certificate (EC) Check", "Power of Attorney (POA) Verification", "NOC & Building Plan Approval", "Litigation History Check"]
+  },
+  {
+    slug: "buy-sell-property",
+    title: "Buy / Sell Property",
+    description: "List or discover verified properties with end-to-end transaction and legal support.",
+    features: ["100% Verified Property Listings", "Dedicated Relationship Manager", "Escrow & Token Security", "Registry Assistance", "Home Loan Advisory"]
+  }
+]
+
 export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  const decodedSlug = decodeURIComponent(slug).toLowerCase().trim()
   
-  // Server-side fetch
-  const servicesList = await db.service.findMany()
-  const govtServicesList = await db.govtService.findMany({ orderBy: { createdAt: 'desc' } })
-  
-  const service = servicesList.find((s) => s.slug === slug)
+  let servicesList: any[] = []
+  let govtServicesList: any[] = []
 
-  if (!service) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-center lg:px-8 text-foreground">
-        Service not found
-      </div>
-    )
+  try {
+    servicesList = await db.service.findMany()
+    govtServicesList = await db.govtService.findMany({ orderBy: { createdAt: 'desc' } })
+  } catch (err) {
+    console.error('Error fetching services for page:', err)
   }
 
-  const isGovt = slug === "government-services"
+  // Combine DB services with default fallback services
+  const allServices = [...servicesList, ...DEFAULT_SERVICES]
+  
+  const service = allServices.find((s) => {
+    const sSlug = (s.slug || '').toLowerCase()
+    const sTitle = (s.title || '').toLowerCase()
+    const slugHyphenated = decodedSlug.replace(/\s+/g, '-')
+    const slugSpaced = decodedSlug.replace(/-/g, ' ')
+    return sSlug === decodedSlug || sSlug === slugHyphenated || sTitle === slugSpaced || sTitle === decodedSlug || sSlug.includes(decodedSlug) || decodedSlug.includes(sSlug)
+  }) || DEFAULT_SERVICES[0]
+
+  const isGovt = service.slug === "government-services" || decodedSlug.includes("government")
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-28 pb-16 lg:px-8 lg:pt-36">

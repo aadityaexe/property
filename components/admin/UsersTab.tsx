@@ -205,10 +205,10 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
           <p className="text-sm text-gray-500 mt-1">Manage accounts, roles, and permissions</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadUsers()}>
+          <Button variant="outline" tooltip="Refresh user list" className="border-gray-200 text-gray-700 bg-white" onClick={() => loadUsers()}>
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
-          <Button className="bg-[#004733] hover:bg-[#003324] text-white" onClick={() => setShowAddUser?.(true)}>
+          <Button tooltip="Add new user account" className="bg-[#004733] hover:bg-[#003324] text-white" onClick={() => setShowAddUser?.(true)}>
             <Plus className="mr-2 h-4 w-4" /> Add User
           </Button>
         </div>
@@ -249,7 +249,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
                 {STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button variant="outline" className="h-9 px-3 bg-white text-gray-700 font-semibold border-gray-200 shadow-sm hidden sm:flex">
+            <Button variant="outline" tooltip="Show additional search filters" className="h-9 px-3 bg-white text-gray-700 font-semibold border-gray-200 shadow-sm hidden sm:flex">
               <SlidersHorizontal className="mr-2 h-4 w-4 text-gray-500" />
               More Filters
             </Button>
@@ -318,7 +318,7 @@ export function UsersTab({ setShowAddUser }: { setShowAddUser?: (v: boolean) => 
                       <TableCell className="py-4 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-900">
+                            <Button variant="ghost" size="icon" tooltip="User actions menu" className="h-8 w-8 text-gray-400 hover:text-gray-900">
                               <MoreVertical className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>

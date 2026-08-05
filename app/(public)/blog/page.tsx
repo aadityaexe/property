@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { Calendar, User, ArrowRight } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -7,10 +8,31 @@ import { db } from "@/lib/db"
 export const revalidate = 60;
 
 export default async function BlogPage() {
-  const blogPosts = await db.blogPost.findMany({
-    include: { author: true },
-    orderBy: { date: 'desc' }
-  });
+  let blogPosts: any[] = [];
+  try {
+    blogPosts = await db.blogPost.findMany({
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        excerpt: true,
+        category: true,
+        imageUrl: true,
+        date: true,
+        author: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          }
+        }
+      },
+      orderBy: { date: 'desc' }
+    });
+  } catch (e) {
+    console.error('Error loading blog posts for static page:', e);
+  }
   return (
     <>
       <section className="relative py-16 sm:py-24 overflow-hidden bg-primary/5">
@@ -42,8 +64,7 @@ export default async function BlogPage() {
                   <Card className="h-full overflow-hidden transition-all duration-300 rounded-xl border border-border shadow-sm hover:shadow-md bg-background hover:-translate-y-1 flex flex-col">
                     {post.imageUrl ? (
                       <div className="h-56 bg-secondary relative overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                        <Image src={post.imageUrl} alt={post.title} fill className="object-cover transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 768px) 100vw, 33vw" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-60"></div>
                       </div>
                     ) : (

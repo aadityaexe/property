@@ -29,7 +29,9 @@ export async function POST(req: NextRequest) {
 
     // Direct messaging restriction: Only admins can communicate with users
     // (Users can only communicate with admins, admins can communicate with anyone)
-    if (auth.user.role !== 'admin' && targetUser.role !== 'admin') {
+    const isTargetAdmin = (targetUser.role as string) === 'ADMIN' || (targetUser.role as string) === 'admin';
+    const isAuthAdmin = auth.user.role === 'ADMIN' || auth.user.role === 'admin';
+    if (!isAuthAdmin && !isTargetAdmin) {
       return NextResponse.json(
         { success: false, message: 'Direct messaging is restricted to admin communications only.' },
         { status: 403 }

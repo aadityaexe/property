@@ -5,7 +5,7 @@ const db = new PrismaClient()
 async function main() {
   console.log('Finding properties and users to attach documents to...')
   const properties = await db.property.findMany({ take: 10, include: { owner: true } })
-  const users = await db.user.findMany({ take: 10, where: { role: 'user' } })
+  const users = await db.user.findMany({ take: 10, where: { role: 'USER' as any } })
 
   const docs = []
   

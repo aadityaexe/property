@@ -9,11 +9,11 @@ import { notifyLeadStatusChange } from '@/lib/notifications';
  * Allows agent to view and update leads that are actively assigned to them.
  */
 
-export async function GET(req: NextRequest, context: any) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(req, ['agent']);
   if (!isAuthenticated(auth)) return auth;
 
-  const inquiryId = context.params.id;
+  const { id: inquiryId } = await params;
 
   // Verify assignment
   const assignment = await db.leadAssignment.findFirst({
@@ -51,11 +51,11 @@ export async function GET(req: NextRequest, context: any) {
   return NextResponse.json({ success: true, data: inquiry });
 }
 
-export async function PUT(req: NextRequest, context: any) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireRole(req, ['agent']);
   if (!isAuthenticated(auth)) return auth;
 
-  const inquiryId = context.params.id;
+  const { id: inquiryId } = await params;
   const body = await req.json();
   const { leadStatus, priority, notes } = body || {};
 

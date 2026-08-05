@@ -1,10 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { requireRole, isAuthenticated } from '@/lib/api-auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
+    const auth = await requireRole(req, ['admin', 'team']);
+    if (!isAuthenticated(auth)) return auth;
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || 'this-month';
     const customStart = searchParams.get('start');

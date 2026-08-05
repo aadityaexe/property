@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -61,7 +61,7 @@ export function SurveyorDashboardContent() {
 
   useEffect(() => {
     if (tabParam) {
-      const validTabs = ["tasks"]
+      const validTabs = ["tasks", "payouts"]
       if (validTabs.includes(tabParam)) {
         setActiveTab(tabParam)
       }
@@ -169,6 +169,11 @@ export function SurveyorDashboardContent() {
         setActiveTab(value)
         router.replace(`/dashboard/surveyor?tab=${value}`, { scroll: false })
       }} className="space-y-4">
+
+        <TabsList className="mb-4">
+          <TabsTrigger value="tasks">My Tasks</TabsTrigger>
+          <TabsTrigger value="payouts">Payouts</TabsTrigger>
+        </TabsList>
 
         <TabsContent value="tasks" className="space-y-4 animate-fade-in">
           <div className="flex flex-wrap gap-2 mb-4">
@@ -377,7 +382,136 @@ export function SurveyorDashboardContent() {
 
           </div>
         </TabsContent>
+
+        {/* ─── PAYOUTS TAB ─── */}
+        <TabsContent value="payouts" className="space-y-4 animate-fade-in">
+          <SurveyorPayouts />
+        </TabsContent>
       </Tabs>
     </DashboardShell>
   )
+}
+
+function SurveyorPayouts() {
+  const [payouts, setPayouts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  // Form State
+  const [amount, setAmount] = useState("");
+  const [bankDetails, setBankDetails] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadPayouts = async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch("/api/v1/surveyor/payout");
+      if (res.success) {
+        setPayouts(res.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPayouts();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
+      toast.error("Please enter a valid amount");
+      return;
+    }
+    if (!bankDetails.trim()) {
+      toast.error("Please enter bank details");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiFetch("/api/v1/surveyor/payout", {
+        method: "POST",
+        body: JSON.stringify({ amount, bankDetails, notes }),
+      });
+      if (res.success) {
+        toast.success(res.message);
+        setAmount("");
+        setBankDetails("");
+        setNotes("");
+        loadPayouts();
+      } else {
+        toast.error(res.message || "Failed to submit payout");
+      }
+    } catch (e) {
+      toast.error("Network error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="md:col-span-1">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sticky top-4">
+          <h3 className="text-lg font-semibold mb-4">Request Payout</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Amount (₹)</Label>
+              <Input type="number" placeholder="Enter amount" value={amount} onChange={(e) => setAmount(e.target.value)} required min="1" />
+            </div>
+            <div className="space-y-2">
+              <Label>Bank Details</Label>
+              <Input type="text" placeholder="Account No, IFSC, Bank Name" value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} required />
+              <p className="text-xs text-muted-foreground">Your details are encrypted and securely stored.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Notes (Optional)</Label>
+              <Input type="text" placeholder="e.g. June Surveys" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+            <Button type="submit" className="w-full mt-2" disabled={submitting}>
+              {submitting ? "Submitting..." : "Submit Request"}
+            </Button>
+          </form>
+        </div>
+      </div>
+
+      <div className="md:col-span-2">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="p-6 border-b border-gray-100">
+            <h3 className="text-lg font-semibold">Payout History</h3>
+          </div>
+          {loading ? (
+            <div className="p-8 text-center text-muted-foreground">Loading payouts...</div>
+          ) : payouts.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground">No payout history found.</div>
+          ) : (
+            <Table>
+              <TableHeader className="bg-gray-50">
+                <TableRow>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Requested Date</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {payouts.map(p => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium text-gray-900">₹{p.amount.toLocaleString('en-IN')}</TableCell>
+                    <TableCell className="text-gray-500">{new Date(p.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={`capitalize ${p.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : p.status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'}`}>
+                        {p.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

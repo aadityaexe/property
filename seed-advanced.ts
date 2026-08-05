@@ -1,16 +1,17 @@
-import { PrismaClient, CaseType, CasePriority, CaseStatus, UserRole, TransferType } from '@prisma/client'
+import { PrismaClient, CaseType, CasePriority, CaseStatus, AppRole, TransferType } from '@prisma/client'
 
 const db = new PrismaClient()
 
-async function main() {
+export async function runAdvancedSeed(client?: PrismaClient) {
+  const dbClient = client || db;
   console.log('🌱 Starting Advanced Seed for Lead Transfers & Cases...')
 
   // Fetch users by role
-  const admins = await db.user.findMany({ where: { role: 'admin' } })
-  const agents = await db.user.findMany({ where: { role: 'agent' } })
-  const users = await db.user.findMany({ where: { role: { in: ['user', 'buyer', 'seller'] } } })
-  const surveyors = await db.user.findMany({ where: { role: 'surveyor' } })
-  const teams = await db.user.findMany({ where: { role: 'team' } })
+  const admins = await dbClient.user.findMany({ where: { role: { in: ['ADMIN', 'admin'] as any[] } } })
+  const agents = await dbClient.user.findMany({ where: { role: { in: ['AGENT', 'agent'] as any[] } } })
+  const users = await dbClient.user.findMany({ where: { role: { in: ['USER', 'BUYER', 'SELLER', 'user', 'buyer', 'seller'] as any[] } } })
+  const surveyors = await dbClient.user.findMany({ where: { role: { in: ['SURVEYOR', 'surveyor'] as any[] } } })
+  const teams = await dbClient.user.findMany({ where: { role: { in: ['TEAM', 'team'] as any[] } } })
   
   if (admins.length === 0 || agents.length === 0 || users.length === 0) {
     console.log('Missing essential roles in database. Please run basic seed first.')
@@ -18,7 +19,7 @@ async function main() {
   }
 
   // Fetch some inquiries
-  const inquiries = await db.inquiry.findMany({ take: 5 })
+  const inquiries = await dbClient.inquiry.findMany({ take: 5 })
   
   if (inquiries.length > 0) {
     console.log('📋 Seeding LeadAssignments and FollowUps...')
@@ -30,7 +31,7 @@ async function main() {
       const admin = admins[0]
       
       try {
-        await db.leadAssignment.create({
+        await dbClient.leadAssignment.create({
           data: {
             inquiryId: inq.id,
             agentId: agent.id,
@@ -40,7 +41,7 @@ async function main() {
           }
         })
 
-        await db.inquiry.update({
+        await dbClient.inquiry.update({
           where: { id: inq.id },
           data: { 
             assignedAgentId: agent.id,
@@ -48,7 +49,7 @@ async function main() {
           }
         })
 
-        await db.followUp.create({
+        await dbClient.followUp.create({
           data: {
             inquiryId: inq.id,
             assignedToId: agent.id,
@@ -59,7 +60,7 @@ async function main() {
           }
         })
 
-        await db.followUp.create({
+        await dbClient.followUp.create({
           data: {
             inquiryId: inq.id,
             assignedToId: agent.id,
@@ -78,7 +79,7 @@ async function main() {
   }
 
   // Fetch some properties
-  const properties = await db.property.findMany({ take: 3 })
+  const properties = await dbClient.property.findMany({ take: 3 })
   if (properties.length > 0 && teams.length > 0) {
     console.log('📂 Seeding Cases and Case Transfers (Hierarchy)...')
     
@@ -89,7 +90,7 @@ async function main() {
 
     try {
       // Create a new Case for property verification
-      const newCase = await db.case.create({
+      const newCase = await dbClient.case.create({
         data: {
           title: `Verification for ${prop.title}`,
           description: 'New property uploaded, needs complete verification flow.',
@@ -97,7 +98,7 @@ async function main() {
           priority: CasePriority.HIGH,
           createdBy: user.id,
           currentAssignee: team.id,
-          currentRole: UserRole.LEAD_EXECUTIVE,
+          currentRole: AppRole.LEAD_EXECUTIVE,
           status: CaseStatus.ASSIGNED,
           propertyId: prop.id,
           workflowStage: 1
@@ -105,7 +106,7 @@ async function main() {
       })
 
       // Create a Case Transfer to simulate assigning from System to Team Lead
-      await db.caseTransfer.create({
+      await dbClient.caseTransfer.create({
         data: {
           caseId: newCase.id,
           toUserId: team.id,
@@ -116,7 +117,7 @@ async function main() {
       })
 
       // Create an escalated case
-      const escalatedCase = await db.case.create({
+      const escalatedCase = await dbClient.case.create({
         data: {
           title: `Legal Dispute Check - ${properties[1].title}`,
           description: 'Discrepancy found in title deed.',
@@ -124,7 +125,7 @@ async function main() {
           priority: CasePriority.URGENT,
           createdBy: user.id,
           currentAssignee: admin.id,
-          currentRole: UserRole.ADMIN,
+          currentRole: AppRole.ADMIN,
           status: CaseStatus.ADMIN_REVIEW,
           propertyId: properties[1].id,
           isEscalated: true,
@@ -133,7 +134,7 @@ async function main() {
       })
 
       // Transfer history for escalated case
-      await db.caseTransfer.create({
+      await dbClient.caseTransfer.create({
         data: {
           caseId: escalatedCase.id,
           fromUserId: team.id,
@@ -148,7 +149,7 @@ async function main() {
       // If surveyor exists, create a case pending survey
       if (surveyors.length > 0) {
         for (const surveyor of surveyors) {
-          const surveyCase = await db.case.create({
+          const surveyCase = await dbClient.case.create({
             data: {
               title: `Field Survey - ${properties[2].title}`,
               description: 'Requires on-site physical measurement.',
@@ -156,14 +157,14 @@ async function main() {
               priority: CasePriority.MEDIUM,
               createdBy: user.id,
               currentAssignee: surveyor.id,
-              currentRole: UserRole.SURVEYOR,
+              currentRole: AppRole.SURVEYOR,
               status: CaseStatus.SURVEY_PENDING,
               propertyId: properties[2].id,
               workflowStage: 3
             }
           })
 
-          await db.caseTransfer.create({
+          await dbClient.caseTransfer.create({
             data: {
               caseId: surveyCase.id,
               fromUserId: team.id,
@@ -179,7 +180,7 @@ async function main() {
 
       // Seed Documents for Verification
       console.log('📄 Seeding Documents for Verification...')
-      await db.document.create({
+      await dbClient.document.create({
         data: {
           title: 'Identity Proof (Aadhaar)',
           url: 'https://example.com/docs/aadhaar.pdf',
@@ -189,7 +190,7 @@ async function main() {
           propertyId: prop.id
         }
       })
-      await db.document.create({
+      await dbClient.document.create({
         data: {
           title: 'Property Title Deed',
           url: 'https://example.com/docs/deed.pdf',
@@ -202,7 +203,7 @@ async function main() {
 
       // Seed GovtServiceRequests
       console.log('🏛️ Seeding Govt Service Requests...')
-      await db.govtServiceRequest.create({
+      await dbClient.govtServiceRequest.create({
         data: {
           userId: user.id,
           propertyId: prop.id,
@@ -213,7 +214,7 @@ async function main() {
           assignedToId: admin.id
         }
       })
-      await db.govtServiceRequest.create({
+      await dbClient.govtServiceRequest.create({
         data: {
           userId: user.id,
           propertyId: properties[1]?.id,
@@ -226,12 +227,12 @@ async function main() {
     } catch(e) {}
   }
 
-  // 9. Agent Leads (direct CRM)
+  // Agent Leads (direct CRM)
   if (agents.length > 0) {
     console.log('👤 Seeding direct Agent Leads...')
     for (const agent of agents) {
       try {
-        await db.agentLead.create({
+        await dbClient.agentLead.create({
           data: {
             agentId: agent.id,
             name: 'Rahul Sharma',
@@ -242,7 +243,7 @@ async function main() {
             contactEmail: 'rahul.sharma@example.com'
           }
         })
-        await db.agentLead.create({
+        await dbClient.agentLead.create({
           data: {
             agentId: agent.id,
             name: 'Sneha Gupta',
@@ -260,6 +261,8 @@ async function main() {
   console.log('✅ Advanced Seeding Complete!')
 }
 
-main()
-  .catch(console.error)
-  .finally(() => db.$disconnect())
+if (require.main === module) {
+  runAdvancedSeed()
+    .catch(console.error)
+    .finally(() => db.$disconnect())
+}

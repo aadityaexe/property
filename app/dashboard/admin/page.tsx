@@ -41,6 +41,8 @@ import { ToursTab } from '@/components/admin/ToursTab';
 import { NotificationsTab } from '@/components/admin/NotificationsTab';
 import { TasksTab } from '@/components/admin/TasksTab';
 import { PropertyFormFields } from '@/components/admin/PropertyFormFields';
+import { PayoutsTab } from '@/components/admin/PayoutsTab';
+import { TransactionsTab } from '@/components/admin/TransactionsTab';
 
 /* ─── Extracted Helpers, Types, Constants ─── */
 import { apiFetch, roleCls, statusCls, userName } from '@/lib/admin-helpers';
@@ -69,6 +71,8 @@ const sectionTitles: Record<string, { label: string }> = {
   'settings': { label: 'Settings' },
   'performance': { label: 'Performance' },
   'tasks': { label: 'Task Management' },
+  'payouts': { label: 'Surveyor Payouts' },
+  'transactions': { label: 'Transactions' },
 };
 
 const validTabs = ['overview', ...Object.keys(sectionTitles)];
@@ -468,6 +472,8 @@ function AdminDashboardContent() {
         <TabsContent value="tours" className="space-y-0 p-0 animate-fade-in"><ToursTab /></TabsContent>
         <TabsContent value="performance" className="m-0 mt-4 outline-none focus:ring-0"><PerformanceTab /></TabsContent>
         <TabsContent value="tasks" className="m-0 mt-4 outline-none focus:ring-0"><TasksTab /></TabsContent>
+        <TabsContent value="payouts" className="m-0 mt-4 outline-none focus:ring-0"><PayoutsTab /></TabsContent>
+        <TabsContent value="transactions" className="m-0 mt-4 outline-none focus:ring-0"><TransactionsTab /></TabsContent>
         <TabsContent value="contacts"><ContactsTab /></TabsContent>
         <TabsContent value="surveys"><SurveysTab /></TabsContent>
         <TabsContent value="documents"><DocumentsTab /></TabsContent>

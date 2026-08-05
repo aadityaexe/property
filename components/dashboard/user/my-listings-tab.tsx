@@ -79,7 +79,7 @@ export function MyListingsTab({
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
               </Select>
-              <Button size="sm" className="h-9 gap-2 shadow-sm" onClick={() => setShowAddDialog(true)}>
+              <Button size="sm" tooltip="List a new property" className="h-9 gap-2 shadow-sm" onClick={() => setShowAddDialog(true)}>
                 <Plus className="h-4 w-4" /> List Property
               </Button>
             </div>
@@ -97,11 +97,11 @@ export function MyListingsTab({
               {properties.length === 0 ? (
                 <EmptyState icon={Building2} title="No properties listed yet"
                   description="Ready to sell or rent? List your first property on the platform today."
-                  action={<Button className="gap-2 h-10 px-6 rounded-xl shadow-sm" onClick={() => setShowAddDialog(true)}><Plus className="h-4 w-4" /> List First Property</Button>} />
+                  action={<Button tooltip="List a new property" className="gap-2 h-10 px-6 rounded-xl shadow-sm" onClick={() => setShowAddDialog(true)}><Plus className="h-4 w-4" /> List First Property</Button>} />
               ) : (
                 <EmptyState icon={Search} title="No results found"
                   description={`We couldn't find any properties matching your current filters.`}
-                  action={<Button variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => { setListingSearch(""); setListingFilter("all") }}>Clear Filters</Button>} />
+                  action={<Button variant="outline" size="sm" tooltip="Reset search and filters" className="h-9 rounded-lg" onClick={() => { setListingSearch(""); setListingFilter("all") }}>Clear Filters</Button>} />
               )}
             </div>
           ) : (
@@ -193,7 +193,7 @@ export function MyListingsTab({
                       </span>
                     </TableCell>
                     <TableCell className="py-4 px-6 text-right">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
+                      <Button variant="ghost" size="icon" tooltip="View property details" className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100">
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -216,21 +216,21 @@ export function MyListingsTab({
             {/* Panel Header */}
             <div className="flex-none flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/50">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedItem(null)}>
+                <Button variant="ghost" size="icon" tooltip="Close property details" className="h-8 w-8 text-gray-500 hover:bg-gray-200" onClick={() => setSelectedItem(null)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <h3 className="font-bold text-gray-900 text-sm">Property Details</h3>
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-primary hover:text-primary hover:bg-primary/10" onClick={() => openEdit(selectedItem)} title="Edit Property">
+                <Button variant="ghost" size="icon" tooltip="Edit property details" className="h-8 w-8 rounded-full text-primary hover:text-primary hover:bg-primary/10" onClick={() => openEdit(selectedItem)}>
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Link href={`/dashboard/user/properties/${selectedItem.id}/verify`}>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50" title="Verification Journey">
+                  <Button variant="ghost" size="icon" tooltip="View verification status & steps" className="h-8 w-8 rounded-full text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50">
                     <ShieldCheck className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => { handleDelete(selectedItem.id, selectedItem.title); setSelectedItem(null); }} title="Delete Property">
+                <Button variant="ghost" size="icon" tooltip="Delete property listing" className="h-8 w-8 rounded-full text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => { handleDelete(selectedItem.id, selectedItem.title); setSelectedItem(null); }}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

@@ -1,6 +1,6 @@
 import db from '../db';
 import { CaseTransferService } from './case-transfer.service';
-import { CaseStatus, UserRole } from '@prisma/client';
+import { CaseStatus, AppRole } from '@prisma/client';
 
 export class PropertyWorkflowService {
   /**

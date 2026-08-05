@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'recharts', 'date-fns'],
+  },
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -57,6 +60,10 @@ const nextConfig = {
           {
             key: 'Referrer-Policy',
             value: 'origin-when-cross-origin'
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://plus.unsplash.com https://placehold.co; font-src 'self' https://fonts.gstatic.com; connect-src 'self' wss: https://vitals.vercel-insights.com;"
           }
         ],
       },
