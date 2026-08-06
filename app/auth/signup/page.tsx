@@ -13,17 +13,6 @@ import { toast } from "sonner"
 import { useAuth, type UserRole } from "@/lib/auth-context"
 import { getDashboardPath } from "@/components/dashboard-shell"
 
-const roles: { value: UserRole; label: string; description: string }[] = [
-  { value: "user", label: "User", description: "Buy & sell properties" },
-  { value: "agent", label: "Agent", description: "Professional real estate agent" },
-  { value: "LEAD_EXECUTIVE", label: "Lead Executive", description: "Case management" },
-  { value: "TEAM_LEADER", label: "Team Leader", description: "Team management" },
-  { value: "VERIFICATION_EXECUTIVE", label: "Verification Exec", description: "Property verification" },
-  { value: "QUALITY_CHECK", label: "Quality Check", description: "Quality assurance" },
-  { value: "AREA_MANAGER", label: "Area Manager", description: "Area management" },
-  { value: "STATE_HEAD", label: "State Head", description: "State operations" },
-]
-
 const signupSchema = z.object({
   firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
   lastName: z.string().min(2, { message: "Last name must be at least 2 characters." }),
@@ -121,33 +110,6 @@ export default function SignupPage() {
             <FormItem className="flex flex-col gap-1.5">
               <FormLabel>Password</FormLabel>
               <FormControl><Input type="password" placeholder="Create password" {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
-
-          <FormField control={form.control} name="role" render={({ field }) => (
-            <FormItem className="flex flex-col gap-1.5">
-              <FormLabel>Select Your Role</FormLabel>
-              <FormControl>
-                <div className="grid grid-cols-2 gap-2">
-                  {roles.map((r) => (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => field.onChange(r.value)}
-                      className={`flex flex-col items-start rounded-lg border-2 px-3 py-2.5 text-left transition-all duration-200 ${
-                        field.value === r.value
-                          ? "border-primary bg-primary/5 text-primary"
-                          : "border-border bg-background text-foreground hover:border-primary/40"
-                      }`}
-                    >
-                      <span className="text-sm font-semibold">{r.label}</span>
-                      <span className="text-xs text-muted-foreground mt-0.5">{r.description}</span>
-                    </button>
-                  ))}
-                </div>
-              </FormControl>
-              <p className="text-[11px] text-muted-foreground">As a User, you can both list properties for sale and browse/inquire on listings.</p>
               <FormMessage />
             </FormItem>
           )} />
