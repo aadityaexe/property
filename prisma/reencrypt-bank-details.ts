@@ -15,6 +15,7 @@ import { PrismaClient } from '@prisma/client';
 const ALGORITHM = 'aes-256-gcm';
 const isExecute = process.argv.includes('--execute');
 const isReverse = process.argv.includes('--reverse');
+const encryptPlaintext = process.argv.includes('--encrypt-plaintext');
 const confirmTarget = process.argv.includes('--confirm-target');
 
 function deriveKey(raw: string): Buffer {
@@ -86,10 +87,23 @@ async function processRecords(
       continue;
     }
 
-    // 2. Decrypt with sourceKey (if not 3-part format, report as legacy plaintext)
+    // 2. Decrypt with sourceKey (if not 3-part format, handle legacy plaintext)
     const sourceCheck = tryDecrypt(val, sourceKey);
     if (!sourceCheck.ok) {
       if (sourceCheck.reason === 'invalid_format') {
+        if (encryptPlaintext && !isReverse) {
+          const nextCipher = encryptWithKey(val, targetKey);
+          const verify = tryDecrypt(nextCipher, targetKey);
+          if (!verify.ok || verify.plaintext !== val) {
+            stats.unreadable.push(row.id);
+            continue;
+          }
+          if (isExecute) {
+            await updateFn(row.id, nextCipher);
+          }
+          stats.reencrypted++;
+          continue;
+        }
         stats.legacyPlaintext.push(row.id);
       } else {
         stats.unreadable.push(row.id);
