@@ -38,12 +38,17 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body || {};
-    if (data.stepNumber) data.stepNumber = Number(data.stepNumber);
-    
+    const { id, stepNumber, title, description } = body || {};
+    if (!id) return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 });
+
+    const updateData: Record<string, any> = {};
+    if (stepNumber !== undefined) updateData.stepNumber = Number(stepNumber);
+    if (title !== undefined) updateData.title = String(title).trim();
+    if (description !== undefined) updateData.description = String(description).trim();
+
     const step = await db.howItWorksStep.update({
       where: { id },
-      data,
+      data: updateData,
     });
     return NextResponse.json({ success: true, data: step });
   } catch (error: any) {

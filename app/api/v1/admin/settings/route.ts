@@ -10,63 +10,57 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json();
     
+    const toNumOr = (val: unknown, fallback: number) => {
+      if (val === undefined || val === null || val === '') return fallback;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? n : fallback;
+    };
+
     const rawResult = await db.$runCommandRaw({
       find: "SiteSettings",
+      filter: { singletonKey: "default" },
       limit: 1
     }) as any;
 
     let settings = rawResult?.cursor?.firstBatch?.[0];
-    
+    if (!settings) {
+      const fallbackResult = await db.$runCommandRaw({
+        find: "SiteSettings",
+        limit: 1
+      }) as any;
+      settings = fallbackResult?.cursor?.firstBatch?.[0];
+    }
+
+    const patch: Record<string, any> = {
+      singletonKey: "default",
+      logoUrl: body.logoUrl !== undefined ? body.logoUrl : (settings?.logoUrl ?? null),
+      phone: body.phone !== undefined ? body.phone : settings?.phone,
+      email: body.email !== undefined ? body.email : settings?.email,
+      address: body.address !== undefined ? body.address : settings?.address,
+      hours: body.hours !== undefined ? body.hours : settings?.hours,
+      facebook: body.facebook !== undefined ? body.facebook : settings?.facebook,
+      instagram: body.instagram !== undefined ? body.instagram : settings?.instagram,
+      twitter: body.twitter !== undefined ? body.twitter : settings?.twitter,
+      statProperties: toNumOr(body.statProperties, settings?.statProperties ?? 0),
+      statOwners: toNumOr(body.statOwners, settings?.statOwners ?? 0),
+      statDocuments: toNumOr(body.statDocuments, settings?.statDocuments ?? 0),
+      statRating: toNumOr(body.statRating, settings?.statRating ?? 0),
+      statSupport: toNumOr(body.statSupport, settings?.statSupport ?? 0),
+      updatedAt: { $date: new Date().toISOString() },
+    };
+
     if (settings) {
       await db.$runCommandRaw({
         update: "SiteSettings",
-        updates: [
-          {
-            q: { _id: settings._id },
-            u: { $set: {
-              logoUrl: body.logoUrl !== undefined ? body.logoUrl : settings.logoUrl,
-              phone: body.phone,
-              email: body.email,
-              address: body.address,
-              hours: body.hours,
-              facebook: body.facebook,
-              instagram: body.instagram,
-              twitter: body.twitter,
-              statProperties: Number(body.statProperties) || 5000,
-              statOwners: Number(body.statOwners) || 1200,
-              statDocuments: Number(body.statDocuments) || 3000,
-              statRating: Number(body.statRating) || 4.8,
-              statSupport: Number(body.statSupport) || 24,
-              updatedAt: { $date: new Date().toISOString() }
-            }}
-          }
-        ]
+        updates: [{ q: { _id: settings._id }, u: { $set: patch } }]
       });
-      settings = { ...settings, ...body };
+      settings = { ...settings, ...patch };
     } else {
-      const newSettings = {
-        logoUrl: body.logoUrl || null,
-        phone: body.phone,
-        email: body.email,
-        address: body.address,
-        hours: body.hours,
-        facebook: body.facebook,
-        instagram: body.instagram,
-        twitter: body.twitter,
-        statProperties: Number(body.statProperties) || 5000,
-        statOwners: Number(body.statOwners) || 1200,
-        statDocuments: Number(body.statDocuments) || 3000,
-        statRating: Number(body.statRating) || 4.8,
-        statSupport: Number(body.statSupport) || 24,
-        updatedAt: { $date: new Date().toISOString() }
-      };
-      
-      const insertResult = await db.$runCommandRaw({
+      await db.$runCommandRaw({
         insert: "SiteSettings",
-        documents: [newSettings]
-      }) as any;
-      
-      settings = newSettings;
+        documents: [patch]
+      });
+      settings = patch;
     }
 
     return NextResponse.json({ success: true, data: settings });
