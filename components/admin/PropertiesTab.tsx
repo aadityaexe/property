@@ -149,9 +149,16 @@ export function PropertiesTab() {
         setNoteContent('');
         setShowNoteModal(false);
         loadProperties(false); // Refresh the list
-        // Update the selected property in the sidebar immediately without closing it
+        // Update the selected property in the sidebar immediately without closing it (I29)
         const data = await res.json();
         if (data.property) setSelectedProperty(data.property);
+        else {
+          const detailRes = await fetch(`/api/v1/admin/properties/${selectedProperty.id}`);
+          if (detailRes.ok) {
+            const detailJson = await detailRes.json();
+            if (detailJson.data) setSelectedProperty(detailJson.data);
+          }
+        }
       } else {
         toast.error('Failed to add note');
       }
@@ -182,9 +189,16 @@ export function PropertiesTab() {
         setDocTitle('');
         loadProperties(false); // Refresh the list
         
-        // Try to update the sidebar with new data
+        // Try to update the sidebar with new data (I29)
         const data = await res.json();
         if (data.property) setSelectedProperty(data.property);
+        else {
+          const detailRes = await fetch(`/api/v1/admin/properties/${selectedProperty.id}`);
+          if (detailRes.ok) {
+            const detailJson = await detailRes.json();
+            if (detailJson.data) setSelectedProperty(detailJson.data);
+          }
+        }
       } else {
         toast.error('Failed to upload document');
       }
@@ -213,6 +227,13 @@ export function PropertiesTab() {
         
         const data = await res.json();
         if (data.property) setSelectedProperty(data.property);
+        else {
+          const detailRes = await fetch(`/api/v1/admin/properties/${selectedProperty.id}`);
+          if (detailRes.ok) {
+            const detailJson = await detailRes.json();
+            if (detailJson.data) setSelectedProperty(detailJson.data);
+          }
+        }
       } else {
         toast.error('Failed to schedule visit');
       }

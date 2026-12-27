@@ -50,12 +50,22 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body || {};
-    if (data.date) data.date = new Date(data.date);
+    const { id, title, slug, content, category, imageUrl, date, authorId } = body || {};
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 });
+    }
+    const updateData: Record<string, any> = {};
+    if (title !== undefined) updateData.title = title;
+    if (slug !== undefined) updateData.slug = slug;
+    if (content !== undefined) updateData.content = content;
+    if (category !== undefined) updateData.category = category;
+    if (imageUrl !== undefined) updateData.imageUrl = imageUrl;
+    if (date !== undefined) updateData.date = new Date(date);
+    if (authorId !== undefined) updateData.authorId = authorId;
     
     const post = await db.blogPost.update({
       where: { id },
-      data,
+      data: updateData,
     });
     return NextResponse.json({ success: true, data: post });
   } catch (error: any) {

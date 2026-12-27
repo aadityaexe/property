@@ -11,6 +11,7 @@ const JWT_EXPIRES_IN = '1h';
 export interface TokenPayload {
   userId: string;
   role: string;
+  sv?: number;
 }
 
 export const hashPassword = async (password: string): Promise<string> => {

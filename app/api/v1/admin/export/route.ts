@@ -196,7 +196,11 @@ export async function GET(req: NextRequest) {
       const values = headers.map(header => {
         const val = row[header];
         if (val === null || val === undefined) return '""';
-        const stringVal = String(val);
+        let stringVal = String(val);
+        // Formula-injection defense: neutralise cells starting with spreadsheet formula triggers
+        if (/^[=+\-@\t\r]/.test(stringVal)) {
+          stringVal = `'${stringVal}`;
+        }
         // Escape double quotes and enclose in double quotes if it contains comma, double quote or newline
         if (stringVal.includes(',') || stringVal.includes('"') || stringVal.includes('\n') || stringVal.includes('\r')) {
           return `"${stringVal.replace(/"/g, '""')}"`;

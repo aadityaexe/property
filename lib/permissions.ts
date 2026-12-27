@@ -105,11 +105,16 @@ const USER_PERMISSIONS: PermissionKey[] = [
 ];
 
 export function getDefaultPermissions(role: string): PermissionKey[] {
-  const normalizedRole = (role || '').toLowerCase();
+  const normalizedRole = (role || '').toUpperCase();
   switch (normalizedRole) {
-    case 'admin': return ADMIN_PERMISSIONS;
-    case 'team': return TEAM_DEFAULT_PERMISSIONS;
-    case 'agent': return AGENT_PERMISSIONS;
+    case 'ADMIN': return ADMIN_PERMISSIONS;
+    case 'TEAM':
+    case 'TEAM_LEADER':
+    case 'LEAD_EXECUTIVE':
+    case 'AREA_MANAGER':
+    case 'STATE_HEAD':
+      return TEAM_DEFAULT_PERMISSIONS;
+    case 'AGENT': return AGENT_PERMISSIONS;
     default: return USER_PERMISSIONS;
   }
 }
@@ -119,23 +124,24 @@ export function getDefaultPermissions(role: string): PermissionKey[] {
 /**
  * Check if a user has the required permission.
  * Admin always has all permissions.
- * For other roles, checks custom permissions first, then falls back to defaults.
+ * When customPermissions is null/undefined, falls back to role defaults.
+ * When customPermissions is an explicit array (including empty []), it is authoritative.
  */
 export function hasPermission(
   userRole: string,
   customPermissions: string[] | null | undefined,
   requiredPermission: PermissionKey
 ): boolean {
-  const normalizedRole = (userRole || '').toLowerCase();
+  const normalizedRole = (userRole || '').toUpperCase();
   // Admin always has all permissions
-  if (normalizedRole === 'admin') return true;
+  if (normalizedRole === 'ADMIN') return true;
 
-  // If custom permissions exist (from Permission model), use those
-  if (customPermissions && customPermissions.length > 0) {
+  // Explicit custom permissions array (including empty [] = deny all) overrides defaults
+  if (Array.isArray(customPermissions)) {
     return customPermissions.includes(requiredPermission);
   }
 
-  // Fall back to default role permissions
+  // Fall back to default role permissions only when no custom override exists
   const defaults = getDefaultPermissions(normalizedRole);
   return defaults.includes(requiredPermission);
 }

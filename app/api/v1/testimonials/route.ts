@@ -23,12 +23,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Name, location, text, and rating are required' }, { status: 400 });
     }
 
+    const parsedRating = Number(rating);
+    if (!Number.isFinite(parsedRating) || parsedRating < 1 || parsedRating > 5) {
+      return NextResponse.json({ success: false, error: 'Rating must be between 1 and 5' }, { status: 400 });
+    }
+
     const testimonial = await db.testimonial.create({
       data: {
-        name,
-        location,
-        text,
-        rating: Number(rating),
+        name: String(name).trim().slice(0, 100),
+        location: String(location).trim().slice(0, 120),
+        text: String(text).trim().slice(0, 2000),
+        rating: Math.round(parsedRating),
         isApproved: false,
       }
     });

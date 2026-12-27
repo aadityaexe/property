@@ -10,7 +10,7 @@ export async function GET(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   const request = await db.govtServiceRequest.findFirst({
     where: { id, ...(isAdmin ? {} : { userId: auth.user.userId }) },
@@ -36,7 +36,7 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   const existing = await db.govtServiceRequest.findFirst({
     where: { id, ...(isAdmin ? {} : { userId: auth.user.userId }) },

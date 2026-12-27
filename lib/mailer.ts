@@ -30,7 +30,12 @@ async function createTransporter() {
     });
   }
 
-  // Fallback to test Ethereal account if no SMTP configured
+  // Never silently fall back to Ethereal/JSON transport in production (I24)
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SMTP is not configured in production (SMTP_HOST, SMTP_USER, SMTP_PASS required).');
+  }
+
+  // Fallback to test Ethereal account in non-production environments only
   try {
     const testAccount = await nodemailer.createTestAccount();
     return nodemailer.createTransport({

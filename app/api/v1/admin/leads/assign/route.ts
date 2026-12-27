@@ -80,30 +80,52 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Inquiry not found' }, { status: 404 });
   }
 
-  // Check if there's an existing active assignment
-  const existingAssignment = await db.leadAssignment.findFirst({
-    where: { inquiryId, status: 'active' },
-  });
-
-  if (existingAssignment) {
-    // Reassign — mark old as reassigned
-    await db.leadAssignment.update({
-      where: { id: existingAssignment.id },
-      data: { status: 'reassigned' },
+  // Perform reassignment atomically inside a transaction; dispatch side effects post-commit (I21)
+  const { assignment, previousAgentId } = await db.$transaction(async (tx) => {
+    const existingAssignment = await tx.leadAssignment.findFirst({
+      where: { inquiryId, status: 'active' },
     });
 
-    // Notify old agent
-    const leadName = `${inquiry.user?.firstName || ''} ${inquiry.user?.lastName || ''}`.trim() || 'Lead';
-    const propertyTitle = inquiry.property?.title || 'Property';
-    
-    // Notify old agent
-    notifyUser(existingAssignment.agentId, 'LEAD_REASSIGNED', {
+    if (existingAssignment) {
+      await tx.leadAssignment.update({
+        where: { id: existingAssignment.id },
+        data: { status: 'reassigned' },
+      });
+    }
+
+    const created = await tx.leadAssignment.create({
+      data: {
+        inquiryId,
+        agentId,
+        assignedById: auth.user.userId,
+        notes,
+        status: 'active',
+      },
+    });
+
+    await tx.inquiry.update({
+      where: { id: inquiryId },
+      data: {
+        assignedAgentId: agentId,
+        isConnected: true,
+      },
+    });
+
+    return { assignment: created, previousAgentId: existingAssignment?.agentId ?? null };
+  });
+
+  // Post-commit notifications and audit log
+  const leadName = `${inquiry.user?.firstName || ''} ${inquiry.user?.lastName || ''}`.trim() || 'Lead';
+  const propertyTitle = inquiry.property?.title || 'Property';
+  const agentName = `${agent.firstName || ''} ${agent.lastName || ''}`.trim();
+
+  if (previousAgentId) {
+    notifyUser(previousAgentId, 'LEAD_REASSIGNED', {
       isNewAgent: 'false',
       leadName,
       propertyTitle,
     }).catch(() => {});
 
-    // Notify new agent
     notifyUser(agentId, 'LEAD_REASSIGNED', {
       isNewAgent: 'true',
       leadName,
@@ -111,45 +133,23 @@ export async function POST(req: NextRequest) {
     }).catch(() => {});
 
     await logLeadAction(auth.user.userId, 'lead.reassigned', inquiryId, {
-      previousAgentId: existingAssignment.agentId,
+      previousAgentId,
       newAgentId: agentId,
-      agentName: `${agent.firstName || ''} ${agent.lastName || ''}`.trim(),
+      agentName,
       notes,
     });
   } else {
-    // First assignment — notify agent
-    const leadName = `${inquiry.user?.firstName || ''} ${inquiry.user?.lastName || ''}`.trim() || 'Lead';
     notifyUser(agentId, 'LEAD_ASSIGNED', {
       leadName,
-      propertyTitle: inquiry.property?.title || 'Property',
+      propertyTitle,
     }).catch(() => {});
 
     await logLeadAction(auth.user.userId, 'lead.assigned', inquiryId, {
       agentId,
-      agentName: `${agent.firstName || ''} ${agent.lastName || ''}`.trim(),
+      agentName,
       notes,
     });
   }
-
-  // Create new assignment
-  const assignment = await db.leadAssignment.create({
-    data: {
-      inquiryId,
-      agentId,
-      assignedById: auth.user.userId,
-      notes,
-      status: 'active',
-    },
-  });
-
-  // Update inquiry's assignedAgentId
-  await db.inquiry.update({
-    where: { id: inquiryId },
-    data: {
-      assignedAgentId: agentId,
-      isConnected: true,
-    },
-  });
 
   return NextResponse.json({ success: true, data: assignment }, { status: 201 });
 }

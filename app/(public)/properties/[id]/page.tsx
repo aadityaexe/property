@@ -1,5 +1,6 @@
 import "./property-detail.css"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { Home, MapPin, CheckCircle, Calendar, User, ArrowLeft, Bed, Bath, Maximize, ShieldCheck, Sparkles, Calculator, Info, PhoneCall } from "lucide-react"
@@ -14,7 +15,7 @@ import { ImageCarousel } from "@/components/image-carousel"
 import { SavePropertyBookmark } from "@/components/property/save-bookmark"
 import { SafetyRatingCard } from "@/components/property/safety-rating-card"
 import { PropertyGallery } from "@/components/property/property-gallery"
-import { getPropertySchema } from "@/lib/seo/schema"
+import { getPropertySchema, safeJsonLd } from "@/lib/seo/schema"
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -24,8 +25,8 @@ async function fetchProperty(slugOrId: string) {
   if (!isValidObjectId) return null
   try {
     return await db.property.findFirst({
-      where: { id, status: { in: ["approved", "active", "pending"] } },
-      include: { owner: true },
+      where: { id, status: { in: ["approved", "active"] } },
+      include: { owner: { select: { id: true, firstName: true, lastName: true } } },
     })
   } catch {
     return null
@@ -54,13 +55,18 @@ export async function generateMetadata({
     dbProp.description?.slice(0, 160) ||
     `${dbProp.listingType} for ${dbProp.purpose} in ${dbProp.location}. ${formatINR(dbProp.price)}.`
 
+  const canonicalUrl = `${siteUrl}/properties/${generatePropertySlug(dbProp)}`
+
   return {
     title: `${dbProp.title} in ${dbProp.location}`,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title: `${dbProp.title} | Bharat Bhoomi`,
       description,
-      url: `${siteUrl}/properties/${generatePropertySlug(dbProp)}`,
+      url: canonicalUrl,
       images: dbProp.imageUrl ? [{ url: dbProp.imageUrl, alt: dbProp.title }] : [],
     },
   }
@@ -108,25 +114,7 @@ export default async function PropertyDetailPage({
   }
 
   if (!property) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-24 text-center lg:px-8">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary">
-          <Home className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <h1 className="text-2xl font-bold text-foreground">Property Not Found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This property may have been removed, sold, or the link is invalid.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/properties">
-            <Button>Browse All Properties</Button>
-          </Link>
-          <Link href="/">
-            <Button variant="outline">Go to Homepage</Button>
-          </Link>
-        </div>
-      </div>
-    )
+    notFound()
   }
 
   const allImages = [...(property.image ? [property.image] : []), ...(property.imageUrls || [])];
@@ -136,7 +124,7 @@ export default async function PropertyDetailPage({
 
   return (
     <div className="min-h-screen bg-background pb-20 text-foreground">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       {/* ── Top Navigation Bar ────────────────────────────────────────────────── */}
       <div className="mx-auto max-w-7xl px-4 pt-28 pb-4 sm:pt-32 sm:px-6 lg:px-8">
         <Link

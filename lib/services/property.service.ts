@@ -14,6 +14,7 @@ export interface PropertySearchParams {
   location?: string;
   purpose?: string;
   status?: string;
+  allowUnpublishedStatus?: boolean;
 }
 
 export async function getProperties(params: PropertySearchParams) {
@@ -31,13 +32,14 @@ export async function getProperties(params: PropertySearchParams) {
   const location = params.location || '';
   const purpose = params.purpose || '';
   const statusParam = params.status || '';
+  const allowUnpublishedStatus = Boolean(params.allowUnpublishedStatus);
 
   const where: any = {};
 
-  if (statusParam) {
+  if (allowUnpublishedStatus && statusParam) {
     where.status = { equals: statusParam, mode: 'insensitive' };
   } else {
-    // By default, match approved or active properties for public queries
+    // Public queries may only ever return approved or active listings
     where.status = { in: ['approved', 'active'] };
   }
 
@@ -72,7 +74,7 @@ export async function getProperties(params: PropertySearchParams) {
       where,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
         title: true,
@@ -87,6 +89,7 @@ export async function getProperties(params: PropertySearchParams) {
         imageUrl: true,
         imageUrls: true,
         isVerified: true,
+        safetyRating: true,
         createdAt: true,
       },
     }),

@@ -63,10 +63,10 @@ class AgentService {
    */
   async getDashboardStats(): Promise<AgentDashboardStats> {
     try {
-      const response = await axiosInstance.get<AgentDashboardStats>(
+      const response = await axiosInstance.get<any>(
         API_ENDPOINTS.AGENT.DASHBOARD_STATS
       );
-      return response.data;
+      return (response.data?.data ?? response.data) as AgentDashboardStats;
     } catch (error) {
       throw error;
     }

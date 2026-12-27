@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where }),
   ]);
 
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   const mappedInquiries = inquiries.map((inq) => {
     let clientName = `${inq.user?.firstName || ''} ${inq.user?.lastName || ''}`.trim();

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getProperties } from '@/lib/services/property.service';
-import { requireAuth, isAuthenticated } from '@/lib/api-auth';
+import { requireAuth, requireRole, isAuthenticated } from '@/lib/api-auth';
 import { propertyCreateSchema } from '@/lib/validations';
 
 export async function GET(req: NextRequest) {
@@ -20,6 +20,23 @@ export async function GET(req: NextRequest) {
     const location = searchParams.get('location') || '';
     const purpose = searchParams.get('purpose') || '';
     const status = searchParams.get('status') || '';
+    const PUBLIC_STATUSES = ['approved', 'active'];
+    let allowUnpublishedStatus = false;
+
+    if (status && !PUBLIC_STATUSES.includes(status.trim().toLowerCase())) {
+      const auth = await requireRole(req, [
+        'admin',
+        'lead_executive',
+        'team_leader',
+        'verification_executive',
+        'quality_check',
+        'area_manager',
+        'state_head',
+      ]);
+      if (isAuthenticated(auth)) {
+        allowUnpublishedStatus = true;
+      }
+    }
 
     const result = await getProperties({
       page,
@@ -34,7 +51,8 @@ export async function GET(req: NextRequest) {
       baths,
       location,
       purpose,
-      status,
+      status: allowUnpublishedStatus ? status : '',
+      allowUnpublishedStatus,
     });
 
     return NextResponse.json({

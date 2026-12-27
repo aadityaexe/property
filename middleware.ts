@@ -18,16 +18,15 @@ export async function middleware(request: NextRequest) {
   
   // --- GLOBAL API RATE LIMITING ---
   if (pathname.startsWith('/api')) {
-    // 300 requests per 15 minutes globally for APIs (except specific auth routes handled individually)
-    if (!pathname.startsWith('/api/v1/auth/')) {
-      const windowMs = 15 * 60 * 1000; // 15 minutes
-      const rlResult = await rateLimit(request, 300, windowMs);
-      if (!rlResult.success) {
-        return applySecurityHeaders(NextResponse.json(
-          { success: false, message: 'Global API rate limit exceeded.' },
-          { status: 429, headers: rlResult.headers }
-        ));
-      }
+    const windowMs = 15 * 60 * 1000; // 15 minutes
+    // Tighter global cap on auth endpoints (per-route limits also apply inside handlers)
+    const maxRequests = pathname.startsWith('/api/v1/auth/') ? 60 : 300;
+    const rlResult = await rateLimit(request, maxRequests, windowMs);
+    if (!rlResult.success) {
+      return applySecurityHeaders(NextResponse.json(
+        { success: false, message: 'Global API rate limit exceeded.' },
+        { status: 429, headers: rlResult.headers }
+      ));
     }
   }
 

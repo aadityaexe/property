@@ -22,7 +22,7 @@ export async function PATCH(
       return NextResponse.json({ success: false, message: "Task not found"  }, { status: 404 });
     }
 
-    if (existingTask.assignedToId !== session.user.userId && session.user.role !== 'admin') {
+    if (existingTask.assignedToId !== session.user.userId && (session.user.role || '').toUpperCase() !== 'ADMIN') {
       return NextResponse.json({ success: false, message: "Unauthorized"  }, { status: 403 });
     }
 
@@ -63,7 +63,7 @@ export async function DELETE(
       return NextResponse.json({ success: false, message: "Task not found"  }, { status: 404 });
     }
 
-    if (existingTask.assignedToId !== session.user.userId && session.user.role !== 'admin') {
+    if (existingTask.assignedToId !== session.user.userId && (session.user.role || '').toUpperCase() !== 'ADMIN') {
       return NextResponse.json({ success: false, message: "Unauthorized"  }, { status: 403 });
     }
 

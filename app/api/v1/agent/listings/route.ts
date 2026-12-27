@@ -124,6 +124,7 @@ export async function POST(req: NextRequest) {
       description,
       features: features.length > 0 ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl || undefined,
+      imageUrls: Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls : (imageUrl ? [imageUrl] : []),
       status: 'pending',
     },
   });

@@ -204,7 +204,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(toUserId, 'CASE_TRANSFERRED', {
@@ -286,7 +286,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(toUserId, 'CASE_RETURNED', {
@@ -378,7 +378,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(targetUser.id, 'CASE_ESCALATED', {
@@ -433,7 +433,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_APPROVED', {
@@ -477,7 +477,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_PUBLISHED', {
@@ -531,7 +531,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_CLOSED', {

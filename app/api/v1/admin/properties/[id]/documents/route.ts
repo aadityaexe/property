@@ -9,7 +9,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 

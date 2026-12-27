@@ -20,6 +20,7 @@ export type AuditAction =
   | 'followup.completed'
   | 'property.approved'
   | 'property.rejected'
+  | 'property.archived'
   | 'property.deleted'
   | 'property.document_uploaded'
   | 'property.note_added'

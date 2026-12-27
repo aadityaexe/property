@@ -5,7 +5,7 @@ import { comparePassword, generateToken } from '@/lib/auth';
 import { z } from 'zod';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
 });
 
@@ -34,10 +34,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+const PRIVILEGED_DEMO_EMAILS = new Set([
+  'demo_agent1@bharatbhoomi.com',
+  'admin@rajrealestate.com',
+  'demo_surveyor1@bharatbhoomi.com',
+  'demo_team1@bharatbhoomi.com',
+  'demo_government1@bharatbhoomi.com',
+]);
+
     const { email, password } = result.data;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // A12 / I43: Block privileged demo accounts in production on the server
+    if (
+      process.env.NODE_ENV === 'production' &&
+      process.env.ALLOW_DEMO_LOGINS !== 'true' &&
+      (PRIVILEGED_DEMO_EMAILS.has(normalizedEmail) || normalizedEmail.startsWith('demo_'))
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'Demo logins are disabled in production.' },
+        { status: 403 }
+      );
+    }
 
     const user = await db.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
     });
 
     if (!user) {

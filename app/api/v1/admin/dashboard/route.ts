@@ -45,7 +45,11 @@ export async function GET(req: NextRequest) {
       where: { status: 'pending' }, 
       take: 5, 
       orderBy: { createdAt: 'desc' },
-      include: { owner: true, surveyTasks: true, documents: true }
+      include: {
+        owner: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, role: true } },
+        surveyTasks: true,
+        documents: true,
+      },
     }),
   ]);
 

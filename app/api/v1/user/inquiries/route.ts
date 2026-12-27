@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     db.inquiry.count({ where }),
   ]);
 
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
   let returnedInquiries: any[] = inquiries;
   
   if (type === 'incoming' && !isAdmin) {

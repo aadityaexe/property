@@ -25,7 +25,7 @@ export async function GET(
     return NextResponse.json({ success: false, message: 'Tour booking not found' }, { status: 404 });
   }
 
-  if (auth.user.role !== 'admin' && auth.user.userId !== booking.userId && auth.user.userId !== booking.property?.ownerId) {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN' && auth.user.userId !== booking.userId && auth.user.userId !== booking.property?.ownerId) {
     return NextResponse.json({ success: false, message: 'Unauthorized access' }, { status: 403 });
   }
 
@@ -53,7 +53,7 @@ export async function PATCH(
 
   const isBooker = auth.user.userId === booking.userId;
   const isOwner = auth.user.userId === booking.property?.ownerId;
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   if (!isBooker && !isOwner && !isAdmin) {
     return NextResponse.json({ success: false, message: 'Unauthorized to modify tour booking' }, { status: 403 });
@@ -62,15 +62,16 @@ export async function PATCH(
   try {
     const body = await req.json();
     const { status, date, time, notes } = body || {};
+    const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : undefined;
 
-    if (status && !VALID_TOUR_STATUSES.includes(status.toLowerCase())) {
+    if (status !== undefined && (!normalizedStatus || !VALID_TOUR_STATUSES.includes(normalizedStatus))) {
       return NextResponse.json(
         { success: false, message: `Invalid status. Must be one of: ${VALID_TOUR_STATUSES.join(', ')}` },
         { status: 400 }
       );
     }
 
-    if (status === 'confirmed' || status === 'completed') {
+    if (normalizedStatus === 'confirmed' || normalizedStatus === 'completed') {
       if (!isOwner && !isAdmin) {
         return NextResponse.json({ success: false, message: 'Only the property owner or admin can confirm or complete a tour' }, { status: 403 });
       }
@@ -79,17 +80,17 @@ export async function PATCH(
     const updated = await db.tourBooking.update({
       where: { id },
       data: {
-        ...(status !== undefined ? { status: status.toLowerCase() } : {}),
+        ...(normalizedStatus !== undefined ? { status: normalizedStatus } : {}),
         ...(date !== undefined ? { date } : {}),
         ...(time !== undefined ? { time } : {}),
         ...(notes !== undefined ? { notes } : {}),
       },
     });
 
-    if (status && status.toLowerCase() !== booking.status) {
+    if (normalizedStatus && normalizedStatus !== booking.status) {
       const targetUserId = isBooker && booking.property?.ownerId ? booking.property.ownerId : booking.userId;
       notifyUser(targetUserId, 'TOUR_STATUS_CHANGED', {
-        status: status.toLowerCase(),
+        status: normalizedStatus,
       }).catch((e) => console.error('Failed dispatching TOUR_STATUS_CHANGED notification:', e));
     }
 
@@ -117,7 +118,7 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: 'Tour booking not found' }, { status: 404 });
   }
 
-  if (auth.user.role !== 'admin' && auth.user.userId !== booking.userId && auth.user.userId !== booking.property?.ownerId) {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN' && auth.user.userId !== booking.userId && auth.user.userId !== booking.property?.ownerId) {
     return NextResponse.json({ success: false, message: 'Unauthorized access' }, { status: 403 });
   }
 

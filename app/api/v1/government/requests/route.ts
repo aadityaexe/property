@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest) {
     // Verify the request is actually assigned to this user
     const existing = await db.govtServiceRequest.findUnique({ where: { id } });
     if (!existing) return NextResponse.json({ success: false, message: 'Not found' }, { status: 404 });
-    if (existing.assignedToId !== auth.user.userId && auth.user.role !== 'admin') {
+    if (existing.assignedToId !== auth.user.userId && (auth.user.role || '').toUpperCase() !== 'ADMIN') {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
@@ -46,7 +46,10 @@ export async function PUT(req: NextRequest) {
     const updated = await db.govtServiceRequest.update({
       where: { id },
       data: dataToUpdate,
-      include: { user: true }
+      include: {
+        user: { select: { id: true, firstName: true, lastName: true, email: true } },
+        property: { select: { id: true, title: true, location: true } }
+      }
     });
 
     if (status && status !== existing.status) {

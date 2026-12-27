@@ -24,7 +24,7 @@ export async function GET(
     return NextResponse.json({ success: false, message: 'Transaction not found' }, { status: 404 });
   }
 
-  if (auth.user.role !== 'admin' && auth.user.userId !== transaction.userId) {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN' && auth.user.userId !== transaction.userId) {
     return NextResponse.json({ success: false, message: 'Unauthorized access' }, { status: 403 });
   }
 
@@ -45,7 +45,7 @@ export async function PATCH(
     return NextResponse.json({ success: false, message: 'Transaction not found' }, { status: 404 });
   }
 
-  if (auth.user.role !== 'admin') {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Only administrators can update transaction records' }, { status: 403 });
   }
 
@@ -62,13 +62,18 @@ export async function PATCH(
 
     const normalizedStatus = status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : undefined;
 
+    const parsedAmount = amount !== undefined ? Number(amount) : undefined;
+    if (parsedAmount !== undefined && (!Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
+      return NextResponse.json({ success: false, message: 'amount must be a finite positive number' }, { status: 400 });
+    }
+
     const updated = await db.transaction.update({
       where: { id },
       data: {
         ...(normalizedStatus !== undefined ? { status: normalizedStatus } : {}),
-        ...(amount !== undefined ? { amount: parseFloat(amount) } : {}),
-        ...(type !== undefined ? { type } : {}),
-        ...(method !== undefined ? { method } : {}),
+        ...(parsedAmount !== undefined ? { amount: parsedAmount } : {}),
+        ...(type !== undefined ? { type: String(type).trim().slice(0, 64) } : {}),
+        ...(method !== undefined ? { method: String(method).trim().slice(0, 64) } : {}),
       },
     });
 
@@ -95,7 +100,7 @@ export async function DELETE(
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
-  if (auth.user.role !== 'admin') {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized: Cannot delete transaction records' }, { status: 403 });
   }
 

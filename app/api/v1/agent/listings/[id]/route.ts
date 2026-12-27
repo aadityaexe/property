@@ -37,6 +37,26 @@ export async function PUT(
   const body = await req.json();
   const { title, location, price, beds, baths, area, listingType, purpose, description, status, features, imageUrl, imageUrls } = body || {};
 
+  // Agents cannot self-approve or bypass moderation status transitions
+  const AGENT_ALLOWED_STATUS_TARGETS = new Set(['draft', 'sold', 'rented']);
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
+  let nextStatus: string | undefined;
+  if (status !== undefined) {
+    const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
+    const existingStatus = (existing.status || '').toLowerCase();
+    if (!isAdmin && normalizedStatus !== existingStatus) {
+      if (!AGENT_ALLOWED_STATUS_TARGETS.has(normalizedStatus)) {
+        return NextResponse.json(
+          { success: false, message: 'Agents cannot modify listing moderation status' },
+          { status: 403 }
+        );
+      }
+      nextStatus = normalizedStatus;
+    } else if (isAdmin && normalizedStatus) {
+      nextStatus = normalizedStatus;
+    }
+  }
+
   try {
     const data: any = {};
     if (title) data.title = title;
@@ -48,10 +68,25 @@ export async function PUT(
     if (listingType) data.listingType = listingType;
     if (purpose) data.purpose = purpose;
     if (description !== undefined) data.description = description;
-    if (status) data.status = status;
+    if (nextStatus !== undefined) data.status = nextStatus;
     if (features !== undefined) data.features = features ? JSON.stringify(features) : null;
     if (imageUrl !== undefined) data.imageUrl = imageUrl;
     if (imageUrls !== undefined) data.imageUrls = imageUrls;
+
+    // A3: Editing price, location, title, or images of an approved/active listing requires re-review
+    const wasPublished = ['approved', 'active'].includes((existing.status || '').toLowerCase());
+    const criticalFieldChanged =
+      (title !== undefined && title !== existing.title) ||
+      (location !== undefined && location !== existing.location) ||
+      (price !== undefined && parseFloat(price) !== existing.price) ||
+      (imageUrl !== undefined && imageUrl !== existing.imageUrl) ||
+      (imageUrls !== undefined && JSON.stringify(imageUrls) !== JSON.stringify(existing.imageUrls || []));
+
+    if (wasPublished && criticalFieldChanged && !isAdmin && nextStatus === undefined) {
+      data.status = 'pending';
+      data.isVerified = false;
+      data.verifiedBadge = false;
+    }
 
     const updated = await db.property.update({
       where: { id },
@@ -77,6 +112,10 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: 'Listing not found' }, { status: 404 });
   }
 
-  await db.property.delete({ where: { id } });
-  return NextResponse.json({ success: true, message: 'Listing deleted' });
+  // Archive instead of hard delete (A3) to preserve operational & audit history
+  await db.property.update({
+    where: { id },
+    data: { status: 'archived', isVerified: false, verifiedBadge: false },
+  });
+  return NextResponse.json({ success: true, message: 'Listing archived' });
 }

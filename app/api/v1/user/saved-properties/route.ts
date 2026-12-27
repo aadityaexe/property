@@ -42,7 +42,10 @@ export async function POST(req: NextRequest) {
 
   const { propertyId } = parsed.data;
 
-  const property = await db.property.findUnique({ where: { id: propertyId } });
+  const property = await db.property.findFirst({
+    where: { id: propertyId, status: { in: ['approved', 'active'] } },
+    select: { id: true },
+  });
   if (!property) {
     return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
   }

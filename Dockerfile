@@ -1,16 +1,17 @@
 # ─── Stage 1: Install dependencies
 
 FROM node:20-alpine AS deps
-# Install libc compatibility for Alpine
-RUN apk add --no-cache libc6-compat
+# Install libc compatibility for Alpine and enable pnpm
+RUN apk add --no-cache libc6-compat && corepack enable && corepack prepare pnpm@11.2.2 --activate
 WORKDIR /app
-# Copy ONLY the package files first (for efficient layer caching)
-COPY package.json package-lock.json* ./
-# Install only production-relevant dependencies
-RUN npm ci
+# Copy ONLY the package files and lockfile first (for efficient layer caching)
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Install dependencies strictly from the committed lockfile
+RUN pnpm install --frozen-lockfile
 # ─── Stage 2: Build the Next.js application
 
 FROM node:20-alpine AS builder
+RUN corepack enable && corepack prepare pnpm@11.2.2 --activate
 WORKDIR /app
 ENV NEXT_STANDALONE="true"
 # Copy installed node_modules from Stage 1
@@ -21,7 +22,7 @@ COPY . .
 # NEXT_PUBLIC_ variables are safe to include (they are public by design).
 # Example: ENV NEXT_PUBLIC_APP_NAME="Bharat Bhoomi Solutions"
 # Build the Next.js production bundle
-RUN npm run build
+RUN pnpm run build
 # ─── Stage 3: Minimal production runner
 
 FROM node:20-alpine AS runner

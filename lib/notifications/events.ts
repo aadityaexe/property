@@ -82,6 +82,15 @@ function wrapEmail(heading: string, bodyHtml: string): string {
 </html>`;
 }
 
+function escHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // ── Event Templates ────────────────────────────────────────────────────────────
 
 export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemplate> = {
@@ -95,7 +104,7 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Property Approved', `
       <p>Great news! Your property listing has been approved by our verification team.</p>
       <div class="highlight">
-        <strong>${p.propertyTitle}</strong><br/>
+        <strong>${escHtml(p.propertyTitle)}</strong><br/>
         <span style="color:#64748b;">Your property is now live and visible to potential buyers.</span>
       </div>
       <p>Log in to your dashboard to manage your listing.</p>
@@ -111,8 +120,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Property Listing Update', `
       <p>Unfortunately, your property listing did not pass our verification review.</p>
       <div class="highlight">
-        <strong>${p.propertyTitle}</strong><br/>
-        ${p.reason ? `<span style="color:#dc2626;"><strong>Reason:</strong> ${p.reason}</span>` : '<span style="color:#64748b;">Please contact support for details.</span>'}
+        <strong>${escHtml(p.propertyTitle)}</strong><br/>
+        ${p.reason ? `<span style="color:#dc2626;"><strong>Reason:</strong> ${escHtml(p.reason)}</span>` : '<span style="color:#64748b;">Please contact support for details.</span>'}
       </div>
       <p>You may update your listing and resubmit for review.</p>
     `),

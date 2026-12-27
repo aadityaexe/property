@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const auth = await requireRole(req, ['user', 'buyer', 'seller', 'agent', 'admin']);
+  const auth = await requireRole(req, ['user', 'buyer', 'seller', 'renter', 'agent', 'admin']);
   if (!isAuthenticated(auth)) return auth;
 
   try {
@@ -36,6 +36,15 @@ export async function POST(req: NextRequest) {
 
     const { propertyId, date, time, notes } = parsed.data;
 
+    // Verify property exists and is publicly bookable BEFORE creating booking (I33)
+    const property = await db.property.findFirst({
+      where: { id: propertyId, status: { in: ['approved', 'active'] } },
+      select: { id: true, title: true, ownerId: true },
+    });
+    if (!property) {
+      return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
+    }
+
     const booking = await db.tourBooking.create({
       data: {
         userId: auth.user.userId,
@@ -47,12 +56,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Notify the user who booked (in-app + email)
-    const property = await db.property.findUnique({
-      where: { id: propertyId },
-      select: { title: true, ownerId: true },
-    });
-    const propertyTitle = property?.title || 'Property';
+    const propertyTitle = property.title || 'Property';
 
     notifyUser(auth.user.userId, 'TOUR_BOOKED', {
       propertyTitle,
@@ -78,7 +82,7 @@ export async function POST(req: NextRequest) {
 
 
 export async function GET(req: NextRequest) {
-  const auth = await requireRole(req, ['user', 'buyer', 'seller', 'agent', 'admin']);
+  const auth = await requireRole(req, ['user', 'buyer', 'seller', 'renter', 'agent', 'admin']);
   if (!isAuthenticated(auth)) return auth;
 
   try {
@@ -90,7 +94,7 @@ export async function GET(req: NextRequest) {
       where.propertyId = propertyId;
     }
     
-    if (auth.user.role !== 'admin') {
+    if ((auth.user.role || '').toUpperCase() !== 'ADMIN') {
       where.OR = [
         { userId: auth.user.userId },
         { property: { ownerId: auth.user.userId } }

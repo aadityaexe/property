@@ -53,10 +53,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Delete verified OTP record so it cannot be reused
-    await db.otpVerification.delete({
-      where: { id: otpRecord.id },
+    // Atomically consume OTP record so concurrent attempts cannot reuse it
+    const consumed = await db.otpVerification.deleteMany({
+      where: {
+        id: otpRecord.id,
+        email: cleanEmail,
+        code,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
     });
+
+    if (consumed.count !== 1) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid or expired OTP code.' },
+        { status: 400 }
+      );
+    }
 
     // Check if user exists
     let user = await db.user.findUnique({

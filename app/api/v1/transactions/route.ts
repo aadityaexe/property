@@ -7,7 +7,8 @@ export async function GET(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   try {
-    const where: any = auth.user.role === 'admin' ? {} : { userId: auth.user.userId };
+    const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
+    const where: any = isAdmin ? {} : { userId: auth.user.userId };
 
     const transactions = await db.transaction.findMany({
       where,
@@ -37,13 +38,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'amount, type, and method are required' }, { status: 400 });
     }
 
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > 1_000_000_000) {
+      return NextResponse.json({ success: false, message: 'amount must be a finite positive number' }, { status: 400 });
+    }
+
+    const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
     const transaction = await db.transaction.create({
       data: {
         userId: auth.user.userId,
-        amount: parseFloat(amount),
-        type,
-        method,
-        status: auth.user.role === 'admin' && status ? status : 'Pending',
+        amount: parsedAmount,
+        type: String(type).trim().slice(0, 64),
+        method: String(method).trim().slice(0, 64),
+        status: isAdmin && status ? String(status).trim() : 'Pending',
       },
     });
 

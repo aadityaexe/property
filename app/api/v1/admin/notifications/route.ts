@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
         userId: u.id,
         title,
         message,
-        read: false,
+        isRead: false,
       }));
 
       // In MongoDB Prisma, createMany is supported

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import cloudinary from '@/lib/cloudinary';
 import { isAuthenticated, requireRole } from '@/lib/api-auth';
+import { hasValidFileSignature, PRIVATE_UPLOAD_FOLDERS } from '@/lib/file-signature';
 
 // 10MB limit (Cloudinary free plan supports up to 10MB)
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -44,9 +45,16 @@ export async function POST(req: NextRequest) {
     // Validate folder name
     const safeFolder = VALID_FOLDERS.includes(folder) ? folder : 'images';
 
-    // Convert file to base64 data URI for Cloudinary upload
+    // Convert file to buffer and verify magic bytes match declared MIME type (I38)
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    if (!hasValidFileSignature(buffer, file.type)) {
+      return NextResponse.json(
+        { success: false, message: 'File content does not match declared file type.' },
+        { status: 415 }
+      );
+    }
+
     const base64 = buffer.toString('base64');
     const dataUri = `data:${file.type};base64,${base64}`;
 
@@ -54,10 +62,13 @@ export async function POST(req: NextRequest) {
     const isDocument = file.type === 'application/pdf' ||
       file.type === 'application/msword' ||
       file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const isPrivate = PRIVATE_UPLOAD_FOLDERS.has(safeFolder);
 
     const result = await cloudinary.uploader.upload(dataUri, {
       folder: `bharat-bhoomi/${safeFolder}`,
       resource_type: isDocument ? 'raw' : 'image',
+      // Private KYC/verification uploads require signed download URLs (A9 / I38)
+      type: isPrivate ? 'authenticated' : 'upload',
       // Preserve original filename for documents
       ...(isDocument ? { use_filename: true, unique_filename: true } : {}),
     });
@@ -66,6 +77,8 @@ export async function POST(req: NextRequest) {
       success: true,
       url: result.secure_url,
       publicId: result.public_id,
+      resourceType: isDocument ? 'raw' : 'image',
+      isPrivate,
       format: result.format,
       width: result.width || null,
       height: result.height || null,

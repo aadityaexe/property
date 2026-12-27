@@ -157,6 +157,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── Security: Verify caller owns property, is admin, or assigned surveyor ──
+    if (propertyId) {
+      const property = await db.property.findUnique({
+        where: { id: propertyId },
+        select: { id: true, ownerId: true },
+      });
+      if (!property) {
+        return NextResponse.json(
+          { success: false, message: 'Property not found' },
+          { status: 404 }
+        );
+      }
+      const role = (auth.user.role || '').toUpperCase();
+      const isAdmin = role === 'ADMIN';
+      const isOwner = property.ownerId === auth.user.userId;
+      if (!isAdmin && !isOwner) {
+        const assignedSurvey =
+          role === 'SURVEYOR'
+            ? await db.surveyTask.findFirst({
+                where: { propertyId, surveyorId: auth.user.userId },
+                select: { id: true },
+              })
+            : null;
+        if (!assignedSurvey) {
+          return NextResponse.json(
+            { success: false, message: 'Forbidden: you cannot attach verification documents to this property' },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     // ── Prevent duplicate pending submissions of same type + property ──────
     const existingPending = await db.document.findFirst({
       where: {

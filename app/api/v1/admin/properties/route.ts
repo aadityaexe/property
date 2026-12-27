@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
   if (!isAuthenticated(auth)) return auth;
 
   const body = await req.json();
-  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, ownerId } = body || {};
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, imageUrls, ownerId } = body || {};
 
   if (!title || !location || !price || !listingType || !purpose) {
     return NextResponse.json(
@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
       description: description || '',
       features: features ? JSON.stringify(features) : undefined,
       imageUrl: imageUrl || undefined,
+      imageUrls: Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls : (imageUrl ? [imageUrl] : []),
       status: 'approved', // Admin-created properties are instantly approved
     },
     include: {
@@ -170,19 +171,18 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'id is required' }, { status: 400 });
   }
 
-  // Delete related records first, then the property
-  await Promise.all([
-    db.inquiry.deleteMany({ where: { propertyId: id } }),
-    db.document.deleteMany({ where: { propertyId: id } }),
-    db.commissionRecord.deleteMany({ where: { propertyId: id } }),
-    db.tourBooking.deleteMany({ where: { propertyId: id } }),
-    db.govtServiceRequest.deleteMany({ where: { propertyId: id } }),
-    db.surveyTask.deleteMany({ where: { propertyId: id } }),
-  ]);
+  // Archive instead of non-atomic destructive delete (A3) to preserve operational & audit history
+  const existing = await db.property.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
+    return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
+  }
 
-  await db.property.delete({ where: { id } });
+  await db.property.update({
+    where: { id },
+    data: { status: 'archived', isVerified: false, verifiedBadge: false },
+  });
 
-  await logPropertyAction(auth.user.userId, 'property.deleted', id);
+  await logPropertyAction(auth.user.userId, 'property.archived', id);
 
-  return NextResponse.json({ success: true, message: 'Property and related records deleted' });
+  return NextResponse.json({ success: true, message: 'Property archived' });
 }

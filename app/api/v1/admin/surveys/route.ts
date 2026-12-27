@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
 
-  if (auth.user.role !== 'admin') {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
   }
 
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 
@@ -118,7 +118,7 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 

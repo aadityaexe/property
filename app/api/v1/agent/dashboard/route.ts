@@ -18,13 +18,25 @@ export async function GET(req: NextRequest) {
       db.inquiry.count({ where: { agentId, status: { notIn: ['closed', 'rejected'] } } }),
       db.commissionRecord.findMany({
         where: { agentId },
-        select: { amount: true, status: true },
+        select: { amount: true, status: true, paymentDate: true, createdAt: true },
       }),
     ]);
 
   const totalEarned = commissions
     .filter((c) => c.status === 'paid')
     .reduce((sum, c) => sum + c.amount, 0);
+
+  // Compute real monthly revenue for the current calendar month in Asia/Kolkata (A11)
+  const monthFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' });
+  const currentMonthKey = monthFormatter.format(new Date()).slice(0, 7);
+  const monthlyRevenue = commissions
+    .filter((c) => c.status === 'paid')
+    .filter((c) => {
+      const refDate = c.paymentDate || c.createdAt;
+      return refDate ? monthFormatter.format(new Date(refDate)).slice(0, 7) === currentMonthKey : false;
+    })
+    .reduce((sum, c) => sum + c.amount, 0);
+
   const pendingCommission = commissions
     .filter((c) => c.status !== 'paid')
     .reduce((sum, c) => sum + c.amount, 0);
@@ -35,7 +47,7 @@ export async function GET(req: NextRequest) {
     success: true,
     data: {
       totalRevenue: totalEarned,
-      monthlyRevenue: totalEarned * 0.15,
+      monthlyRevenue,
       commissionEarned: totalEarned,
       pendingCommission,
       conversions: closedInquiries,

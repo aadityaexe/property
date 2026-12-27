@@ -9,6 +9,7 @@ export async function GET() {
       },
       distinct: ['location'],
       where: {
+        status: { in: ['approved', 'active'] },
         location: {
           not: ''
         }
