@@ -13,6 +13,9 @@ export async function GET(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return NextResponse.json({ success: false, message: 'Invalid tour booking ID' }, { status: 400 });
+  }
   const booking = await db.tourBooking.findUnique({
     where: { id },
     include: {
@@ -40,6 +43,9 @@ export async function PATCH(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return NextResponse.json({ success: false, message: 'Invalid tour booking ID' }, { status: 400 });
+  }
   const booking = await db.tourBooking.findUnique({
     where: { id },
     include: {
@@ -109,6 +115,9 @@ export async function DELETE(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return NextResponse.json({ success: false, message: 'Invalid tour booking ID' }, { status: 400 });
+  }
   const booking = await db.tourBooking.findUnique({
     where: { id },
     include: { property: { select: { ownerId: true } } }

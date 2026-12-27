@@ -212,21 +212,32 @@ describe('Stage 1 Hotfixes', () => {
 
   test('I10: PATCH /api/v1/tours/[id] blocks uppercase CONFIRMED/COMPLETED from booker', async () => {
     mockVerifyToken.mockReturnValue({ userId: 'booker-1', role: 'USER' });
+    const validTourId = '507f1f77bcf86cd799439011';
     mockDb.tourBooking.findUnique.mockResolvedValue({
-      id: 'tour-1',
+      id: validTourId,
       userId: 'booker-1',
       status: 'pending',
       property: { id: 'prop-1', title: 'Plot', ownerId: 'owner-1' },
     });
 
+    const badIdRes = await patchTour(
+      makeReq('http://localhost/api/v1/tours/not-an-objectid', {
+        method: 'PATCH',
+        token: 'tok',
+        body: { status: 'cancelled' },
+      }),
+      { params: Promise.resolve({ id: 'not-an-objectid' }) }
+    );
+    expect(badIdRes.status).toBe(400);
+
     for (const attempted of ['CONFIRMED', 'Confirmed', 'COMPLETED', ' completed ']) {
       const res = await patchTour(
-        makeReq('http://localhost/api/v1/tours/tour-1', {
+        makeReq(`http://localhost/api/v1/tours/${validTourId}`, {
           method: 'PATCH',
           token: 'tok',
           body: { status: attempted },
         }),
-        { params: Promise.resolve({ id: 'tour-1' }) }
+        { params: Promise.resolve({ id: validTourId }) }
       );
       expect(res.status).toBe(403);
     }

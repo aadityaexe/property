@@ -41,8 +41,9 @@
    npx tsx prisma/backfill-saved-properties.ts
    npx tsx prisma/backfill-saved-properties.ts --execute --confirm-target
    ```
-6. **Deploy new application build** (`pnpm install --frozen-lockfile && pnpm run build`).
-7. **Exit maintenance window** (re-enable traffic) once initial smoke checks pass.
+6. **Deploy new application build ONCE** (`pnpm install --frozen-lockfile && pnpm run build`).
+7. **Run smoke tests (Section 5) while still in maintenance mode** (admin/internal traffic only).
+8. **Exit maintenance window** (re-enable public traffic) only after all smoke tests pass.
 
 ## 4. Legacy Public KYC File Migration (**Run AFTER Deploy**, Dry-Run First)
 > Run this **after** the new code is live so `/api/v1/documents/:id/download?redirect=1` can serve signed URLs immediately as documents are migrated.
@@ -72,8 +73,8 @@
 1. Enter maintenance mode, roll back application deployment to the previous immutable release, and pause workers.
 2. Additive D1–D4 fields (`sessionVersion`, `version`, `archivedAt`, etc.) are backward-compatible with old code; **do not** drop collections/indexes until traffic is stable.
 3. **Known Rollback Breakages & Recovery Steps:**
-   - **Favorites (`SavedProperty` → `User.savedPropertyIds`):** New favorites saved while running the new code exist only in `SavedProperty`, not in `User.savedPropertyIds`.
-     - *Recovery:* Before restarting old code, run a reverse sync script copying distinct `SavedProperty.propertyId` values per `userId` back into `User.savedPropertyIds`.
+   - **Favorites (`SavedProperty` → `User.savedPropertyIds`):** New or removed favorites changed while running the new code exist only in `SavedProperty`, not in `User.savedPropertyIds`.
+     - *Recovery:* Before restarting old code, run `npx tsx prisma/reverse-sync-saved-properties.ts` (dry-run), then `npx tsx prisma/reverse-sync-saved-properties.ts --execute --confirm-target` to sync **both** added and removed favorites back into `User.savedPropertyIds`.
    - **Private authenticated KYC documents (`storagePublicId` set):** New uploads (and migrated KYC assets if Step 4 already ran) use Cloudinary `type: 'authenticated'`. Old code links directly to `doc.url`, which returns HTTP `401`/`404` for authenticated assets.
      - *Recovery:* Either (a) keep the signed-download route `/api/v1/documents/:id/download` deployed as a patch on the rollback release, or (b) re-expose affected assets temporarily from the retained pre-migration public copies / Cloudinary `rename` to `type: 'upload'` only with explicit security approval.
 4. If data corruption occurred, restore the pre-deploy MongoDB snapshot into a recovery database and reconcile writes before switching `DATABASE_URL`.
