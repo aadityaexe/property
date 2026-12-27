@@ -23,7 +23,22 @@ export async function GET(req: NextRequest) {
       if (toDate) dateFilter.createdAt.lte = new Date(toDate);
     }
 
-    const MAX_EXPORT_ROWS = 5000;
+    const BATCH_SIZE = 500;
+    async function fetchAllCursor<T extends { id: string }>(
+      fetchPage: (cursorId: string | null) => Promise<T[]>
+    ): Promise<T[]> {
+      const all: T[] = [];
+      let cursorId: string | null = null;
+      while (true) {
+        const batch = await fetchPage(cursorId);
+        if (batch.length === 0) break;
+        all.push(...batch);
+        if (batch.length < BATCH_SIZE) break;
+        cursorId = batch[batch.length - 1].id;
+      }
+      return all;
+    }
+
     let records: Record<string, any>[] = [];
     const filename = `bharat-bhoomi-${type}-${new Date().toISOString().split('T')[0]}`;
 
@@ -31,12 +46,15 @@ export async function GET(req: NextRequest) {
       case 'properties': {
         const where: any = { ...dateFilter };
         if (status) where.status = status;
-        const raw = await db.property.findMany({
-          where,
-          take: MAX_EXPORT_ROWS,
-          orderBy: { createdAt: 'desc' },
-          include: { owner: { select: { email: true, firstName: true, lastName: true } } },
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.property.findMany({
+            where,
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            include: { owner: { select: { email: true, firstName: true, lastName: true } } },
+          })
+        );
         records = raw.map(p => ({
           ID: p.id,
           Title: p.title,
@@ -57,21 +75,24 @@ export async function GET(req: NextRequest) {
       case 'users': {
         const where: any = { ...dateFilter };
         if (status) where.status = status;
-        const raw = await db.user.findMany({
-          where,
-          take: MAX_EXPORT_ROWS,
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            role: true,
-            phone: true,
-            status: true,
-            createdAt: true,
-          },
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.user.findMany({
+            where,
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              role: true,
+              phone: true,
+              status: true,
+              createdAt: true,
+            },
+          })
+        );
         records = raw.map(u => ({
           ID: u.id,
           Email: u.email,
@@ -87,15 +108,18 @@ export async function GET(req: NextRequest) {
       case 'leads': {
         const where: any = { ...dateFilter };
         if (status) where.status = status;
-        const raw = await db.inquiry.findMany({
-          where,
-          take: MAX_EXPORT_ROWS,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: { select: { email: true, firstName: true, lastName: true, phone: true } },
-            property: { select: { title: true } },
-          },
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.inquiry.findMany({
+            where,
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            include: {
+              user: { select: { email: true, firstName: true, lastName: true, phone: true } },
+              property: { select: { title: true } },
+            },
+          })
+        );
         records = raw.map(i => ({
           ID: i.id,
           PropertyTitle: i.property?.title || 'General Inquiry',
@@ -111,14 +135,18 @@ export async function GET(req: NextRequest) {
       case 'tours': {
         const where: any = { ...dateFilter };
         if (status) where.status = status;
-        const raw = await db.tourBooking.findMany({
-          where,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: { select: { email: true, firstName: true, lastName: true } },
-            property: { select: { title: true } },
-          },
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.tourBooking.findMany({
+            where,
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            include: {
+              user: { select: { email: true, firstName: true, lastName: true } },
+              property: { select: { title: true } },
+            },
+          })
+        );
         records = raw.map(t => ({
           ID: t.id,
           PropertyTitle: t.property?.title || 'N/A',
@@ -135,11 +163,15 @@ export async function GET(req: NextRequest) {
       case 'transactions': {
         const where: any = { ...dateFilter };
         if (status) where.status = status;
-        const raw = await db.transaction.findMany({
-          where,
-          orderBy: { createdAt: 'desc' },
-          include: { user: { select: { email: true, firstName: true, lastName: true } } },
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.transaction.findMany({
+            where,
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            include: { user: { select: { email: true, firstName: true, lastName: true } } },
+          })
+        );
         records = raw.map(tx => ({
           ID: tx.id,
           UserEmail: tx.user?.email || 'N/A',
@@ -153,12 +185,15 @@ export async function GET(req: NextRequest) {
         break;
       }
       case 'audit-logs': {
-        const raw = await db.auditLog.findMany({
-          where: { ...dateFilter },
-          orderBy: { createdAt: 'desc' },
-          take: 1000,
-          include: { user: { select: { email: true } } }
-        });
+        const raw = await fetchAllCursor((cursorId) =>
+          db.auditLog.findMany({
+            where: { ...dateFilter },
+            take: BATCH_SIZE,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            orderBy: { id: 'asc' },
+            include: { user: { select: { email: true } } }
+          })
+        );
         records = raw.map(a => ({
           ID: a.id,
           UserEmail: a.user?.email || 'System / Anonymous',

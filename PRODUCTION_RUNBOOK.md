@@ -20,28 +20,32 @@
 3. Record baseline collection counts (`User`, `Property`, `Inquiry`, `Document`, `Case`, `PayoutRequest`, `CommissionRecord`, `TourBooking`).
 4. Verify no duplicate `email` (case-insensitive) or duplicate `SiteSettings` documents before enforcing unique indexes.
 
-## 3. Schema Push & Backfills (**Run BEFORE deploying new app code**)
-1. Confirm `DATABASE_URL` points to the target database name (never guess).
-2. Run:
+## 3. Maintenance Window, Schema Push & Backfills (**Stop Writes During Backfill & Deploy**)
+1. **Enter maintenance window:** pause app writes / enable maintenance mode (and stop any background workers) so no concurrent writes occur during backfill and cutover.
+2. Confirm `DATABASE_URL` points to the target database name (never guess).
+3. Run:
    ```bash
    pnpm exec prisma validate
    pnpm exec prisma db push
    pnpm exec prisma generate
    ```
    Do **not** pass `--accept-data-loss`.
-3. Run dry-run first, then execute:
+4. Run dry-run first, then execute:
    ```bash
    npx tsx prisma/backfill-d1.ts
    npx tsx prisma/backfill-d1.ts --execute --confirm-target
    ```
    Verify `userSessionVersion`, `propertyVersion`, `inquiryVersion`, `caseVersion`, and `propertyGalleries` counts match inventory.
-4. Backfill `SavedProperty` join collection from legacy `User.savedPropertyIds`:
+5. Backfill `SavedProperty` join collection from legacy `User.savedPropertyIds`:
    ```bash
    npx tsx prisma/backfill-saved-properties.ts
    npx tsx prisma/backfill-saved-properties.ts --execute --confirm-target
    ```
+6. **Deploy new application build** (`pnpm install --frozen-lockfile && pnpm run build`).
+7. **Exit maintenance window** (re-enable traffic) once initial smoke checks pass.
 
-## 4. Legacy Public KYC File Migration (Dry-Run First)
+## 4. Legacy Public KYC File Migration (**Run AFTER Deploy**, Dry-Run First)
+> Run this **after** the new code is live so `/api/v1/documents/:id/download?redirect=1` can serve signed URLs immediately as documents are migrated.
 1. Inventory legacy documents with no `storagePublicId`:
    ```bash
    npx tsx prisma/migrate-legacy-kyc-to-authenticated.ts
@@ -64,9 +68,13 @@
    - Parallel payout requests never exceed available earned balance.
    - JSON-LD scripts contain escaped Unicode (`\u003c`), not raw `</script>`.
 
-## 6. Rollback Procedure
-1. Roll back application deployment to the previous immutable release.
-2. Pause any background/scheduled workers.
-3. Additive D1–D4 fields (`sessionVersion`, `version`, `archivedAt`, `SavedProperty`, etc.) are backward-compatible with old code; **do not** drop collections/indexes until traffic is stable.
+## 6. Rollback Procedure & What Breaks
+1. Enter maintenance mode, roll back application deployment to the previous immutable release, and pause workers.
+2. Additive D1–D4 fields (`sessionVersion`, `version`, `archivedAt`, etc.) are backward-compatible with old code; **do not** drop collections/indexes until traffic is stable.
+3. **Known Rollback Breakages & Recovery Steps:**
+   - **Favorites (`SavedProperty` → `User.savedPropertyIds`):** New favorites saved while running the new code exist only in `SavedProperty`, not in `User.savedPropertyIds`.
+     - *Recovery:* Before restarting old code, run a reverse sync script copying distinct `SavedProperty.propertyId` values per `userId` back into `User.savedPropertyIds`.
+   - **Private authenticated KYC documents (`storagePublicId` set):** New uploads (and migrated KYC assets if Step 4 already ran) use Cloudinary `type: 'authenticated'`. Old code links directly to `doc.url`, which returns HTTP `401`/`404` for authenticated assets.
+     - *Recovery:* Either (a) keep the signed-download route `/api/v1/documents/:id/download` deployed as a patch on the rollback release, or (b) re-expose affected assets temporarily from the retained pre-migration public copies / Cloudinary `rename` to `type: 'upload'` only with explicit security approval.
 4. If data corruption occurred, restore the pre-deploy MongoDB snapshot into a recovery database and reconcile writes before switching `DATABASE_URL`.
 5. For monetary or notification side effects, issue compensating records rather than deleting audit history.

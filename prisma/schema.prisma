@@ -131,7 +131,8 @@ model Property {
   @@index([ownerId])
   @@index([status])
   @@index([status, listingType, price])
-  @@index([status, createdAt(sort: Desc), id])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([ownerId, createdAt(sort: Desc)])
 }
 
@@ -390,6 +391,7 @@ model Notification {
 
   @@index([userId])
   @@index([isRead])
+  @@index([isRead, createdAt(sort: Desc)])
   @@index([userId, isRead, createdAt(sort: Desc)])
 }
 

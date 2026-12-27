@@ -195,7 +195,9 @@ export async function POST(req: NextRequest) {
         userId: auth.user.userId,
         type,
         status: 'pending',
-        propertyId: propertyId || null,
+        ...(propertyId
+          ? { propertyId }
+          : { OR: [{ propertyId: { isSet: false } }, { propertyId: null }] }),
       },
     });
     if (existingPending) {
