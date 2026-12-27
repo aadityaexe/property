@@ -20,6 +20,8 @@ export async function GET(req: NextRequest) {
     const location = searchParams.get('location') || '';
     const purpose = searchParams.get('purpose') || '';
     const status = searchParams.get('status') || '';
+    const sort = searchParams.get('sort') || 'newest';
+    const minSafety = parseFloat(searchParams.get('minSafety') || '0');
     const PUBLIC_STATUSES = ['approved', 'active'];
     let allowUnpublishedStatus = false;
 
@@ -51,6 +53,8 @@ export async function GET(req: NextRequest) {
       baths,
       location,
       purpose,
+      sort,
+      minSafety: Number.isFinite(minSafety) ? minSafety : 0,
       status: allowUnpublishedStatus ? status : '',
       allowUnpublishedStatus,
     });
