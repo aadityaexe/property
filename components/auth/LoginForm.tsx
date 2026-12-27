@@ -16,12 +16,12 @@ import { getDashboardPath } from "@/components/dashboard-shell"
 import { Mail, Phone, Lock, Send, RefreshCw } from "lucide-react"
 
 const roles: { value: UserRole; label: string; email: string }[] = [
-  { value: "user", label: "User", email: "demo_user1@bharatbhoomi.com" },
-  { value: "agent", label: "Agent", email: "demo_agent1@bharatbhoomi.com" },
-  { value: "admin", label: "Admin", email: "admin@rajrealestate.com" },
-  { value: "surveyor", label: "Surveyor", email: "demo_surveyor1@bharatbhoomi.com" },
-  { value: "team", label: "Team", email: "demo_team1@bharatbhoomi.com" },
-  { value: "government", label: "Govt", email: "demo_government1@bharatbhoomi.com" },
+  { value: "user", label: "User", email: "user1@demo.test" },
+  { value: "agent", label: "Agent", email: "agent1@demo.test" },
+  { value: "admin", label: "Admin", email: "admin1@demo.test" },
+  { value: "surveyor", label: "Surveyor", email: "surveyor1@demo.test" },
+  { value: "TEAM_LEADER", label: "Team", email: "team_leader1@demo.test" },
+  { value: "government", label: "Govt", email: "government1@demo.test" },
 ]
 
 const loginSchema = z.object({

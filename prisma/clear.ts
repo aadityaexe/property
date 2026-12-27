@@ -1,35 +1,32 @@
 import { PrismaClient } from '@prisma/client'
 
-const db = new PrismaClient()
+const ALLOWED_DBS = new Set(['property_test', 'property_staging'])
+const isExecute = process.argv.includes('--execute')
 
-// Collection names as they appear in MongoDB (Prisma maps model names to these)
+// All 39 current MongoDB collections from prisma/schema.prisma
 const COLLECTIONS = [
-  'Notification',
-  'TourBooking',
-  'CRMActivity',
-  'ChatMessage',
-  'SurveyTask',
-  'CommissionRecord',
-  'GovtServiceRequest',
-  'Inquiry',
-  'Document',
-  'CRMDeal',
-  'ChatConversation',
-  'CRMContact',
+  'User',
   'Profile',
   'Property',
-  'User',
+  'Inquiry',
+  'Document',
+  'CommissionRecord',
+  'GovtServiceRequest',
+  'ChatConversation',
+  'ChatMessage',
+  'SurveyTask',
   'Service',
   'GovtService',
   'Testimonial',
   'BlogPost',
   'HowItWorksStep',
   'AdminTask',
+  'Notification',
+  'TourBooking',
   'UserActivityLog',
   'Transaction',
   'AgentLead',
   'ContactRequest',
-  'RateLimit',
   'Permission',
   'LeadAssignment',
   'AuditLog',
@@ -39,32 +36,54 @@ const COLLECTIONS = [
   'PropertyNote',
   'Case',
   'CaseTransfer',
-  'CaseActivityLog'
+  'CaseActivityLog',
+  'OtpVerification',
+  'SavedSearch',
+  'IdempotencyRecord',
+  'OutboxEvent',
+  'ActiveCaseKey',
+  'SavedProperty',
+  'SavedSearchDelivery',
 ] as const
 
+function getDbName(url: string): string {
+  const after = url.split('://')[1] || ''
+  return (after.split('?')[0] || '').split('/').pop() || ''
+}
+
+const db = new PrismaClient()
+
 async function main() {
-  console.log('🗑️  Clearing all data from database...')
-
-  // Use $runCommandRaw to bypass Prisma's transaction wrapper.
-  // MongoDB Atlas free-tier (M0) does not support multi-document transactions,
-  // which Prisma uses internally for deleteMany(). Raw delete commands work fine.
-  for (const collection of COLLECTIONS) {
-    const result = await db.$runCommandRaw({
-      delete: collection,
-      deletes: [{ q: {}, limit: 0 }],
-    }) as { n?: number; ok: number }
-
-    console.log(`  ✓ ${collection.padEnd(20)} ${result.n ?? 0} deleted`)
+  const dbName = getDbName(process.env.DATABASE_URL || '')
+  if (!ALLOWED_DBS.has(dbName)) {
+    throw new Error(`REFUSED: "${dbName}" is not an allowed non-production database (property_test | property_staging).`)
   }
 
-  console.log('')
-  console.log('✅ Database cleared successfully.')
+  console.log(`Target database: ${dbName}`)
+  console.log(`Mode: ${isExecute ? 'EXECUTE' : 'DRY-RUN'}`)
+
+  for (const collection of COLLECTIONS) {
+    if (!isExecute) {
+      const countRes = (await db.$runCommandRaw({ count: collection })) as { n?: number }
+      console.log(`  [dry-run] ${collection.padEnd(22)} ${countRes.n ?? 0} records`)
+      continue
+    }
+
+    // Raw delete keeps collections and indexes intact
+    const result = (await db.$runCommandRaw({
+      delete: collection,
+      deletes: [{ q: {}, limit: 0 }],
+    })) as { n?: number; ok: number }
+
+    console.log(`  ✓ ${collection.padEnd(22)} ${result.n ?? 0} deleted`)
+  }
+
+  console.log(isExecute ? '\n✅ Database cleared (collections & indexes preserved).' : '\nℹ️ Dry-run complete. Pass --execute to wipe.')
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Clear failed:', e)
+    console.error('❌ Clear failed:', e.message || e)
     process.exit(1)
   })
   .finally(() => db.$disconnect())
-
