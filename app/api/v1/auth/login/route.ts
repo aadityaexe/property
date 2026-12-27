@@ -49,7 +49,9 @@ const PRIVILEGED_DEMO_EMAILS = new Set([
     if (
       process.env.NODE_ENV === 'production' &&
       process.env.ALLOW_DEMO_LOGINS !== 'true' &&
-      (PRIVILEGED_DEMO_EMAILS.has(normalizedEmail) || normalizedEmail.startsWith('demo_'))
+      (PRIVILEGED_DEMO_EMAILS.has(normalizedEmail) ||
+        normalizedEmail.startsWith('demo_') ||
+        normalizedEmail.endsWith('@demo.test'))
     ) {
       return NextResponse.json(
         { success: false, message: 'Demo logins are disabled in production.' },
