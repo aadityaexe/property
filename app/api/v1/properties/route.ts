@@ -90,6 +90,7 @@ export async function POST(req: NextRequest) {
     const newProperty = await db.property.create({
       data: {
         ...parsed.data,
+        features: parsed.data.features ? JSON.stringify(parsed.data.features) : undefined,
         ownerId: auth.user.userId,
         imageUrl: body.imageUrl || null,
         imageUrls: body.imageUrls || (body.imageUrl ? [body.imageUrl] : []),

@@ -129,8 +129,8 @@ export class CaseTransferService {
       const claimed = await tx.case.updateMany({
         where: {
           id: caseId,
-          currentAssignee: null,
           currentRole: normalizedRole as AppRole,
+          OR: [{ currentAssignee: { isSet: false } }, { currentAssignee: null }],
         },
         data: {
           currentAssignee: userId,
@@ -633,7 +633,10 @@ export class CaseTransferService {
           { currentAssignee: userId },
           { createdBy: userId },
           ...(intakeRoles.includes(normalizedRole)
-            ? [{ currentAssignee: null, currentRole: normalizedRole as AppRole }]
+            ? [{
+                currentRole: normalizedRole as AppRole,
+                OR: [{ currentAssignee: { isSet: false } }, { currentAssignee: null }],
+              }]
             : []),
         ];
       }
