@@ -41,9 +41,16 @@
    npx tsx prisma/backfill-saved-properties.ts
    npx tsx prisma/backfill-saved-properties.ts --execute --confirm-target
    ```
-6. **Deploy new application build ONCE** (`pnpm install --frozen-lockfile && pnpm run build`).
-7. **Run smoke tests (Section 5) while still in maintenance mode** (admin/internal traffic only).
-8. **Exit maintenance window** (re-enable public traffic) only after all smoke tests pass.
+6. **Re-encrypt `bankDetails` (if `ENCRYPTION_KEY` was previously unset or is rotating):**
+   > Old code derived its key from `ENCRYPTION_KEY || JWT_SECRET || 'default-secret-key-32-chars-long1'`. New production code **requires** a dedicated `ENCRYPTION_KEY`. Run while writes are stopped:
+   ```bash
+   OLD_ENCRYPTION_KEY=<old-key> NEW_ENCRYPTION_KEY=<new-key> npx tsx prisma/reencrypt-bank-details.ts
+   OLD_ENCRYPTION_KEY=<old-key> NEW_ENCRYPTION_KEY=<new-key> npx tsx prisma/reencrypt-bank-details.ts --execute --confirm-target
+   ```
+   Confirm `unreadable` is empty (investigate any reported IDs manually; no bank values are printed). Script is idempotent & resumable. Set `ENCRYPTION_KEY=<new-key>` in production env before starting the new build.
+7. **Deploy new application build ONCE** (`pnpm install --frozen-lockfile && pnpm run build`).
+8. **Run smoke tests (Section 5) while still in maintenance mode** (admin/internal traffic only).
+9. **Exit maintenance window** (re-enable public traffic) only after all smoke tests pass.
 
 ## 4. Legacy Public KYC File Migration (**Run AFTER Deploy**, Dry-Run First)
 > Run this **after** the new code is live so `/api/v1/documents/:id/download?redirect=1` can serve signed URLs immediately as documents are migrated.
@@ -75,6 +82,8 @@
 3. **Known Rollback Breakages & Recovery Steps:**
    - **Favorites (`SavedProperty` → `User.savedPropertyIds`):** New or removed favorites changed while running the new code exist only in `SavedProperty`, not in `User.savedPropertyIds`.
      - *Recovery:* Before restarting old code, run `npx tsx prisma/reverse-sync-saved-properties.ts` (dry-run), then `npx tsx prisma/reverse-sync-saved-properties.ts --execute --confirm-target` to sync **both** added and removed favorites back into `User.savedPropertyIds`.
+   - **Re-encrypted `bankDetails` (if Step 6 ran):** Old code reading with the previous key cannot decrypt values re-encrypted with `NEW_ENCRYPTION_KEY`.
+     - *Recovery:* Before restarting old code, run `OLD_ENCRYPTION_KEY=<old-key> NEW_ENCRYPTION_KEY=<new-key> npx tsx prisma/reencrypt-bank-details.ts --reverse --execute --confirm-target` and verify `unreadable` is empty.
    - **Private authenticated KYC documents (`storagePublicId` set):** New uploads (and migrated KYC assets if Step 4 already ran) use Cloudinary `type: 'authenticated'`. Old code links directly to `doc.url`, which returns HTTP `401`/`404` for authenticated assets.
      - *Recovery:* Either (a) keep the signed-download route `/api/v1/documents/:id/download` deployed as a patch on the rollback release, or (b) re-expose affected assets temporarily from the retained pre-migration public copies / Cloudinary `rename` to `type: 'upload'` only with explicit security approval.
 4. If data corruption occurred, restore the pre-deploy MongoDB snapshot into a recovery database and reconcile writes before switching `DATABASE_URL`.
