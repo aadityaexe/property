@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
         password: hashedPassword,
         resetToken: null,
         resetTokenExpiry: null,
+        sessionVersion: (user.sessionVersion ?? 0) + 1,
       },
     });
 

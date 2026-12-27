@@ -260,7 +260,7 @@ function DocumentDetailPanel({
               />
             ) : null}
             <Button variant="outline" size="sm" className="w-full gap-2 text-xs" asChild>
-              <a href={doc.url} target="_blank" rel="noreferrer">
+              <a href={`/api/v1/documents/${doc.id}/download?redirect=1`} target="_blank" rel="noreferrer">
                 <ExternalLink className="w-3.5 h-3.5" /> Open Full Document
               </a>
             </Button>

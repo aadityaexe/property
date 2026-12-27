@@ -33,23 +33,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email } = result.data;
+    const { email, purpose } = result.data;
     const cleanEmail = email.toLowerCase().trim();
 
     // Generate numeric 6-digit OTP code
     const otpCode = crypto.randomInt(100000, 999999).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
 
-    // Remove any previous unexpired OTPs for this email to prevent multiple valid codes
+    // Remove previous unexpired OTPs for this email and purpose
     await db.otpVerification.deleteMany({
-      where: { email: cleanEmail },
+      where: { email: cleanEmail, purpose },
     });
 
-    // Store new OTP in database
+    // Store new purpose-bound OTP in database
     await db.otpVerification.create({
       data: {
         email: cleanEmail,
         code: otpCode,
+        purpose,
         expiresAt,
       },
     });

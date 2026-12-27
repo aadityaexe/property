@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     const requestedPaise = Math.round(amount * 100);
 
     // Retry on MongoDB write conflict (P2034); touch shared per-surveyor User doc to serialize concurrent payouts (I27 / A7)
-    const MAX_RETRIES = 3;
+    const MAX_RETRIES = 6;
     let txResult: { error: 'INSUFFICIENT_BALANCE'; availablePaise: number } | { payoutRequest: any } | null = null;
 
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -99,7 +99,8 @@ export async function POST(req: NextRequest) {
         break;
       } catch (err: any) {
         if (err?.code === 'P2034' && attempt < MAX_RETRIES) {
-          await new Promise((r) => setTimeout(r, 25 * attempt));
+          const delay = 50 * attempt + Math.floor(Math.random() * 120);
+          await new Promise((r) => setTimeout(r, delay));
           continue;
         }
         throw err;

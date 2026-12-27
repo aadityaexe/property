@@ -64,6 +64,10 @@ export async function PUT(
   const updateData: any = {};
   if (normalizedRole !== undefined) updateData.role = normalizedRole;
   if (normalizedStatus !== undefined) updateData.status = normalizedStatus;
+  if (normalizedRole !== undefined || normalizedStatus !== undefined) {
+    const existingTarget = await db.user.findUnique({ where: { id }, select: { sessionVersion: true } });
+    updateData.sessionVersion = (existingTarget?.sessionVersion ?? 0) + 1;
+  }
   if (firstName !== undefined) updateData.firstName = firstName;
   if (lastName !== undefined) updateData.lastName = lastName;
   if (email !== undefined) updateData.email = email;

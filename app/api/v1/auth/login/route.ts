@@ -85,7 +85,7 @@ const PRIVILEGED_DEMO_EMAILS = new Set([
       );
     }
 
-    const token = generateToken({ userId: user.id, role: user.role });
+    const token = generateToken({ userId: user.id, role: user.role, sv: user.sessionVersion ?? 0 });
 
     const userWithoutPassword = {
       id: user.id,

@@ -77,7 +77,35 @@ async function main() {
       }
     }
 
-    console.log('[D1 backfill] updated property galleries:', updatedGalleries);
+    // Mongo-safe backfill for missing/null numeric version fields via $runCommandRaw
+    const backfillZeroField = async (collection: string, field: string) => {
+      const res: any = await prisma.$runCommandRaw({
+        update: collection,
+        updates: [
+          {
+            q: { $or: [{ [field]: { $exists: false } }, { [field]: null }] },
+            u: { $set: { [field]: 0 } },
+            multi: true,
+          },
+        ],
+      });
+      return res?.nModified ?? 0;
+    };
+
+    const [svFixed, propVerFixed, inqVerFixed, caseVerFixed] = await Promise.all([
+      backfillZeroField('User', 'sessionVersion'),
+      backfillZeroField('Property', 'version'),
+      backfillZeroField('Inquiry', 'version'),
+      backfillZeroField('Case', 'version'),
+    ]);
+
+    console.log('[D1 backfill] updated:', {
+      propertyGalleries: updatedGalleries,
+      userSessionVersion: svFixed,
+      propertyVersion: propVerFixed,
+      inquiryVersion: inqVerFixed,
+      caseVersion: caseVerFixed,
+    });
   } finally {
     await prisma.$disconnect();
   }

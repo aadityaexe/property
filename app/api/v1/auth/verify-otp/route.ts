@@ -7,6 +7,7 @@ import { z } from 'zod';
 const verifyOtpSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
   code: z.string().length(6, 'OTP must be 6 digits'),
+  purpose: z.enum(['login', 'register', 'forgot_password']).optional().default('login'),
 });
 
 export async function POST(req: NextRequest) {
@@ -32,14 +33,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, code } = result.data;
+    const { email, code, purpose } = result.data;
     const cleanEmail = email.toLowerCase().trim();
 
-    // Find valid unexpired OTP record
+    // Find valid unexpired purpose-matched OTP record
     const otpRecord = await db.otpVerification.findFirst({
       where: {
         email: cleanEmail,
         code,
+        purpose,
         expiresAt: {
           gt: new Date(),
         },
@@ -59,6 +61,7 @@ export async function POST(req: NextRequest) {
         id: otpRecord.id,
         email: cleanEmail,
         code,
+        purpose,
         expiresAt: {
           gt: new Date(),
         },
@@ -103,7 +106,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const token = generateToken({ userId: user.id, role: user.role });
+    const token = generateToken({ userId: user.id, role: user.role, sv: user.sessionVersion ?? 0 });
 
     const userWithoutPassword = {
       id: user.id,

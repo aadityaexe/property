@@ -11,6 +11,7 @@ import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [settings, setSettings] = useState<any>(null)
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function ContactPage() {
                       className="grid gap-6 md:grid-cols-2"
                       onSubmit={async (e) => {
                         e.preventDefault();
+                        setSubmitError(null);
                         const form = e.currentTarget;
                         const name = (form.querySelector('#name') as HTMLInputElement)?.value?.trim();
                         const email = (form.querySelector('#email') as HTMLInputElement)?.value?.trim();
@@ -100,13 +102,18 @@ export default function ContactPage() {
                           if (res.ok && json.success) {
                             setSubmitted(true);
                           } else {
-                            alert(json.message || 'Failed to send message. Please try again.');
+                            setSubmitError(json.message || 'Unable to send your message. Please try again.');
                           }
                         } catch {
-                          alert('Network error. Please try again.');
+                          setSubmitError('Unable to send your message. Please try again.');
                         }
                       }}
                     >
+                      {submitError && (
+                        <p className="text-sm font-medium text-destructive md:col-span-2">
+                          {submitError}
+                        </p>
+                      )}
                       <div className="flex flex-col gap-2.5">
                         <Label htmlFor="name" className="font-semibold text-muted-foreground">Full Name</Label>
                         <Input id="name" placeholder="Your name" required className="rounded-xl bg-muted/50 transition-all focus:bg-background focus:ring-2 focus:ring-primary/20" />
