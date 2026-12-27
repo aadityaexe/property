@@ -136,9 +136,9 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Tour Booking Confirmation', `
       <p>Your tour has been successfully booked.</p>
       <div class="highlight">
-        <strong>${p.propertyTitle}</strong><br/>
-        <strong>Date:</strong> ${p.date}<br/>
-        <strong>Time:</strong> ${p.time}<br/>
+        <strong>${escHtml(p.propertyTitle)}</strong><br/>
+        <strong>Date:</strong> ${escHtml(p.date)}<br/>
+        <strong>Time:</strong> ${escHtml(p.time)}<br/>
         <span style="color:#64748b;">Status: Pending Confirmation</span>
       </div>
       <p>Our team will confirm your tour shortly. You will receive another notification when it's confirmed.</p>
@@ -154,7 +154,7 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Tour Booking Update', `
       <p>Your tour booking status has been updated.</p>
       <div class="highlight">
-        <strong>Status:</strong> ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}
+        <strong>Status:</strong> ${escHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}
       </div>
       <p>Log in to your dashboard for more details.</p>
     `),
@@ -169,8 +169,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Case Assigned to You', `
       <p>A case has been transferred to you for processing.</p>
       <div class="highlight">
-        <strong>${p.caseTitle}</strong>
-        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${p.remarks}</span>` : ''}
+        <strong>${escHtml(p.caseTitle)}</strong>
+        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${escHtml(p.remarks)}</span>` : ''}
       </div>
       <p>Please review it in your dashboard at your earliest convenience.</p>
     `),
@@ -185,8 +185,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Case Returned', `
       <p>A case has been returned to you for corrections or additional information.</p>
       <div class="highlight">
-        <strong>${p.caseTitle}</strong>
-        ${p.remarks ? `<br/><span style="color:#d97706;">Reason: ${p.remarks}</span>` : ''}
+        <strong>${escHtml(p.caseTitle)}</strong>
+        ${p.remarks ? `<br/><span style="color:#d97706;">Reason: ${escHtml(p.remarks)}</span>` : ''}
       </div>
       <p>Please review and take action in your dashboard.</p>
     `),
@@ -201,8 +201,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Urgent Case Escalation', `
       <p style="color:#dc2626;"><strong>An urgent case requires your immediate attention.</strong></p>
       <div class="highlight" style="border-color:#fca5a5; background:#fef2f2;">
-        <strong>${p.caseTitle}</strong>
-        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${p.remarks}</span>` : ''}
+        <strong>${escHtml(p.caseTitle)}</strong>
+        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${escHtml(p.remarks)}</span>` : ''}
       </div>
       <p>Please review this escalated case in your dashboard immediately.</p>
     `),
@@ -217,7 +217,7 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Case Approved', `
       <p>Your case has been reviewed and approved.</p>
       <div class="highlight">
-        <strong>${p.caseTitle}</strong><br/>
+        <strong>${escHtml(p.caseTitle)}</strong><br/>
         <span style="color:#16a34a;">Status: Approved</span>
       </div>
     `),
@@ -232,7 +232,7 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Case Closed', `
       <p>Your case has been closed.</p>
       <div class="highlight">
-        <strong>${p.caseTitle}</strong><br/>
+        <strong>${escHtml(p.caseTitle)}</strong><br/>
         <span style="color:#64748b;">Status: Closed</span>
       </div>
       <p>If you have any questions, please contact support.</p>
@@ -255,8 +255,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('New Lead Assigned', `
       <p>A new lead has been assigned to you.</p>
       <div class="highlight">
-        <strong>Lead:</strong> ${p.leadName}<br/>
-        <strong>Property:</strong> ${p.propertyTitle}
+        <strong>Lead:</strong> ${escHtml(p.leadName)}<br/>
+        <strong>Property:</strong> ${escHtml(p.propertyTitle)}
       </div>
       <p>Please review the lead details in your agent dashboard and follow up promptly.</p>
     `),
@@ -276,9 +276,9 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
       p.isNewAgent === 'true' ? 'Lead Assigned' : 'Lead Reassigned',
       p.isNewAgent === 'true'
         ? `<p>A lead has been assigned to you.</p>
-           <div class="highlight"><strong>Lead:</strong> ${p.leadName}<br/><strong>Property:</strong> ${p.propertyTitle}</div>`
+           <div class="highlight"><strong>Lead:</strong> ${escHtml(p.leadName)}<br/><strong>Property:</strong> ${escHtml(p.propertyTitle)}</div>`
         : `<p>A lead previously assigned to you has been reassigned.</p>
-           <div class="highlight"><strong>Lead:</strong> ${p.leadName}<br/><strong>Property:</strong> ${p.propertyTitle}</div>`
+           <div class="highlight"><strong>Lead:</strong> ${escHtml(p.leadName)}<br/><strong>Property:</strong> ${escHtml(p.propertyTitle)}</div>`
     ),
   },
 
@@ -294,8 +294,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Government Service Update', `
       <p>Your government service request has been updated.</p>
       <div class="highlight">
-        <strong>Service:</strong> ${p.serviceType}<br/>
-        <strong>Status:</strong> ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}
+        <strong>Service:</strong> ${escHtml(p.serviceType)}<br/>
+        <strong>Status:</strong> ${escHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}
       </div>
     `),
   },
@@ -312,9 +312,9 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Payout Update', `
       <p>Your payout request has been updated.</p>
       <div class="highlight">
-        <strong>Amount:</strong> ₹${p.amount}<br/>
-        <strong>Status:</strong> ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}
-        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${p.remarks}</span>` : ''}
+        <strong>Amount:</strong> ₹${escHtml(p.amount)}<br/>
+        <strong>Status:</strong> ${escHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}
+        ${p.remarks ? `<br/><span style="color:#64748b;">Note: ${escHtml(p.remarks)}</span>` : ''}
       </div>
     `),
   },
@@ -328,7 +328,7 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Document Verified', `
       <p>Your document has been reviewed and verified.</p>
       <div class="highlight">
-        <strong>${p.documentTitle}</strong><br/>
+        <strong>${escHtml(p.documentTitle)}</strong><br/>
         <span style="color:#16a34a;">Status: Verified</span>
       </div>
     `),
@@ -343,8 +343,8 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Document Rejected', `
       <p>Unfortunately, your document did not pass verification.</p>
       <div class="highlight">
-        <strong>${p.documentTitle}</strong>
-        ${p.reason ? `<br/><span style="color:#dc2626;"><strong>Reason:</strong> ${p.reason}</span>` : ''}
+        <strong>${escHtml(p.documentTitle)}</strong>
+        ${p.reason ? `<br/><span style="color:#dc2626;"><strong>Reason:</strong> ${escHtml(p.reason)}</span>` : ''}
       </div>
       <p>Please upload a corrected version and resubmit for review.</p>
     `),
@@ -359,9 +359,9 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('New Property Match', `
       <p>A new property matching your saved search criteria has been listed.</p>
       <div class="highlight">
-        <strong>${p.propertyTitle}</strong><br/>
-        <strong>Location:</strong> ${p.location}<br/>
-        <strong>Price:</strong> ${p.price}
+        <strong>${escHtml(p.propertyTitle)}</strong><br/>
+        <strong>Location:</strong> ${escHtml(p.location)}<br/>
+        <strong>Price:</strong> ${escHtml(p.price)}
       </div>
       <p>View the property details on our platform.</p>
     `),
@@ -379,9 +379,9 @@ export const NOTIFICATION_EVENTS: Record<NotificationEventType, NotificationTemp
     emailHtml: (p) => wrapEmail('Transaction Update', `
       <p>Your transaction status has been updated.</p>
       <div class="highlight">
-        <strong>Amount:</strong> ₹${p.amount}<br/>
-        <strong>Type:</strong> ${p.type}<br/>
-        <strong>Status:</strong> ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}
+        <strong>Amount:</strong> ₹${escHtml(p.amount)}<br/>
+        <strong>Type:</strong> ${escHtml(p.type)}<br/>
+        <strong>Status:</strong> ${escHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}
       </div>
     `),
   },
