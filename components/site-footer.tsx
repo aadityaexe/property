@@ -1,5 +1,6 @@
 import Link from "next/link"
 import Image from "next/image"
+import { ArrowRight } from "lucide-react"
 import logo from "@/public/logo.jpeg"
 
 const footerLinks = {
@@ -68,8 +69,21 @@ export function SiteFooter() {
           <p className="text-sm font-medium text-emerald-100/60">
             {"© 2026 Bharat Bhoomi Solutions. All rights reserved."}
           </p>
-          <div className="flex gap-4">
-            {/* Social Icons would go here */}
+          <div className="flex items-center gap-4">
+            <a
+              href="https://services.rozanaupdates.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-white/[0.06] px-5 py-2.5 transition-all hover:border-emerald-300/40 hover:bg-emerald-900/60"
+            >
+              <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-100/70">
+                Powered by
+              </span>
+              <span className="text-sm font-bold text-white">
+                Rozanaupdates
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-emerald-100/80 transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+            </a>
           </div>
         </div>
       </div>
