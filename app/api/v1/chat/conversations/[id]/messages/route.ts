@@ -23,23 +23,38 @@ export async function GET(
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '50')));
+  const before = searchParams.get('before') || '';
 
   const conversation = await db.chatConversation.findUnique({ where: { id } });
   if (!conversation || !isParticipant(conversation, auth.user.userId)) {
     return NextResponse.json({ success: false, message: 'Conversation not found' }, { status: 404 });
   }
 
-  const [messages, total] = await Promise.all([
+  const where: any = { conversationId: id };
+  if (before) {
+    const beforeDate = new Date(before);
+    if (!Number.isNaN(beforeDate.getTime())) {
+      where.createdAt = { lt: beforeDate };
+    }
+  }
+
+  // Fetch newest page first so >50-message threads never hide recent messages (I28)
+  const [newestFirst, total] = await Promise.all([
     db.chatMessage.findMany({
-      where: { conversationId: id },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      orderBy: { createdAt: 'asc' },
+      where,
+      skip: before ? 0 : (page - 1) * pageSize,
+      take: pageSize + 1,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     }),
     db.chatMessage.count({ where: { conversationId: id } }),
   ]);
 
-  return NextResponse.json({ success: true, data: messages, total, page, pageSize });
+  const hasMore = newestFirst.length > pageSize;
+  const pageItems = hasMore ? newestFirst.slice(0, pageSize) : newestFirst;
+  const messages = pageItems.reverse();
+  const nextCursor = hasMore && messages.length > 0 ? messages[0].createdAt.toISOString() : null;
+
+  return NextResponse.json({ success: true, data: messages, total, page, pageSize, hasMore, nextCursor });
 }
 
 export async function POST(
