@@ -13,14 +13,29 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, phone, email, message, type } = body || {};
+    const { name, phone, email, subject, message, type } = body || {};
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim() : '';
+    const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
 
-    if (!name || !phone) {
-      return NextResponse.json({ success: false, message: 'Name and phone are required' }, { status: 400 });
+    if (!name || (!cleanPhone && !hasValidEmail)) {
+      return NextResponse.json(
+        { success: false, message: 'Name and either phone or a valid email are required' },
+        { status: 400 }
+      );
     }
 
     const contact = await db.contactRequest.create({
-      data: { name, phone, email, message, type: type || 'Contact', status: 'New' }
+      data: {
+        name: String(name).trim(),
+        phone: cleanPhone || '',
+        email: cleanEmail || undefined,
+        message: message
+          ? (subject ? `[${String(subject).trim()}] ${String(message).trim()}` : String(message).trim())
+          : (subject ? String(subject).trim() : undefined),
+        type: type || 'Contact',
+        status: 'New',
+      },
     });
 
     return NextResponse.json({ success: true, data: contact });

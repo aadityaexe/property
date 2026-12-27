@@ -5,10 +5,11 @@ import { hashPassword, generateToken } from '@/lib/auth';
 import { z } from 'zod';
 
 const registerSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  email: z.string().trim().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
+  phone: z.string().trim().min(7).max(20).optional().or(z.literal('')),
   role: z.string().optional(),
 });
 
@@ -36,10 +37,11 @@ export async function POST(req: NextRequest) {
       );
     }
     
-    const { email, password, firstName, lastName } = result.data;
+    const { email, password, firstName, lastName, phone } = result.data;
+    const normalizedEmail = email.trim().toLowerCase();
 
     const existingUser = await db.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
     });
 
     if (existingUser) {
@@ -53,10 +55,11 @@ export async function POST(req: NextRequest) {
 
     const user = await db.user.create({
       data: {
-        email,
+        email: normalizedEmail,
         password: hashedPassword,
         firstName,
         lastName,
+        phone: phone || null,
         role: 'USER' as any,
         profile: {
           create: {}
@@ -64,7 +67,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const token = generateToken({ userId: user.id, role: user.role });
+    const token = generateToken({ userId: user.id, role: user.role, sv: user.sessionVersion ?? 0 });
 
     const userWithoutPassword = {
       id: user.id,

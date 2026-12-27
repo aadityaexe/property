@@ -128,8 +128,8 @@ export function PropertiesModals({
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <a href={doc.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 text-xs font-semibold text-[#004733] border border-[#004733] rounded-md hover:bg-[#e6f4ea] transition-colors">View</a>
-                      <a href={doc.url} download className="px-3 py-1.5 text-xs font-semibold text-white bg-[#004733] rounded-md hover:bg-[#003324] transition-colors">Download</a>
+                      <a href={`/api/v1/documents/${doc.id}/download?redirect=1`} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 text-xs font-semibold text-[#004733] border border-[#004733] rounded-md hover:bg-[#e6f4ea] transition-colors">View</a>
+                      <a href={`/api/v1/documents/${doc.id}/download?redirect=1`} download className="px-3 py-1.5 text-xs font-semibold text-white bg-[#004733] rounded-md hover:bg-[#003324] transition-colors">Download</a>
                     </div>
                   </div>
                 ))}

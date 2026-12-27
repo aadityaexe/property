@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '10')));
   const status = searchParams.get('status') || '';
 
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
   const where: Record<string, unknown> = isAdmin ? {} : { surveyorId: auth.user.userId };
   if (status) where.status = status;
 

@@ -14,6 +14,9 @@ export interface PropertySearchParams {
   location?: string;
   purpose?: string;
   status?: string;
+  sort?: string;
+  minSafety?: number;
+  allowUnpublishedStatus?: boolean;
 }
 
 export async function getProperties(params: PropertySearchParams) {
@@ -31,13 +34,14 @@ export async function getProperties(params: PropertySearchParams) {
   const location = params.location || '';
   const purpose = params.purpose || '';
   const statusParam = params.status || '';
+  const allowUnpublishedStatus = Boolean(params.allowUnpublishedStatus);
 
   const where: any = {};
 
-  if (statusParam) {
+  if (allowUnpublishedStatus && statusParam) {
     where.status = { equals: statusParam, mode: 'insensitive' };
   } else {
-    // By default, match approved or active properties for public queries
+    // Public queries may only ever return approved or active listings
     where.status = { in: ['approved', 'active'] };
   }
 
@@ -66,13 +70,31 @@ export async function getProperties(params: PropertySearchParams) {
 
   if (beds > 0) where.beds = { gte: beds };
   if (baths > 0) where.baths = { gte: baths };
+  if (params.minSafety && params.minSafety > 0) {
+    where.safetyRating = { gte: params.minSafety };
+  }
+
+  let orderBy: any[] = [{ createdAt: 'desc' }, { id: 'desc' }];
+  switch (params.sort) {
+    case 'price_asc':
+      orderBy = [{ price: 'asc' }, { id: 'asc' }];
+      break;
+    case 'price_desc':
+      orderBy = [{ price: 'desc' }, { id: 'desc' }];
+      break;
+    case 'safety_desc':
+      orderBy = [{ safetyRating: 'desc' }, { id: 'desc' }];
+      break;
+    default:
+      orderBy = [{ createdAt: 'desc' }, { id: 'desc' }];
+  }
 
   const [properties, total] = await Promise.all([
     db.property.findMany({
       where,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      orderBy: { createdAt: 'desc' },
+      orderBy,
       select: {
         id: true,
         title: true,
@@ -87,6 +109,7 @@ export async function getProperties(params: PropertySearchParams) {
         imageUrl: true,
         imageUrls: true,
         isVerified: true,
+        safetyRating: true,
         createdAt: true,
       },
     }),

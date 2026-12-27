@@ -11,6 +11,7 @@ import { AnimatedSection, StaggerChildren } from "@/components/animated"
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [settings, setSettings] = useState<any>(null)
 
   useEffect(() => {
@@ -80,7 +81,39 @@ export default function ContactPage() {
                       <Button className="rounded-full px-8 transition-transform hover:scale-[1.02] hover:shadow-lg" onClick={() => setSubmitted(false)}>Send Another</Button>
                     </AnimatedSection>
                   ) : (
-                    <form className="grid gap-6 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); setSubmitted(true) }}>
+                    <form
+                      className="grid gap-6 md:grid-cols-2"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setSubmitError(null);
+                        const form = e.currentTarget;
+                        const name = (form.querySelector('#name') as HTMLInputElement)?.value?.trim();
+                        const email = (form.querySelector('#email') as HTMLInputElement)?.value?.trim();
+                        const phone = (form.querySelector('#phone') as HTMLInputElement)?.value?.trim();
+                        const subject = (form.querySelector('#subject') as HTMLInputElement)?.value?.trim();
+                        const message = (form.querySelector('#message') as HTMLTextAreaElement)?.value?.trim();
+                        try {
+                          const res = await fetch('/api/v1/contact', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name, email, phone, subject, message, type: 'Contact' }),
+                          });
+                          const json = await res.json();
+                          if (res.ok && json.success) {
+                            setSubmitted(true);
+                          } else {
+                            setSubmitError(json.message || 'Unable to send your message. Please try again.');
+                          }
+                        } catch {
+                          setSubmitError('Unable to send your message. Please try again.');
+                        }
+                      }}
+                    >
+                      {submitError && (
+                        <p className="text-sm font-medium text-destructive md:col-span-2">
+                          {submitError}
+                        </p>
+                      )}
                       <div className="flex flex-col gap-2.5">
                         <Label htmlFor="name" className="font-semibold text-muted-foreground">Full Name</Label>
                         <Input id="name" placeholder="Your name" required className="rounded-xl bg-muted/50 transition-all focus:bg-background focus:ring-2 focus:ring-primary/20" />

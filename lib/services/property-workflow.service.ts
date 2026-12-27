@@ -84,10 +84,15 @@ export class PropertyWorkflowService {
   /**
    * Submit Property for Verification
    */
-  static async submitForVerification(propertyId: string, userId: string) {
+  static async submitForVerification(propertyId: string, userId: string, userRole?: string) {
     return db.$transaction(async (tx) => {
       const property = await tx.property.findUnique({ where: { id: propertyId } });
       if (!property) throw new Error("Property not found");
+
+      const isAdmin = (userRole || '').toUpperCase() === 'ADMIN';
+      if (!isAdmin && property.ownerId !== userId) {
+        throw new Error("Unauthorized to submit this property for verification");
+      }
 
       // Check if case already exists
       const existingCase = await tx.case.findFirst({
@@ -123,10 +128,12 @@ export class PropertyWorkflowService {
   }
 
   /**
-   * Update Property attributes when its Case status changes
+   * Update Property attributes when its Case status changes.
+   * Accepts an optional Prisma TransactionClient so writes stay atomic inside transactions (I19).
    */
-  static async syncPropertyWithCase(caseId: string) {
-    const caseItem = await db.case.findUnique({
+  static async syncPropertyWithCase(caseId: string, txClient?: any) {
+    const client = txClient || db;
+    const caseItem = await client.case.findUnique({
       where: { id: caseId },
       include: { property: { include: { documents: true } } }
     });
@@ -136,7 +143,7 @@ export class PropertyWorkflowService {
     const trustScore = this.calculateTrustScore(caseItem.status, caseItem.property);
     const riskLevel = this.calculateRisk(caseItem.property, caseItem.status);
 
-    let isVerified = false;
+    let isVerified = caseItem.property.isVerified;
     let publishedAt = caseItem.property.publishedAt;
     let propertyStatus = caseItem.property.status;
 
@@ -145,12 +152,19 @@ export class PropertyWorkflowService {
       publishedAt = publishedAt || new Date();
       propertyStatus = 'approved';
     } else if (caseItem.status === 'REJECTED') {
+      isVerified = false;
       propertyStatus = 'rejected';
+    } else if (caseItem.status === 'CLOSED') {
+      // A3: Closing a case keeps an already-published listing published
+      if (['approved', 'active'].includes((caseItem.property.status || '').toLowerCase())) {
+        propertyStatus = caseItem.property.status;
+      }
     } else {
+      isVerified = false;
       propertyStatus = 'pending';
     }
 
-    await db.property.update({
+    await client.property.update({
       where: { id: caseItem.propertyId },
       data: {
         trustScore,

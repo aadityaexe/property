@@ -48,7 +48,6 @@ export async function PUT(
     listingType: z.string().optional(),
     purpose: z.string().optional(),
     description: z.string().optional(),
-    status: z.string().optional(),
     features: z.array(z.string()).optional(),
     imageUrl: z.string().optional(),
     imageUrls: z.array(z.string()).optional(),
@@ -62,7 +61,18 @@ export async function PUT(
     );
   }
 
-  const { title, location, price, beds, baths, area, listingType, purpose, description, status, features, imageUrl, imageUrls } = parsed.data;
+  // Owners cannot directly modify moderation/approval status
+  if (body?.status !== undefined && (auth.user.role || '').toUpperCase() !== 'ADMIN') {
+    const requestedStatus = typeof body.status === 'string' ? body.status.trim().toLowerCase() : '';
+    if (requestedStatus !== (existing.status || '').toLowerCase()) {
+      return NextResponse.json(
+        { success: false, message: 'Owners cannot modify property moderation status' },
+        { status: 403 }
+      );
+    }
+  }
+
+  const { title, location, price, beds, baths, area, listingType, purpose, description, features, imageUrl, imageUrls } = parsed.data;
 
   const data: any = {};
   if (title !== undefined) data.title = title;
@@ -74,10 +84,24 @@ export async function PUT(
   if (listingType !== undefined) data.listingType = listingType;
   if (purpose !== undefined) data.purpose = purpose;
   if (description !== undefined) data.description = description;
-  if (status !== undefined) data.status = status;
   if (features !== undefined) data.features = features ? JSON.stringify(features) : null;
   if (imageUrl !== undefined) data.imageUrl = imageUrl;
   if (imageUrls !== undefined) data.imageUrls = imageUrls;
+
+  // A3: Editing price, location, title, or images of an approved/active listing requires re-review
+  const wasPublished = ['approved', 'active'].includes((existing.status || '').toLowerCase());
+  const criticalFieldChanged =
+    (title !== undefined && title !== existing.title) ||
+    (location !== undefined && location !== existing.location) ||
+    (price !== undefined && price !== existing.price) ||
+    (imageUrl !== undefined && imageUrl !== existing.imageUrl) ||
+    (imageUrls !== undefined && JSON.stringify(imageUrls) !== JSON.stringify(existing.imageUrls || []));
+
+  if (wasPublished && criticalFieldChanged && (auth.user.role || '').toUpperCase() !== 'ADMIN') {
+    data.status = 'pending';
+    data.isVerified = false;
+    data.verifiedBadge = false;
+  }
 
   const updated = await db.property.update({
     where: { id },
@@ -101,19 +125,14 @@ export async function DELETE(
   }
 
   try {
-    // MongoDB doesn't support cascade deletes — manually delete all related records first
-    await Promise.all([
-      db.inquiry.deleteMany({ where: { propertyId: id } }),
-      db.document.deleteMany({ where: { propertyId: id } }),
-      db.commissionRecord.deleteMany({ where: { propertyId: id } }),
-      db.tourBooking.deleteMany({ where: { propertyId: id } }),
-      db.govtServiceRequest.deleteMany({ where: { propertyId: id } }),
-      db.surveyTask.deleteMany({ where: { propertyId: id } }),
-    ]);
-    await db.property.delete({ where: { id } });
-    return NextResponse.json({ success: true, message: 'Property deleted' });
+    // Archive instead of destructive hard delete (A3) to preserve operational & audit history
+    await db.property.update({
+      where: { id },
+      data: { status: 'archived', isVerified: false, verifiedBadge: false },
+    });
+    return NextResponse.json({ success: true, message: 'Property archived' });
   } catch (err: any) {
-    console.error('Error deleting property:', err);
-    return NextResponse.json({ success: false, message: err?.message || 'Failed to delete property' }, { status: 500 });
+    console.error('Error archiving property:', err);
+    return NextResponse.json({ success: false, message: err?.message || 'Failed to archive property' }, { status: 500 });
   }
 }

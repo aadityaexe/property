@@ -32,7 +32,12 @@ export function PermissionsTab() {
       });
       if (res.ok) {
         const json = await res.json();
-        const data = Array.isArray(json.data) ? json.data : [];
+        const raw = json.data;
+        const data = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.members)
+            ? raw.members
+            : [];
         setPermissions(data);
         if (selectedItem) {
           const updated = data.find((i: any) => i.id === selectedItem.id);

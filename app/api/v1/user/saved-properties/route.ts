@@ -7,18 +7,27 @@ export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
   if (!isAuthenticated(auth)) return auth;
 
-  const user = await db.user.findUnique({
-    where: { id: auth.user.userId },
-    select: { savedPropertyIds: true },
+  const rows = await db.savedProperty.findMany({
+    where: { userId: auth.user.userId },
+    orderBy: { createdAt: 'desc' },
+    select: { propertyId: true },
   });
 
-  const ids = user?.savedPropertyIds ?? [];
+  const ids = rows.map((r) => r.propertyId);
   const properties = ids.length
     ? await db.property.findMany({
-        where: { id: { in: ids } },
+        where: { id: { in: ids }, status: { in: ['approved', 'active'] } },
         select: {
-          id: true, title: true, location: true, price: true,
-          beds: true, baths: true, area: true, listingType: true, imageUrl: true, status: true,
+          id: true,
+          title: true,
+          location: true,
+          price: true,
+          beds: true,
+          baths: true,
+          area: true,
+          listingType: true,
+          imageUrl: true,
+          status: true,
         },
       })
     : [];
@@ -32,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const savePropertySchema = z.object({
-    propertyId: z.string().min(1, 'propertyId is required')
+    propertyId: z.string().min(1, 'propertyId is required'),
   });
 
   const parsed = savePropertySchema.safeParse(body);
@@ -42,23 +51,20 @@ export async function POST(req: NextRequest) {
 
   const { propertyId } = parsed.data;
 
-  const property = await db.property.findUnique({ where: { id: propertyId } });
+  const property = await db.property.findFirst({
+    where: { id: propertyId, status: { in: ['approved', 'active'] } },
+    select: { id: true },
+  });
   if (!property) {
     return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
   }
 
-  const user = await db.user.findUnique({
-    where: { id: auth.user.userId },
-    select: { savedPropertyIds: true },
+  // Atomic idempotent upsert on unique (userId, propertyId) prevents concurrent lost updates (I32)
+  await db.savedProperty.upsert({
+    where: { userId_propertyId: { userId: auth.user.userId, propertyId } },
+    create: { userId: auth.user.userId, propertyId },
+    update: {},
   });
-
-  const currentSaved = user?.savedPropertyIds ?? [];
-  if (!currentSaved.includes(propertyId)) {
-    await db.user.update({
-      where: { id: auth.user.userId },
-      data: { savedPropertyIds: { set: [...currentSaved, propertyId] } },
-    });
-  }
 
   return NextResponse.json({ success: true, message: 'Property saved to favorites' });
 }
@@ -74,14 +80,8 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'propertyId is required' }, { status: 400 });
   }
 
-  const user = await db.user.findUnique({
-    where: { id: auth.user.userId },
-    select: { savedPropertyIds: true },
-  });
-
-  await db.user.update({
-    where: { id: auth.user.userId },
-    data: { savedPropertyIds: { set: (user?.savedPropertyIds ?? []).filter((id) => id !== propertyId) } },
+  await db.savedProperty.deleteMany({
+    where: { userId: auth.user.userId, propertyId },
   });
 
   return NextResponse.json({ success: true, message: 'Property removed from favorites' });

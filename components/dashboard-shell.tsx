@@ -142,7 +142,7 @@ export function DashboardShell({ children, navItems = [], navGroups, title, desc
 // ── Helper to redirect to the correct dashboard based on role ─────────────────
 
 export function getDashboardPath(role: UserRole): string {
-  const paths: Record<UserRole, string> = {
+  const paths: Record<string, string> = {
     user: "/dashboard/user",
     buyer: "/dashboard/user",
     seller: "/dashboard/user",
@@ -160,7 +160,8 @@ export function getDashboardPath(role: UserRole): string {
     AREA_MANAGER: "/dashboard/cases",
     STATE_HEAD: "/dashboard/cases",
   }
-  return paths[role] || "/"
+  const raw = String(role || "");
+  return paths[raw] || paths[raw.toUpperCase()] || paths[raw.toLowerCase()] || "/"
 }
 
 // ── Shared nav item renderer ──────────────────────────────────────────────────

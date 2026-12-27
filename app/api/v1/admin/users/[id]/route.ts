@@ -34,19 +34,40 @@ export async function PUT(
   const body = await req.json();
   const { role, status, firstName, lastName, email, phone } = body || {};
 
-  const validRoles = ['user', 'agent', 'surveyor', 'government', 'admin', 'renter'];
+  const VALID_APP_ROLES = [
+    'USER', 'BUYER', 'SELLER', 'RENTER', 'AGENT', 'SURVEYOR', 'GOVERNMENT', 'ADMIN',
+    'LEAD_EXECUTIVE', 'TEAM_LEADER', 'VERIFICATION_EXECUTIVE', 'QUALITY_CHECK',
+    'AREA_MANAGER', 'STATE_HEAD',
+  ];
   const validStatuses = ['active', 'suspended', 'banned'];
 
-  if (role && !validRoles.includes(role)) {
+  const normalizedRole = typeof role === 'string' ? role.trim().toUpperCase() : undefined;
+  const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : undefined;
+
+  if (role !== undefined && (!normalizedRole || !VALID_APP_ROLES.includes(normalizedRole))) {
     return NextResponse.json({ success: false, message: 'Invalid role' }, { status: 400 });
   }
-  if (status && !validStatuses.includes(status)) {
+  if (status !== undefined && (!normalizedStatus || !validStatuses.includes(normalizedStatus))) {
     return NextResponse.json({ success: false, message: 'Invalid status' }, { status: 400 });
   }
 
+  // Prevent admin self-lockout or self-demotion
+  if (id === auth.user.userId) {
+    if (normalizedStatus && normalizedStatus !== 'active') {
+      return NextResponse.json({ success: false, message: 'Cannot suspend or ban your own account' }, { status: 400 });
+    }
+    if (normalizedRole && normalizedRole !== 'ADMIN') {
+      return NextResponse.json({ success: false, message: 'Cannot remove your own admin role' }, { status: 400 });
+    }
+  }
+
   const updateData: any = {};
-  if (role !== undefined) updateData.role = role;
-  if (status !== undefined) updateData.status = status;
+  if (normalizedRole !== undefined) updateData.role = normalizedRole;
+  if (normalizedStatus !== undefined) updateData.status = normalizedStatus;
+  if (normalizedRole !== undefined || normalizedStatus !== undefined) {
+    const existingTarget = await db.user.findUnique({ where: { id }, select: { sessionVersion: true } });
+    updateData.sessionVersion = (existingTarget?.sessionVersion ?? 0) + 1;
+  }
   if (firstName !== undefined) updateData.firstName = firstName;
   if (lastName !== undefined) updateData.lastName = lastName;
   if (email !== undefined) updateData.email = email;
@@ -60,14 +81,21 @@ export async function PUT(
     },
   });
 
-  if (role) {
-    await logUserAction(auth.user.userId, 'user.role_changed', id, { newRole: role });
+  if (normalizedRole) {
+    await logUserAction(auth.user.userId, 'user.role_changed', id, { newRole: normalizedRole });
   }
-  if (status) {
-    await logUserAction(auth.user.userId, 'user.status_changed', id, { newStatus: status });
+  if (normalizedStatus) {
+    await logUserAction(auth.user.userId, 'user.status_changed', id, { newStatus: normalizedStatus });
   }
 
   return NextResponse.json({ success: true, data: updated });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return PUT(req, context);
 }
 
 export async function DELETE(

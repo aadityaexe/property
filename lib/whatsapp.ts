@@ -3,7 +3,7 @@
  */
 
 export function buildWhatsAppUrl({
-  phone = "+919876543210",
+  phone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "+919876543210",
   title = "Property",
   location = "",
   price = 0,
@@ -17,7 +17,8 @@ export function buildWhatsAppUrl({
   propertyId?: string
   customMessage?: string
 }) {
-  const cleanPhone = phone.replace(/[^0-9]/g, "") || "919876543210"
+  const fallback = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210").replace(/[^0-9]/g, "")
+  const cleanPhone = phone.replace(/[^0-9]/g, "") || fallback
   
   let text = ""
   

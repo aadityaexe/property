@@ -1,14 +1,24 @@
 import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
-const rawSecret = process.env.ENCRYPTION_KEY || process.env.JWT_SECRET || 'default-secret-key-32-chars-long1';
-const KEY = crypto.createHash('sha256').update(rawSecret).digest();
+
+function getEncryptionKey(): Buffer {
+  const configured = process.env.ENCRYPTION_KEY;
+  if (!configured) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FATAL: ENCRYPTION_KEY environment variable must be set in production.');
+    }
+    const devFallback = process.env.JWT_SECRET || 'dev-only-insecure-encryption-key-32';
+    return crypto.createHash('sha256').update(devFallback).digest();
+  }
+  return crypto.createHash('sha256').update(configured).digest();
+}
 
 export function encryptBankDetails(text: string | null | undefined): string | null {
   if (!text) return null;
   
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
+  const cipher = crypto.createCipheriv(ALGORITHM, getEncryptionKey(), iv);
   
   let encrypted = cipher.update(text, 'utf8', 'hex');
   encrypted += cipher.final('hex');
@@ -29,7 +39,7 @@ export function decryptBankDetails(encryptedText: string | null | undefined): st
     const authTag = Buffer.from(parts[1], 'hex');
     const encrypted = parts[2];
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, KEY, iv);
+    const decipher = crypto.createDecipheriv(ALGORITHM, getEncryptionKey(), iv);
     decipher.setAuthTag(authTag);
 
     let decrypted = decipher.update(encrypted, 'hex', 'utf8');

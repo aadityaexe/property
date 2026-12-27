@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
   const where: any = {
     agentId: auth.user.userId,
     status: 'active',
+    ...(status ? { inquiry: { leadStatus: status } } : {}),
   };
 
   const assignments = await db.leadAssignment.findMany({

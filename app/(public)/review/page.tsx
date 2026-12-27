@@ -90,7 +90,7 @@ export default function ReviewPage() {
             ) : isAuthenticated === false ? (
               <div className="text-center py-12">
                 <p className="mb-6 text-muted-foreground">You must be logged in to leave a review.</p>
-                <Button onClick={() => router.push("/login")} className="w-full sm:w-auto px-8">
+                <Button onClick={() => router.push("/auth/login")} className="w-full sm:w-auto px-8">
                   Go to Login
                 </Button>
               </div>

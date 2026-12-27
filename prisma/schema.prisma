@@ -16,6 +16,7 @@ model User {
   phone     String?
   role      AppRole  @default(USER)
   status    String   @default("active") // active, suspended, banned
+  sessionVersion Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   resetToken       String?
@@ -73,6 +74,7 @@ model Profile {
   avatarUrl     String?
   bio           String?
   bankDetails   String?
+  bankKeyVersion Int?
 }
 
 model Property {
@@ -94,22 +96,24 @@ model Property {
   listingType String
   purpose     String  @default("sale")
   imageUrl    String?
-  imageUrls   String[]
+  imageUrls   String[] @default([])
   features    String?
 
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   soldDate   DateTime?
+  archivedAt DateTime?
+  version    Int       @default(0)
   commission Float?
 
   // Verification & Trust fields
   trustScore         Float?
   riskLevel          String?
   verifiedBadge      Boolean   @default(false)
-  safetyRating       Float?    @default(8.8)
-  legalSafety        Float?    @default(9.2)
-  neighborhoodSafety Float?    @default(8.5)
-  investmentSafety   Float?    @default(8.9)
+  safetyRating       Float?
+  legalSafety        Float?
+  neighborhoodSafety Float?
+  investmentSafety   Float?
   whatsappPhone      String?
   publishedAt        DateTime?
 
@@ -127,6 +131,9 @@ model Property {
   @@index([ownerId])
   @@index([status])
   @@index([status, listingType, price])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([ownerId, createdAt(sort: Desc)])
 }
 
 model Inquiry {
@@ -140,6 +147,8 @@ model Inquiry {
   status       String    @default("new")
   priority     String    @default("medium")
   notes        String?
+  customerMessage String?
+  version      Int       @default(0)
   nextFollowUp DateTime?
 
   // Lead Pipeline Fields
@@ -172,6 +181,12 @@ model Document {
   rejectionReason String?
   verifiedAt      DateTime?
   verifiedById    String?   @db.ObjectId
+
+  // Storage & revision provenance (D3)
+  storagePublicId     String?
+  storageResourceType String?
+  supersedesId        String? @db.ObjectId
+  version             Int     @default(0)
 
   userId     String?   @db.ObjectId
   user       User?     @relation(fields: [userId], references: [id])
@@ -376,6 +391,8 @@ model Notification {
 
   @@index([userId])
   @@index([isRead])
+  @@index([isRead, createdAt(sort: Desc)])
+  @@index([userId, isRead, createdAt(sort: Desc)])
 }
 
 model TourBooking {
@@ -528,6 +545,7 @@ model FollowUp {
   @@index([assignedToId])
   @@index([status])
   @@index([scheduledAt])
+  @@index([assignedToId, status, scheduledAt])
 }
 
 model SiteSettings {
@@ -656,6 +674,7 @@ model Case {
   approvedAt      DateTime?
   closedAt        DateTime?
   workflowStage   Int          @default(1)
+  version         Int          @default(0)
   
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -671,6 +690,8 @@ model Case {
   @@index([currentRole])
   @@index([caseType])
   @@index([propertyId])
+  @@index([currentAssignee, status, updatedAt(sort: Desc)])
+  @@index([currentRole, status, createdAt(sort: Desc)])
 }
 
 model CaseTransfer {
@@ -710,13 +731,17 @@ model CaseActivityLog {
 }
 
 model OtpVerification {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  email     String
-  code      String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  email      String
+  code       String
+  purpose    String    @default("login")
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
 
   @@index([email])
+  @@index([expiresAt])
 }
 
 model SavedSearch {
@@ -732,4 +757,64 @@ model SavedSearch {
 
   @@index([userId])
   @@index([alertEnabled])
+}
+
+// D2 — Atomic coordination and durable events
+model IdempotencyRecord {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  actorId     String   @db.ObjectId
+  operation   String
+  key         String
+  requestHash String
+  resourceId  String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([actorId, operation, key])
+  @@index([expiresAt])
+}
+
+model OutboxEvent {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  eventKey    String    @unique
+  type        String
+  aggregateId String
+  payload     Json
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  leaseUntil  DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, availableAt])
+}
+
+model ActiveCaseKey {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  propertyId String   @db.ObjectId
+  caseType   CaseType
+  caseId     String   @unique @db.ObjectId
+
+  @@unique([propertyId, caseType])
+}
+
+model SavedProperty {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  propertyId String   @db.ObjectId
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([propertyId])
+}
+
+model SavedSearchDelivery {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  savedSearchId String   @db.ObjectId
+  propertyId    String   @db.ObjectId
+  eventKey      String
+  createdAt     DateTime @default(now())
+
+  @@unique([savedSearchId, propertyId, eventKey])
 }

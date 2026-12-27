@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get('status') || '';
 
   const where: Record<string, unknown> = {};
-  if (auth.user.role !== 'admin' && auth.user.role !== 'team') {
+  const userRole = (auth.user.role || '').toUpperCase();
+  if (userRole !== 'ADMIN' && userRole !== 'TEAM' && userRole !== 'TEAM_LEADER') {
     where.userId = auth.user.userId;
   }
   if (type) where.type = type;
@@ -48,6 +49,34 @@ export async function POST(req: NextRequest) {
       { success: false, message: 'title, url and type are required' },
       { status: 400 }
     );
+  }
+
+  if (propertyId) {
+    const property = await db.property.findUnique({
+      where: { id: propertyId },
+      select: { id: true, ownerId: true },
+    });
+    if (!property) {
+      return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
+    }
+    const role = (auth.user.role || '').toUpperCase();
+    const isAdmin = role === 'ADMIN';
+    const isOwner = property.ownerId === auth.user.userId;
+    if (!isAdmin && !isOwner) {
+      const assignedSurvey =
+        role === 'SURVEYOR'
+          ? await db.surveyTask.findFirst({
+              where: { propertyId, surveyorId: auth.user.userId },
+              select: { id: true },
+            })
+          : null;
+      if (!assignedSurvey) {
+        return NextResponse.json(
+          { success: false, message: 'Forbidden: you cannot attach documents to this property' },
+          { status: 403 }
+        );
+      }
+    }
   }
 
   const document = await db.document.create({

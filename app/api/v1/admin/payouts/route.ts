@@ -54,6 +54,26 @@ export async function PUT(req: NextRequest) {
 
     const { id, status, remarks } = parsed.data;
 
+    const existing = await db.payoutRequest.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ success: false, message: 'Payout request not found' }, { status: 404 });
+    }
+
+    const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+      pending: ['approved', 'rejected'],
+      approved: ['paid', 'rejected'],
+      paid: [],
+      rejected: [],
+    };
+
+    const allowedNext = ALLOWED_TRANSITIONS[(existing.status || '').toLowerCase()] || [];
+    if (status !== existing.status && !allowedNext.includes(status)) {
+      return NextResponse.json(
+        { success: false, message: `Invalid payout status transition from ${existing.status} to ${status}` },
+        { status: 409 }
+      );
+    }
+
     const updated = await db.payoutRequest.update({
       where: { id },
       data: {

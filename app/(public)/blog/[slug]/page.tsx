@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { db } from "@/lib/db"
 import sanitizeHtml from 'sanitize-html'
 import type { Metadata } from "next"
-import { getBlogArticleSchema } from "@/lib/seo/schema"
+import { getBlogArticleSchema, safeJsonLd } from "@/lib/seo/schema"
 
 export const revalidate = 60;
 
@@ -78,7 +78,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <article className="min-h-screen bg-muted/30 pb-20 pt-28 sm:pt-36">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       
       {/* Hero Section */}
       <div className="mx-auto max-w-4xl px-4 lg:px-8 mb-10">

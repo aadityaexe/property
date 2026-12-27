@@ -13,7 +13,8 @@ export async function PUT(
   const body = await req.json();
   const { status, notes, priority } = body || {};
 
-  const isAdmin = auth.user.role === 'admin' || auth.user.role === 'agent';
+  const normalizedRole = (auth.user.role || '').toUpperCase();
+  const isAdmin = normalizedRole === 'ADMIN' || normalizedRole === 'AGENT';
 
   // Only the property owner (seller view) can update inquiry status
   const inquiry = await db.inquiry.findUnique({

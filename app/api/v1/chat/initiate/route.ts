@@ -17,7 +17,8 @@ export async function POST(req: NextRequest) {
     if (targetUserId) {
       targetUser = await db.user.findUnique({ where: { id: targetUserId } });
     } else if (targetRole) {
-      targetUser = await db.user.findFirst({ where: { role: targetRole, status: 'active' } });
+      const normalizedTargetRole = String(targetRole).trim().toUpperCase();
+      targetUser = await db.user.findFirst({ where: { role: normalizedTargetRole as any, status: 'active' } });
     }
 
     if (!targetUser) {
@@ -29,8 +30,8 @@ export async function POST(req: NextRequest) {
 
     // Direct messaging restriction: Only admins can communicate with users
     // (Users can only communicate with admins, admins can communicate with anyone)
-    const isTargetAdmin = (targetUser.role as string) === 'ADMIN' || (targetUser.role as string) === 'admin';
-    const isAuthAdmin = auth.user.role === 'ADMIN' || auth.user.role === 'admin';
+    const isTargetAdmin = String(targetUser.role || '').toUpperCase() === 'ADMIN';
+    const isAuthAdmin = String(auth.user.role || '').toUpperCase() === 'ADMIN';
     if (!isAuthAdmin && !isTargetAdmin) {
       return NextResponse.json(
         { success: false, message: 'Direct messaging is restricted to admin communications only.' },

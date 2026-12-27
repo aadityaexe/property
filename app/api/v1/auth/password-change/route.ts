@@ -38,7 +38,13 @@ export async function POST(req: NextRequest) {
   }
 
   const hashed = await hashPassword(newPassword);
-  await db.user.update({ where: { id: user.id }, data: { password: hashed } });
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      password: hashed,
+      sessionVersion: (user.sessionVersion ?? 0) + 1,
+    },
+  });
 
   return NextResponse.json({ success: true, message: 'Password changed successfully' });
 }

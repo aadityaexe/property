@@ -7,7 +7,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 
@@ -18,7 +18,7 @@ export async function GET(
       where: { id },
       include: {
         owner: {
-          select: { id: true, firstName: true, lastName: true, phone: true, email: true, profile: true },
+          select: { id: true, firstName: true, lastName: true, phone: true, email: true },
         },
         surveyTasks: {
           orderBy: { createdAt: 'desc' },

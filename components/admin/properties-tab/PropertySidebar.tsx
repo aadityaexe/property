@@ -136,7 +136,7 @@ export function PropertySidebar({
                   <div className="flex flex-col gap-2">
                     {selectedProperty.documents && selectedProperty.documents.length > 0 ? (
                       selectedProperty.documents.slice(0, 4).map((doc: any, i: number) => (
-                        <a key={i} href={doc.url || '#'} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-2 rounded-lg border border-gray-100 bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer group">
+                        <a key={i} href={doc.id ? `/api/v1/documents/${doc.id}/download?redirect=1` : (doc.url || '#')} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-2 rounded-lg border border-gray-100 bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer group">
                           <div className="flex items-center gap-2.5 overflow-hidden">
                             <div className={`p-1.5 rounded-md shrink-0 ${doc.status === 'verified' ? 'bg-[#e6f4ea] text-[#1e8e3e]' : 'bg-orange-50 text-orange-500'}`}>
                               <FileText className="h-4 w-4" />

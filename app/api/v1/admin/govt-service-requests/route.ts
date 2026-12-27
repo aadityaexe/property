@@ -5,7 +5,7 @@ import { notifyUser } from '@/lib/notifications/dispatch';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 
@@ -78,7 +78,7 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 

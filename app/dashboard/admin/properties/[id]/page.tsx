@@ -451,7 +451,7 @@ export default function AdminPropertyDetailsPage() {
                           <FileText className="h-4 w-4 text-[#004733]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <a href={doc.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-gray-900 hover:text-[#004733]">{doc.title}</a>
+                          <a href={`/api/v1/documents/${doc.id}/download?redirect=1`} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-gray-900 hover:text-[#004733]">{doc.title}</a>
                           <span className="text-[10px] font-semibold uppercase text-gray-400">{doc.type.replace('_', ' ')}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">

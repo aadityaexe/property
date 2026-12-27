@@ -41,15 +41,29 @@ export async function POST(req: NextRequest) {
     // Hash the new password
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    // Update user and clear reset token
-    await db.user.update({
-      where: { id: user.id },
+    // Atomically consume reset token once and update password
+    const consumed = await db.user.updateMany({
+      where: {
+        id: user.id,
+        resetToken: token,
+        resetTokenExpiry: {
+          gt: new Date(),
+        },
+      },
       data: {
         password: hashedPassword,
         resetToken: null,
         resetTokenExpiry: null,
+        sessionVersion: (user.sessionVersion ?? 0) + 1,
       },
     });
+
+    if (consumed.count !== 1) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid or expired reset token' },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({ success: true, message: 'Password has been successfully reset.' });
   } catch (error: any) {

@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Direct messaging restriction: Only admins can communicate with users
-  if (auth.user.role !== 'admin') {
+  if ((auth.user.role || '').toUpperCase() !== 'ADMIN') {
     // If the creator is not an admin, they can only invite admins
     const targetUsers = await db.user.findMany({
       where: { id: { in: participantIds } },

@@ -257,7 +257,7 @@ export default function DocumentsDashboard() {
                         )}
                         {doc.url && (
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary/80 hover:bg-primary/10" asChild>
-                            <a href={doc.url} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /></a>
+                            <a href={`/api/v1/documents/${doc.id}/download?redirect=1`} target="_blank" rel="noreferrer"><Eye className="h-4 w-4" /></a>
                           </Button>
                         )}
                         {/* Only allow delete of non-pending docs */}

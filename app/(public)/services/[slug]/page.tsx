@@ -113,7 +113,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                       <span className="text-lg font-bold text-foreground">{formatINR(gs.fee)}</span>
                       <span className="text-sm font-medium text-muted-foreground">{gs.estimatedDays} Days</span>
                     </div>
-                    <Link href={`/dashboard/user?tab=govt-requests&service=${encodeURIComponent(gs.name)}`}>
+                    <Link href={`/dashboard/user/govt-services?service=${encodeURIComponent(gs.name)}`}>
                       <Button className="w-full gap-2 transition-transform hover:scale-[1.02]">
                         Apply Now <ArrowRight className="h-4 w-4" />
                       </Button>

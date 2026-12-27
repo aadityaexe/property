@@ -28,7 +28,52 @@ export async function requireAuth(req: NextRequest): Promise<AuthResult> {
       { status: 401 }
     );
   }
-  return { user: payload };
+
+  // Verify account is still active and session has not been revoked
+  try {
+    const dbUser = await db.user.findUnique({
+      where: { id: payload.userId },
+      select: { id: true, role: true, status: true },
+    });
+
+    if (!dbUser) {
+      return NextResponse.json(
+        { success: false, message: 'Session is no longer valid' },
+        { status: 401 }
+      );
+    }
+
+    if ((dbUser.status || '').toLowerCase() !== 'active') {
+      return NextResponse.json(
+        { success: false, message: 'Account is inactive or suspended' },
+        { status: 401 }
+      );
+    }
+
+    const dbSessionVersion = (dbUser as any).sessionVersion;
+    if (
+      payload.sv !== undefined &&
+      typeof dbSessionVersion === 'number' &&
+      payload.sv !== dbSessionVersion
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'Session has been revoked' },
+        { status: 401 }
+      );
+    }
+
+    return {
+      user: {
+        ...payload,
+        role: (dbUser.role || payload.role || '').toUpperCase(),
+      },
+    };
+  } catch {
+    return NextResponse.json(
+      { success: false, message: 'Unable to verify session' },
+      { status: 401 }
+    );
+  }
 }
 
 /**
@@ -90,9 +135,10 @@ export async function requirePermission(
 export async function getUserPermissions(userId: string): Promise<string[] | null> {
   try {
     const perm = await db.permission.findUnique({ where: { userId } });
-    return perm?.permissions ?? null;
+    return perm ? perm.permissions : null;
   } catch {
-    return null;
+    // Fail closed: permission lookup errors must never fall back to role defaults
+    return [];
   }
 }
 

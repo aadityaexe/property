@@ -100,14 +100,57 @@ function getStatusForRole(role: string): CaseStatus {
 export class CaseTransferService {
 
   /**
-   * Validate if a forward transfer is allowed based on the hierarchy matrix.
+   * Validate if a forward transfer is allowed based on the hierarchy matrix
+   * and optional per-case-type flow rules (I20).
    */
-  static validateTransfer(fromRole: string, toRole: string): boolean {
+  static validateTransfer(fromRole: string, toRole: string, caseType?: string): boolean {
     const from = normalizeRole(fromRole);
     const to = normalizeRole(toRole);
     if (from === 'ADMIN') return true; // Admin can transfer to anyone
+
+    if (caseType && CASE_TYPE_FLOWS[caseType]) {
+      const flow = CASE_TYPE_FLOWS[caseType];
+      const fromIdx = flow.indexOf(from);
+      const toIdx = flow.indexOf(to);
+      if (fromIdx === -1 || toIdx === -1) return false;
+      return toIdx === fromIdx + 1 || toIdx === fromIdx - 1;
+    }
+
     const allowed = TRANSFER_RULES[from];
     return allowed?.includes(to) || false;
+  }
+
+  /**
+   * Atomically claim an unassigned intake case matching the caller's role (I20).
+   */
+  static async claimCase(caseId: string, userId: string, userRole: string) {
+    const normalizedRole = normalizeRole(userRole);
+    return db.$transaction(async (tx) => {
+      const claimed = await tx.case.updateMany({
+        where: {
+          id: caseId,
+          currentRole: normalizedRole as AppRole,
+          OR: [{ currentAssignee: { isSet: false } }, { currentAssignee: null }],
+        },
+        data: {
+          currentAssignee: userId,
+          status: normalizedRole === 'LEAD_EXECUTIVE' ? 'ASSIGNED' : undefined,
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new Error('Case is already assigned or not available for your role');
+      }
+      const updated = await tx.case.findUnique({ where: { id: caseId } });
+      await tx.caseActivityLog.create({
+        data: {
+          caseId,
+          userId,
+          action: 'CLAIMED',
+          newValue: JSON.stringify({ assignee: userId, role: normalizedRole }),
+        },
+      });
+      return updated;
+    });
   }
 
   /**
@@ -150,8 +193,8 @@ export class CaseTransferService {
         throw new Error('Only the current assignee can transfer this case');
       }
 
-      // Transfer matrix validation
-      if (!this.validateTransfer(fromRole, toRole)) {
+      // Transfer matrix & case-type flow validation (I20)
+      if (!this.validateTransfer(fromRole, toRole, caseItem.caseType)) {
         throw new Error(
           `Transfer not allowed: ${this.getRoleDisplay(fromRole)} cannot transfer to ${this.getRoleDisplay(toRole)}`
         );
@@ -204,7 +247,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(toUserId, 'CASE_TRANSFERRED', {
@@ -286,7 +329,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(toUserId, 'CASE_RETURNED', {
@@ -378,7 +421,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(targetUser.id, 'CASE_ESCALATED', {
@@ -433,7 +476,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_APPROVED', {
@@ -477,7 +520,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_PUBLISHED', {
@@ -531,7 +574,7 @@ export class CaseTransferService {
       });
 
       if (updatedCase.propertyId) {
-        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id);
+        await PropertyWorkflowService.syncPropertyWithCase(updatedCase.id, tx);
       }
 
       notifyUser(caseItem.createdBy, 'CASE_CLOSED', {
@@ -584,10 +627,17 @@ export class CaseTransferService {
       } else if (createdByMe) {
         where.createdBy = userId;
       } else {
-        // Default: show cases assigned to user or created by user
+        // Default: show cases assigned to user, created by user, or unassigned intake cases for their role
+        const intakeRoles = Object.keys(ROLE_DISPLAY).filter((r) => r !== 'CUSTOMER' && r !== 'ADMIN');
         where.OR = [
           { currentAssignee: userId },
-          { createdBy: userId }
+          { createdBy: userId },
+          ...(intakeRoles.includes(normalizedRole)
+            ? [{
+                currentRole: normalizedRole as AppRole,
+                OR: [{ currentAssignee: { isSet: false } }, { currentAssignee: null }],
+              }]
+            : []),
         ];
       }
     }

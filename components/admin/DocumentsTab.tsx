@@ -403,7 +403,7 @@ export function DocumentsTab() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => window.open(doc.url, '_blank')}>View Document <ExternalLink className="ml-2 h-3.5 w-3.5" /></DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => window.open(`/api/v1/documents/${doc.id}/download?redirect=1`, '_blank')}>View Document <ExternalLink className="ml-2 h-3.5 w-3.5" /></DropdownMenuItem>
                               <DropdownMenuItem onClick={() => setSelectedItem(isPanelOpenForThis ? null : doc)}>Document Details</DropdownMenuItem>
                               {doc.status !== 'verified' && <DropdownMenuItem onClick={() => handleUpdateStatus(doc.id, 'verified')}>Mark Verified</DropdownMenuItem>}
                               {doc.status !== 'rejected' && <DropdownMenuItem className="text-rose-600" onClick={() => setRejectModalDoc(doc)}>Reject with Reason</DropdownMenuItem>}

@@ -19,15 +19,26 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           orderBy: { createdAt: 'desc' },
           take: 5,
           include: {
-            fromUser: { select: { firstName: true, lastName: true, email: true } },
-            toUser: { select: { firstName: true, lastName: true, email: true } }
+            fromUser: { select: { id: true, firstName: true, lastName: true, email: true } },
+            toUser: { select: { id: true, firstName: true, lastName: true, email: true } }
           }
         },
         _count: { select: { activityLogs: true, transfers: true } }
       }
     });
 
-    if (!caseItem) return NextResponse.json({ success: false, message: 'Case not found'  }, { status: 404 });
+    if (!caseItem) return NextResponse.json({ success: false, message: 'Case not found' }, { status: 404 });
+
+    const callerId = authResult.user.userId;
+    const isAdmin = (authResult.user.role || '').toUpperCase() === 'ADMIN';
+    const isParticipant =
+      caseItem.createdBy === callerId ||
+      caseItem.currentAssignee === callerId ||
+      caseItem.transfers.some((t) => t.fromUserId === callerId || t.toUserId === callerId);
+
+    if (!isAdmin && !isParticipant) {
+      return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+    }
 
     return NextResponse.json({ success: true, data: caseItem });
   } catch (error) {

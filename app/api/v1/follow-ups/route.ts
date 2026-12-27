@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (status) where.status = status;
 
   // Scoping: Agents only see their assigned follow-ups
-  if (auth.user.role === 'agent') {
+  if ((auth.user.role || '').toUpperCase() === 'AGENT') {
     where.assignedToId = auth.user.userId;
   }
 
@@ -57,10 +57,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const userRole = (auth.user.role || '').toUpperCase();
+  const isAgent = userRole === 'AGENT';
+
   // Determine assignTo — if agent, can only assign to themselves (unless admin/team)
   let targetAssignee = assignedToId || auth.user.userId;
-  if (auth.user.role === 'agent' && assignedToId && assignedToId !== auth.user.userId) {
+  if (isAgent && assignedToId && assignedToId !== auth.user.userId) {
     return NextResponse.json({ success: false, message: 'Agents can only assign follow-ups to themselves' }, { status: 403 });
+  }
+
+  if (isAgent) {
+    const inquiry = await db.inquiry.findUnique({ where: { id: inquiryId } });
+    if (!inquiry) {
+      return NextResponse.json({ success: false, message: 'Inquiry not found' }, { status: 404 });
+    }
+    if (inquiry.assignedAgentId !== auth.user.userId && inquiry.agentId !== auth.user.userId) {
+      return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+    }
   }
 
   const followUp = await db.followUp.create({
@@ -102,7 +115,7 @@ export async function PUT(req: NextRequest) {
   }
 
   // Scoping check for agents
-  if (auth.user.role === 'agent' && existing.assignedToId !== auth.user.userId) {
+  if ((auth.user.role || '').toUpperCase() === 'AGENT' && existing.assignedToId !== auth.user.userId) {
     return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
   }
 

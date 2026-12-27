@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { ScrollToTop } from "@/components/scroll-to-top"
 import { FloatingWhatsapp } from "@/components/floating-whatsapp"
 import db from "@/lib/db"
-import { getBaseSchemas } from "@/lib/seo/schema"
+import { getBaseSchemas, safeJsonLd } from "@/lib/seo/schema"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   let logoUrl = null;
@@ -20,7 +20,7 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <div className="flex min-h-screen flex-col">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(getBaseSchemas(siteUrl, logoUrl)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(getBaseSchemas(siteUrl, logoUrl)) }} />
       <SiteHeader logoUrl={logoUrl} />
       <main className="flex-1">{children}</main>
       <SiteFooter />

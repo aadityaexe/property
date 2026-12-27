@@ -22,6 +22,15 @@ export async function POST(
     return NextResponse.json({ success: false, message: 'Lead not found' }, { status: 404 });
   }
 
+  const userRole = (auth.user.role || '').toUpperCase();
+  const isAdmin = userRole === 'ADMIN';
+  const isAssigned =
+    existing.assignedAgentId === auth.user.userId || existing.agentId === auth.user.userId;
+
+  if (!isAdmin && !isAssigned) {
+    return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+  }
+
   // Determine who to assign the follow-up to.
   // Defaults to the agent assigned to the lead, otherwise the user creating it.
   const assignedToId = existing.assignedAgentId || auth.user.userId;

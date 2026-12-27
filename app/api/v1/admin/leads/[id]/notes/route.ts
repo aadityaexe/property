@@ -22,6 +22,15 @@ export async function POST(
     return NextResponse.json({ success: false, message: 'Lead not found' }, { status: 404 });
   }
 
+  const userRole = (auth.user.role || '').toUpperCase();
+  const isAdmin = userRole === 'ADMIN';
+  const isAssigned =
+    existing.assignedAgentId === auth.user.userId || existing.agentId === auth.user.userId;
+
+  if (!isAdmin && !isAssigned) {
+    return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+  }
+
   // Create an audit log entry for the note
   await logLeadAction(auth.user.userId, 'note.added', id, { notes });
 

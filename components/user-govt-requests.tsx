@@ -20,8 +20,9 @@ function StatusTimeline({ status }: { status: string }) {
     { key: 'completed', label: 'Completed' }
   ];
 
-  const isRejected = status === 'rejected';
-  let currentIndex = steps.findIndex(s => s.key === status);
+  const normalizedStatus = status === 'in_progress' ? 'processing' : status;
+  const isRejected = normalizedStatus === 'rejected';
+  let currentIndex = steps.findIndex(s => s.key === normalizedStatus);
   if (currentIndex === -1) currentIndex = 0;
   if (isRejected) currentIndex = 2;
 

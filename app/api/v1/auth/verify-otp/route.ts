@@ -7,6 +7,7 @@ import { z } from 'zod';
 const verifyOtpSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
   code: z.string().length(6, 'OTP must be 6 digits'),
+  purpose: z.enum(['login', 'register', 'forgot_password']).optional().default('login'),
 });
 
 export async function POST(req: NextRequest) {
@@ -32,14 +33,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, code } = result.data;
+    const { email, code, purpose } = result.data;
     const cleanEmail = email.toLowerCase().trim();
 
-    // Find valid unexpired OTP record
+    // Find valid unexpired purpose-matched OTP record
     const otpRecord = await db.otpVerification.findFirst({
       where: {
         email: cleanEmail,
         code,
+        purpose,
         expiresAt: {
           gt: new Date(),
         },
@@ -53,10 +55,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Delete verified OTP record so it cannot be reused
-    await db.otpVerification.delete({
-      where: { id: otpRecord.id },
+    // Atomically consume OTP record so concurrent attempts cannot reuse it
+    const consumed = await db.otpVerification.deleteMany({
+      where: {
+        id: otpRecord.id,
+        email: cleanEmail,
+        code,
+        purpose,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
     });
+
+    if (consumed.count !== 1) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid or expired OTP code.' },
+        { status: 400 }
+      );
+    }
 
     // Check if user exists
     let user = await db.user.findUnique({
@@ -89,7 +106,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const token = generateToken({ userId: user.id, role: user.role });
+    const token = generateToken({ userId: user.id, role: user.role, sv: user.sessionVersion ?? 0 });
 
     const userWithoutPassword = {
       id: user.id,

@@ -10,7 +10,7 @@ export async function GET(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   const task = await db.surveyTask.findFirst({
     where: { id, ...(isAdmin ? {} : { surveyorId: auth.user.userId }) },
@@ -32,7 +32,7 @@ export async function PUT(
   if (!isAuthenticated(auth)) return auth;
 
   const { id } = await params;
-  const isAdmin = auth.user.role === 'admin';
+  const isAdmin = (auth.user.role || '').toUpperCase() === 'ADMIN';
 
   const existing = await db.surveyTask.findFirst({
     where: { id, ...(isAdmin ? {} : { surveyorId: auth.user.userId }) },
@@ -52,8 +52,9 @@ export async function PUT(
     data: {
       status,
       notes,
-      rating: rating !== undefined ? parseFloat(rating) : undefined,
-      completedAt: status === 'completed' ? new Date() : undefined,
+      // A6: Only admins may rate surveys (no surveyor self-rating)
+      ...(isAdmin && rating !== undefined ? { rating: parseFloat(rating) } : {}),
+      completedAt: status === 'completed' ? new Date() : (status ? null : undefined),
     },
   });
 

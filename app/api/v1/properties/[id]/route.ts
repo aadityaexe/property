@@ -8,10 +8,10 @@ export async function GET(
   const { id } = await params;
 
   const property = await db.property.findFirst({
-    where: { id, status: { in: ['approved', 'active', 'pending'] } },
+    where: { id, status: { in: ['approved', 'active'] } },
     include: {
       owner: {
-        select: { id: true, firstName: true, lastName: true, phone: true, email: true, profile: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, email: true },
       },
     },
   });
@@ -29,7 +29,7 @@ export async function PATCH(
 ) {
   const { requireAuth, isAuthenticated } = await import('@/lib/api-auth');
   const auth = await requireAuth(req);
-  if (!isAuthenticated(auth) || auth.user.role !== 'admin') {
+  if (!isAuthenticated(auth) || (auth.user.role || '').toUpperCase() !== 'ADMIN') {
     return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
   }
 

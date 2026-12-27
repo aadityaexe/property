@@ -38,11 +38,25 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, ...data } = body || {};
-    if (data.rating) data.rating = Number(data.rating);
+    const { id, name, location, text, rating, isApproved } = body || {};
+    if (!id) return NextResponse.json({ success: false, error: 'ID is required' }, { status: 400 });
+
+    const updateData: Record<string, any> = {};
+    if (name !== undefined) updateData.name = String(name).trim();
+    if (location !== undefined) updateData.location = String(location).trim();
+    if (text !== undefined) updateData.text = String(text).trim();
+    if (rating !== undefined) {
+      const n = Number(rating);
+      if (!Number.isFinite(n) || n < 1 || n > 5) {
+        return NextResponse.json({ success: false, error: 'Rating must be between 1 and 5' }, { status: 400 });
+      }
+      updateData.rating = Math.round(n);
+    }
+    if (isApproved !== undefined) updateData.isApproved = Boolean(isApproved);
+
     const testimonial = await db.testimonial.update({
       where: { id },
-      data,
+      data: updateData,
     });
     return NextResponse.json({ success: true, data: testimonial });
   } catch (error: any) {

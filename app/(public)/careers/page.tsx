@@ -1,4 +1,5 @@
 import { MapPin, Briefcase, ArrowRight } from "lucide-react"
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,8 +35,10 @@ export default function CareersPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant="secondary">{job.department}</Badge>
-                <Button size="sm" variant="outline" className="gap-1">
-                  Apply <ArrowRight className="h-3 w-3" />
+                <Button size="sm" variant="outline" className="gap-1" asChild>
+                  <Link href="/contact">
+                    Apply <ArrowRight className="h-3 w-3" />
+                  </Link>
                 </Button>
               </div>
             </CardContent>

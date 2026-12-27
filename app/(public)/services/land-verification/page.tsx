@@ -39,11 +39,11 @@ export default function LandVerificationPage() {
               </ul>
               
               <div className="mt-10 flex gap-4">
-                <Button size="lg" className="px-8 rounded-xl h-14 text-base font-semibold">
-                  Request Verification
+                <Button size="lg" className="px-8 rounded-xl h-14 text-base font-semibold" asChild>
+                  <Link href="/contact">Request Verification</Link>
                 </Button>
-                <Button size="lg" variant="outline" className="px-8 rounded-xl h-14 text-base font-semibold border-primary/20 text-primary hover:bg-primary/5">
-                  Talk to Expert
+                <Button size="lg" variant="outline" className="px-8 rounded-xl h-14 text-base font-semibold border-primary/20 text-primary hover:bg-primary/5" asChild>
+                  <Link href="/contact">Talk to Expert</Link>
                 </Button>
               </div>
             </AnimatedSection>
