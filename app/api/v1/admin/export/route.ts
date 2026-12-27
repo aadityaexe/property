@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
       if (toDate) dateFilter.createdAt.lte = new Date(toDate);
     }
 
+    const MAX_EXPORT_ROWS = 5000;
     let records: Record<string, any>[] = [];
     const filename = `bharat-bhoomi-${type}-${new Date().toISOString().split('T')[0]}`;
 
@@ -32,6 +33,7 @@ export async function GET(req: NextRequest) {
         if (status) where.status = status;
         const raw = await db.property.findMany({
           where,
+          take: MAX_EXPORT_ROWS,
           orderBy: { createdAt: 'desc' },
           include: { owner: { select: { email: true, firstName: true, lastName: true } } },
         });
@@ -57,7 +59,18 @@ export async function GET(req: NextRequest) {
         if (status) where.status = status;
         const raw = await db.user.findMany({
           where,
+          take: MAX_EXPORT_ROWS,
           orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            role: true,
+            phone: true,
+            status: true,
+            createdAt: true,
+          },
         });
         records = raw.map(u => ({
           ID: u.id,
@@ -76,6 +89,7 @@ export async function GET(req: NextRequest) {
         if (status) where.status = status;
         const raw = await db.inquiry.findMany({
           where,
+          take: MAX_EXPORT_ROWS,
           orderBy: { createdAt: 'desc' },
           include: {
             user: { select: { email: true, firstName: true, lastName: true, phone: true } },
