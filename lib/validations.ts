@@ -15,15 +15,18 @@ export const userRegistrationSchema = z.object({
 });
 
 export const propertyCreateSchema = z.object({
-  title: z.string().min(5, 'Title is required'),
-  description: z.string().min(10).optional(),
-  location: z.string().min(5, 'Location is required'),
-  price: z.number().min(0, 'Price must be positive'),
-  beds: z.number().min(0).default(0),
-  baths: z.number().min(0).default(0),
-  area: z.number().min(0).default(0),
-  listingType: z.enum(['sale', 'rent']),
-  purpose: z.string().default('sale'),
+  title: z.string().trim().min(5, 'Title is required').max(200),
+  description: z.string().trim().max(5000).optional(),
+  location: z.string().trim().min(3, 'Location is required').max(300),
+  price: z.coerce.number().finite('Price must be finite').min(0, 'Price must be positive'),
+  beds: z.coerce.number().int().min(0).default(0),
+  baths: z.coerce.number().int().min(0).default(0),
+  area: z.coerce.number().finite().min(0).default(0),
+  listingType: z.string().trim().min(1, 'Listing type is required'),
+  purpose: z.enum(['sale', 'rent', 'lease']).default('sale'),
+  features: z.array(z.string()).optional(),
+  imageUrl: z.string().url().optional().or(z.literal('')),
+  imageUrls: z.array(z.string().url()).optional(),
 });
 
 export const caseCreateSchema = z.object({

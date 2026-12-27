@@ -16,6 +16,7 @@ import { SavePropertyBookmark } from "@/components/property/save-bookmark"
 import { SafetyRatingCard } from "@/components/property/safety-rating-card"
 import { PropertyGallery } from "@/components/property/property-gallery"
 import { getPropertySchema, safeJsonLd } from "@/lib/seo/schema"
+import { parsePropertyFeatures } from "@/lib/property-features"
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ export default async function PropertyDetailPage({
       neighborhoodSafety: dbProp.neighborhoodSafety ?? 8.8,
       investmentSafety: dbProp.investmentSafety ?? 9.1,
       whatsappPhone: dbProp.whatsappPhone || "+919876543210",
-      features: dbProp.features ? dbProp.features.split(",").map(f => f.trim()) : ["Modular Kitchen", "24/7 Water Supply", "Car Parking", "Security Guard", "Power Backup"],
+      features: dbProp.features ? parsePropertyFeatures(dbProp.features) : ["Modular Kitchen", "24/7 Water Supply", "Car Parking", "Security Guard", "Power Backup"],
       seller:
         dbProp.owner
           ? `${dbProp.owner.firstName || ""} ${dbProp.owner.lastName || ""}`.trim() || "Bharat Bhoomi Verified Partner"
