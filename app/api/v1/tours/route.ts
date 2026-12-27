@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireRole, isAuthenticated } from '@/lib/api-auth';
 import { notifyUser } from '@/lib/notifications/dispatch';
 import { rateLimit } from '@/lib/rate-limit';
+import { parseIstDateTime } from '@/lib/datetime-ist';
 
 export async function POST(req: NextRequest) {
   const rl = await rateLimit(req, 15, 15 * 60 * 1000, 'tours-post');
@@ -35,6 +36,21 @@ export async function POST(req: NextRequest) {
     }
 
     const { propertyId, date, time, notes } = parsed.data;
+
+    // Validate tour date/time in Asia/Kolkata (+05:30) and reject past slots (I33 / A6)
+    const scheduledAt = parseIstDateTime(date, time);
+    if (!scheduledAt) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid date or time format. Use YYYY-MM-DD and HH:mm (Asia/Kolkata).' },
+        { status: 400 }
+      );
+    }
+    if (scheduledAt.getTime() < Date.now() - 60_000) {
+      return NextResponse.json(
+        { success: false, message: 'Tour date and time must be in the future (Asia/Kolkata).' },
+        { status: 400 }
+      );
+    }
 
     // Verify property exists and is publicly bookable BEFORE creating booking (I33)
     const property = await db.property.findFirst({
